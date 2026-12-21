@@ -86,6 +86,24 @@ uv run homefield start
 ```
 </details>
 
+## Why Homefield
+There are other free AI studios. This is what Homefield does differently (checked 21 Dec 2026):
+- **It asks what you want to make, then picks the model for your computer.** Other local studios check whether a
+  package fits your GPU, but you still have to know which package you want.
+- **No graphics card? Kaggle's free GPUs, not a paid cloud.** Most "no GPU" options are RunPod, Vast, Modal or a
+  paid ComfyUI cloud. Homefield sends jobs to your own free Kaggle account (about 30 GPU hours a week).
+- **Free means free.** The local and Kaggle models need no API key or credits. Paid models (fal.ai, Gemini) are
+  optional, use your own key, and show their price before you generate.
+- **A free AI agent installs it and fixes it.** OpenCode with a free NVIDIA key runs the setup, tests every model
+  and explains errors in plain language.
+- **Licence-aware.** Every model card shows its licence. Models that aren't licensed in your country are hidden.
+- **Official, pinned workflows.** Each local model runs an official ComfyUI workflow template at a tested ComfyUI
+  version, with no pile of custom nodes to break.
+
+Other good projects: [Openjutsu](https://github.com/D3voz/openjutsu) (motion transfer and character swap),
+[Freefield](https://github.com/neuregex/freefield) and [EasyComfee](https://github.com/sintetizacom/easycomfee)
+(local studios), [Wan2GP](https://github.com/deepbeepmeep/Wan2GP) (video on 4-8 GB cards, for power users).
+
 ## What you need
 - **Windows 10/11, macOS (Apple Silicon) or Linux**
 - For video on your own PC: an **NVIDIA card with 8 GB+** (12 GB+ recommended) and **32 GB RAM**.
@@ -111,7 +129,7 @@ Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` t
 |---|---|
 | **Image** | Z-Image Turbo, FLUX.3 Klein, Krea 2, Ming Image 0.2, MiniMax-H3-Image |
 | **Edit** | FLUX.3 Klein, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, H3-Image (incl. Character Swap) |
-| **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound), Wan 2.2 5B |
+| **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound), Wan 2.2 5B (+ FastWan, 4 steps) |
 | **Motion** | Wan Animate 2, SCAIL-2 character replacement, Wan 2.2 Fun Control (8 GB / Kaggle) |
 | **Lip Sync** | LTX-2.3 talking avatar, InfiniteTalk (two speakers) |
 | **Voice** | VoxCPM2 (30 languages incl. Hindi, cloning, voice design), Kokoro (any CPU) |
@@ -145,6 +163,21 @@ minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
   your prompt, images and settings filled in.
 - The studio is a small local web app (FastAPI + plain JavaScript) that only listens on your own computer.
 - Keys live in `.env` on your computer and are only sent to their own service.
+
+## Known limits
+- **Video on your own PC needs an NVIDIA card with 8 GB or more.** On 8-12 GB cards the big video models borrow
+  system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds.
+- **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). AMD and Intel
+  graphics cards are not tested yet.
+- **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
+- **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
+  a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.
+- **Downloads are big:** about 20 GB for the quick start, 150 GB or more for every video model.
+- **Some models are gated or region-limited** (LTX needs a Hugging Face licence click; MiniMax H3 is not licensed in
+  the US, EU, UK or South Korea).
+- Results are AI-generated. Label them when you publish, and don't use someone's face or voice without their consent.
+
+Found a bug? [Open an issue](../../issues/new/choose) and paste the output of `uv run homefield doctor --json`.
 
 ## Credits
 ComfyUI and comfy-cli (Comfy Org, GPL-3.0, installed as separate tools), the model makers listed above,
