@@ -20,14 +20,16 @@ uv --version
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Host "Installing Git..."
     if (Get-Command winget -ErrorAction SilentlyContinue) {
-        winget install --id Git.Git -e --source winget --silent --accept-package-agreements --accept-source-agreements
-        $env:Path = "C:\Program Files\Git\cmd;$env:Path"
+        winget install --id Git.Git -e --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+        $env:Path = "C:\Program Files\Git\cmd;$env:LOCALAPPDATA\Programs\Git\cmd;$env:Path"
     } else {
         Write-Host "Please install Git from https://git-scm.com/download/win and run this again." -ForegroundColor Yellow
         exit 1
     }
 }
 git --version
+# ComfyUI's custom nodes can have long paths; this avoids "Filename too long" in git.
+git config --global core.longpaths true
 
 # 3. Homefield's own Python environment (Python 3.12 is downloaded automatically)
 Write-Host "Setting up Homefield..."

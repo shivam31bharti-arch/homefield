@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 printf "\n== Homefield setup ==\n"
 # Zips made on Windows drop the execute bit; the double-click shortcut needs it.
-chmod +x "Start Homefield.command" start.sh 2>/dev/null || true
+chmod +x "Start Homefield.command" start.sh scripts/hf.sh 2>/dev/null || true
 
 export PATH="$HOME/.local/bin:$PATH"
 if ! command -v uv >/dev/null 2>&1; then
@@ -16,7 +16,8 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 uv --version
 
-if ! command -v git >/dev/null 2>&1; then
+# Not `command -v git`: on a Mac /usr/bin/git always exists (a stub that opens the Command Line Tools installer).
+if ! git --version >/dev/null 2>&1; then
   if [ "$(uname)" = "Darwin" ]; then
     echo "Git is missing. A window will ask to install Apple's Command Line Tools: click Install, then run this again."
     xcode-select --install || true
