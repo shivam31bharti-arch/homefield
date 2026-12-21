@@ -51,7 +51,7 @@ class JobManager:
                 continue
             if j.get("status") in ("queued", "running"):
                 j["status"] = "failed"
-                j["error"] = "Homefield was closed before this finished. Press Retry."
+                j["error"] = "Homefield was closed before this finished. Press Rerun."
             self.jobs[j["id"]] = j
 
     def _save(self, j: dict):

@@ -53,9 +53,62 @@ def _resolve(value, key):
     return value
 
 
-def run(model_ids: list[str]) -> dict:
+class PeakMeter:
+    """Samples GPU memory (nvidia-smi) and system RAM in use while a test runs."""
+
+    def __init__(self, every: float = 1.0):
+        import shutil
+        import threading
+        self.every = every
+        self.smi = shutil.which("nvidia-smi")
+        self.vram0 = self.vram_peak = self._vram()
+        self.ram0 = self.ram_peak = self._ram()
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._loop, daemon=True)
+
+    def _vram(self) -> float:
+        if not self.smi:
+            return 0.0
+        import subprocess
+        try:
+            out = subprocess.run([self.smi, "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                                 capture_output=True, text=True, timeout=5).stdout.split()
+            return float(out[0]) / 1024 if out else 0.0
+        except Exception:  # noqa: BLE001
+            return 0.0
+
+    @staticmethod
+    def _ram() -> float:
+        try:
+            from . import detect
+            r = detect.ram_info() if hasattr(detect, "ram_info") else {}
+            if r.get("total_gb") and r.get("available_gb") is not None:
+                return float(r["total_gb"]) - float(r["available_gb"])
+        except Exception:  # noqa: BLE001
+            pass
+        return 0.0
+
+    def _loop(self):
+        while not self._stop.wait(self.every):
+            self.vram_peak = max(self.vram_peak, self._vram())
+            self.ram_peak = max(self.ram_peak, self._ram())
+
+    def __enter__(self):
+        self._t.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        self._t.join(timeout=5)
+
+    def summary(self) -> dict:
+        return {"vram_peak_gb": round(self.vram_peak, 2), "vram_before_gb": round(self.vram0, 2),
+                "ram_peak_used_gb": round(self.ram_peak, 1), "ram_before_used_gb": round(self.ram0, 1)}
+
+
+def run(model_ids: list[str], all_modes: bool = False) -> dict:
     if not model_ids:
-        say("Nothing to test. Run `homefield recommend` first, or name models: homefield test z-image-turbo")
+        say("Nothing to test. Download a model first (homefield download --quick), or name one: homefield test z-image-turbo")
         return {}
     tested = catalog.read_state("tested", {}) or {}
     prof = catalog.read_state("profile", {}) or {}
@@ -68,41 +121,49 @@ def run(model_ids: list[str]) -> dict:
         if not fits:
             say(f"- {m['name']}: skipped, it doesn't fit this computer ({why}). Use it on Kaggle or pick a lighter model.")
             continue
-        mode_name, mode = next(iter(m["modes"].items()))
-        test = dict(mode.get("test") or {})
-        if not test:
+        modes = [(k, v) for k, v in m["modes"].items() if v.get("test")]
+        if not modes:
             say(f"- {m['name']}: no test defined, skipping")
             continue
-        files = {k: _resolve(v, k) for k, v in test.items() if isinstance(v, str) and v.startswith("@")}
-        params = {k: v for k, v in test.items() if k not in files}
-        params.setdefault("quality", "draft")
-        job_dir = DATA / "jobs" / f"test-{mid}-{int(time.time())}"
-        say(f"\n== Testing {m['name']} ({mode_name}) ==")
-        t0 = time.time()
-        try:
-            if m.get("engine") in ("kokoro", "voxcpm"):
-                outs = local_engines.voice_job(mid, params, files, job_dir)
-            elif prof.get("runtime") == "mps" and (m.get("mac") or {}).get("engine") == "mflux":
-                outs = local_engines.mac_image_job(mid, params, job_dir)
-            else:
-                last = [0.0]
+        if not all_modes:
+            modes = modes[:1]
+        for mode_name, mode in modes:
+            key = mid if len(modes) == 1 else f"{mid}/{mode_name}"
+            test = dict(mode.get("test") or {})
+            files = {k: _resolve(v, k) for k, v in test.items() if isinstance(v, str) and v.startswith("@")}
+            params = {k: v for k, v in test.items() if k not in files}
+            params.setdefault("quality", "draft")
+            job_dir = DATA / "jobs" / f"test-{mid}-{mode_name}-{int(time.time())}"
+            say(f"\n== Testing {m['name']} ({mode_name}) ==")
+            t0 = time.time()
+            meter = PeakMeter()
+            try:
+                with meter:
+                    if m.get("engine") in ("kokoro", "voxcpm"):
+                        outs = local_engines.voice_job(mid, params, files, job_dir)
+                    elif prof.get("runtime") == "mps" and (m.get("mac") or {}).get("engine") == "mflux":
+                        outs = local_engines.mac_image_job(mid, params, job_dir)
+                    else:
+                        last = [0.0]
 
-                def on_event(ev):
-                    if ev.get("type") == "progress" and time.time() - last[0] > 10:
-                        say(f"   step {ev.get('completed')}/{ev.get('total')}")
-                        last[0] = time.time()
-                outs = comfy.run_job(mid, mode_name, params, files, job_dir, on_event)
-            secs = round(time.time() - t0, 1)
-            if not outs:
-                raise RuntimeError("no output file")
-            say(f"   ✓ worked in {secs}s → {outs[0]}")
-            tested.setdefault(mid, {})[mode_name] = {"ok": True, "secs": secs, "at": time.time(), "output": str(outs[0])}
-            results[mid] = {"ok": True, "secs": secs}
-        except Exception as e:
-            say(f"   ✗ failed: {e}")
-            tested.setdefault(mid, {})[mode_name] = {"ok": False, "error": str(e)[:1000], "at": time.time()}
-            results[mid] = {"ok": False, "error": str(e)}
-        catalog.write_state("tested", tested)
+                        def on_event(ev):
+                            if ev.get("type") == "progress" and time.time() - last[0] > 10:
+                                say(f"   step {ev.get('completed')}/{ev.get('total')}")
+                                last[0] = time.time()
+                        outs = comfy.run_job(mid, mode_name, params, files, job_dir, on_event)
+                secs = round(time.time() - t0, 1)
+                if not outs:
+                    raise RuntimeError("no output file")
+                peak = meter.summary()
+                say(f"   ✓ worked in {secs}s → {outs[0]}")
+                say(f"     peak GPU memory {peak['vram_peak_gb']} GB, peak RAM in use {peak['ram_peak_used_gb']} GB")
+                tested.setdefault(mid, {})[mode_name] = {"ok": True, "secs": secs, "at": time.time(), "output": str(outs[0]), **peak}
+                results[key] = {"ok": True, "secs": secs, **peak}
+            except Exception as e:
+                say(f"   ✗ failed: {e}")
+                tested.setdefault(mid, {})[mode_name] = {"ok": False, "error": str(e)[:1000], "at": time.time()}
+                results[key] = {"ok": False, "error": str(e)}
+            catalog.write_state("tested", tested)
     ok = sum(1 for r in results.values() if r["ok"])
     say(f"\nTests: {ok}/{len(results)} passed.")
     if ok < len(results):

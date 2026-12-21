@@ -45,13 +45,33 @@ def voices(args) -> dict:
     return {"voices": sorted(k.get_voices())}
 
 
+def _fp16_if_no_bf16(model_dir: Path) -> None:
+    """GPUs without bf16 (Kaggle T4, GTX 16xx, RTX 20xx) need VoxCPM2 in float16 (research 07 §2.9)."""
+    try:
+        import torch
+        if not torch.cuda.is_available() or torch.cuda.is_bf16_supported():
+            return
+        cfg_path = model_dir / "config.json"
+        cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+        if cfg.get("dtype") not in (None, "float16"):
+            cfg["dtype"] = "float16"
+            cfg_path.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"note: could not switch VoxCPM2 to float16 ({e})", flush=True)
+
+
 def voxcpm(args) -> dict:
     import soundfile as sf
     from voxcpm import VoxCPM
-    model = VoxCPM.from_pretrained(str(Path(args.models) / "VoxCPM2"), load_denoiser=False)
+    model_dir = Path(args.models) / "VoxCPM2"
+    _fp16_if_no_bf16(model_dir)
+    model = VoxCPM.from_pretrained(str(model_dir), load_denoiser=False)
     kw = {"text": args.text, "cfg_value": 2.0, "inference_timesteps": 10}
     if args.reference:
         kw["reference_wav_path"] = args.reference
+        if args.reference_text:
+            kw["prompt_wav_path"] = args.reference
+            kw["prompt_text"] = args.reference_text
     wav = model.generate(**kw)
     sr = model.tts_model.sample_rate
     sf.write(args.out, wav, sr)
@@ -67,6 +87,7 @@ def main() -> int:
     ap.add_argument("--lang", default=None)
     ap.add_argument("--speed", default="1.0")
     ap.add_argument("--reference", default=None)
+    ap.add_argument("--reference-text", default=None)
     ap.add_argument("--out", default="out.wav")
     a = ap.parse_args()
     t0 = time.time()

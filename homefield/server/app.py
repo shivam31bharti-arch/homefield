@@ -32,8 +32,15 @@ MAX_UPLOAD_MB = 500
 async def _startup():
     settings.load_env()
     jobs.start(asyncio.get_running_loop())
-    if comfy.is_installed():
+    prof = catalog.read_state("profile", {}) or {}
+    small_mac = prof.get("runtime") == "mps" and int(prof.get("tier") or 0) <= 1
+    if comfy.is_installed() and not small_mac:   # 8 GB Macs: start ComfyUI only when a job needs it
         threading.Thread(target=lambda: _safe(comfy.start), daemon=True).start()
+
+
+@app.on_event("shutdown")
+async def _shutdown():
+    _safe(comfy.stop)   # don't leave ComfyUI holding GPU memory after the studio closes
 
 
 def _safe(fn, *a):
@@ -323,4 +330,4 @@ def serve(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True):
     if open_browser:
         threading.Timer(1.5, lambda: webbrowser.open(f"http://{host}:{port}")).start()
     print(f"\n  Homefield studio: http://{host}:{port}\n  (keep this window open; press Ctrl+C to stop)\n")
-    uvicorn.run(app, host=host, port=port, log_level="warning")
+    uvicorn.run(app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=3)

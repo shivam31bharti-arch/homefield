@@ -63,6 +63,23 @@ use_cases:
   - {id: upscale_image, label: "Sharper images (upscale)", tool: upscale, style: upscale_image, hidden: true}
   - {id: upscale_video, label: "Sharper, smoother videos", tool: upscale, style: upscale_video, hidden: true}
 
+# The Kaggle menu (research/07): everyone on Kaggle gets the same T4-friendly pick per use case, whatever their PC.
+# The first model the user's country and licence answer allow wins. Lip-sync has no free T4 pick yet (paid only).
+# kaggle_status on a model: ok = measured on a T4, test = expected to work, not measured yet.
+kaggle_menu:
+  photo:         [z-image-turbo, krea2-turbo]
+  art:           [krea2-turbo, z-image-turbo]
+  text:          [z-image-turbo]
+  edit:          [flux2-klein-4b]
+  video_real:    [wan22-5b-fast]
+  video_anim:    [wan22-5b-fast]
+  motion:        [wan22-5b-control]
+  voice:         [voxcpm2, kokoro]
+  music:         [ace-step-1.5]
+  upscale:       [seedvr2-3b]
+  upscale_image: [seedvr2-3b]
+  upscale_video: [relayvsr, frame-interp]
+
 tools:
   image:   {label: "Image",      icon: image}
   edit:    {label: "Edit",       icon: wand}
@@ -89,6 +106,7 @@ models:
     runs_on: [cuda, rocm]
     mac: {engine: mflux, module: mflux.models.z_image, cls: ZImageTurbo, steps: 9, min_unified: 8, quantize: {8: 4, 16: 8}}
     kaggle: true
+    kaggle_status: ok
     modes:
       t2i:
         template: image_z_image_turbo_int8
@@ -96,6 +114,7 @@ models:
         inputs: {prompt: "57.text", width: "57.width", height: "57.height", seed: ["57.seed"]}
         size: {draft: 0.5, standard: 1.0, high: 1.6, multiple: 16}
         test: {prompt: "A red apple on a wooden table, soft window light, photo", aspect: "1:1", quality: draft}
+        on_kaggle: {template: image_z_image_turbo}   # bf16 weights: int8 kernels are not for the T4
 
   - id: flux3-klein
     name: FLUX.3 Image Klein
@@ -154,7 +173,8 @@ models:
     license: krea2
     needs: {vram: 10, vram_good: 16, ram: 32, disk: 19.1}
     runs_on: [cuda, rocm]
-    kaggle: false
+    kaggle: true
+    kaggle_status: ok   # measured on a Kaggle T4: about 40-60 s at 1 MP
     modes:
       t2i:
         template: image_krea2_turbo_t2i_int8
@@ -268,6 +288,69 @@ models:
         inputs: {prompt: "6.text", negative: "7.text", image: "56.image", width: "55.width", height: "55.height",
                  frames: {addr: "55.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
         size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32}
+
+  # Same Wan 2.2 5B template plus the FastWan LoRA (catalog/templates/video_wan2_2_5B_ti2v_fastwan.json, built by
+  # scripts/make_variant_templates.py): 4 steps at CFG 1 instead of 20 at CFG 5. The Kaggle video pick.
+  - id: wan22-5b-fast
+    name: Wan 2.2 5B + FastWan
+    by: Alibaba Wan · FastVideo (LoRA)
+    tool: video
+    blurb: "Quick 5-second clips: about 5x faster than plain Wan 5B. The Kaggle video pick. No sound."
+    styles: {real: 3, anim: 3}
+    quality: 2
+    speed: 5
+    license: apache
+    needs: {vram: 8, vram_good: 12, ram: 16, disk: 18.8}
+    runs_on: [cuda, rocm]
+    kaggle: true
+    kaggle_status: test
+    audio: false
+    durations: [2, 3, 5]
+    modes:
+      t2v:
+        template: video_wan2_2_5B_ti2v_fastwan
+        outputs: [58]
+        fixed: {"3.steps": 4, "3.cfg": 1}
+        inputs: {prompt: "6.text", negative: "7.text", width: "55.width", height: "55.height",
+                 frames: {addr: "55.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
+        size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32}
+        test: {prompt: "A paper boat floating on a calm lake at sunrise", aspect: "16:9", quality: draft, duration: 2}
+      i2v:
+        template: video_wan2_2_5B_ti2v_fastwan
+        outputs: [58]
+        enable_nodes: [56]
+        fixed: {"3.steps": 4, "3.cfg": 1}
+        inputs: {prompt: "6.text", negative: "7.text", image: "56.image", width: "55.width", height: "55.height",
+                 frames: {addr: "55.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
+        size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32}
+        test: {prompt: "The person smiles and waves", image: "@sample_image", aspect: "16:9", quality: draft, duration: 2}
+
+  # ======================================================================= MOTION (light)
+  - id: wan22-5b-control
+    name: Wan 2.2 Fun Control 5B
+    by: Alibaba Wan / Alibaba PAI
+    tool: motion
+    blurb: "Light motion transfer: your picture follows the outlines and moves of a video. For 8 GB cards and Kaggle."
+    styles: {motion: 2}
+    quality: 2
+    speed: 3
+    license: apache
+    needs: {vram: 8, vram_good: 12, ram: 16, disk: 18.2}
+    runs_on: [cuda, rocm]
+    kaggle: true
+    kaggle_status: test
+    audio: false
+    modes:
+      motion:
+        template: video_wan2_2_5B_fun_control
+        outputs: [58]
+        enable_nodes: [68]   # Canny: edges of the moves video guide the motion
+        inputs: {prompt: "6.text", negative: "7.text", image: "70.image", video: "66.file", width: "60.width",
+                 height: "60.height", frames: {addr: "60.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
+        size: {draft: 0.4, standard: 0.5, high: 0.9, multiple: 32}
+        prompt_hint: "Describe your character and what they do. The moves come from the video."
+        test: {prompt: "A person in a red hoodie dancing", image: "@sample_image", video: "@sample_video",
+               aspect: "16:9", quality: draft, duration: 2}
 
   - id: ltx-2.5
     name: LTX-2.5
@@ -587,7 +670,8 @@ models:
     license: stability
     needs: {vram: 8, vram_good: 12, ram: 16, disk: 15.7}
     runs_on: [cuda, rocm]
-    kaggle: false
+    kaggle: true
+    kaggle_status: test
     durations: [5, 10, 30]
     modes:
       sfx:
@@ -621,6 +705,7 @@ models:
         outputs: [76]
         inputs: {video: "73.file", seed: ["66.seed_1"]}
         label: "Upscale a video"
+        kaggle: false   # far too slow on a T4: RelayVSR does video on Kaggle
 
   - id: seedvr2-7b
     name: SeedVR2 7B
@@ -652,7 +737,8 @@ models:
     license: apache
     needs: {vram: 10, vram_good: 16, ram: 32, disk: 5.3}
     runs_on: [cuda]
-    kaggle: false
+    kaggle: true
+    kaggle_status: test
     modes:
       video2x:
         template: utility_relayvsr_video_x2_upscale
@@ -664,6 +750,7 @@ models:
         outputs: [106]
         inputs: {video: "1.file", seed: ["108.seed"], duration: "202.duration"}
         label: "Upscale a video 4x"
+        kaggle: false   # 2x only on Kaggle (RAM)
 
   - id: frame-interp
     name: FILM Frame Interpolation

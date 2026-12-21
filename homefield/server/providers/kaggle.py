@@ -61,7 +61,8 @@ def username() -> str | None:
 
 
 def configured() -> bool:
-    return bool(settings.get("KAGGLE_API_TOKEN") or (Path.home() / ".kaggle" / "kaggle.json").exists())
+    kdir = Path.home() / ".kaggle"
+    return bool(settings.get("KAGGLE_API_TOKEN") or (kdir / "kaggle.json").exists() or (kdir / "access_token").exists())
 
 
 def status() -> dict:
@@ -81,13 +82,29 @@ def status() -> dict:
 
 # --------------------------------------------------------------------------- notebook
 
-def _code_zip() -> str:
+def _templates_for(jobs: list[dict]) -> set[str]:
+    """Pinned template files the batch needs, as they run on Kaggle."""
+    names: set[str] = set()
+    for j in jobs:
+        m = catalog.model(j["model"])
+        if j.get("mode") in m.get("modes", {}):
+            tpl = catalog.effective_mode(m, j["mode"], kaggle=True).get("template")
+            if tpl:
+                names.add(tpl)
+    return names
+
+
+def _code_zip(templates: set[str] | None = None) -> str:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for top in CODE_PATHS:
             for p in (ROOT / top).rglob("*"):
                 if p.is_file() and "__pycache__" not in p.parts and p.suffix in (".py", ".yaml"):
                     z.write(p, p.relative_to(ROOT).as_posix())
+        for name in sorted(templates or ()):
+            p = ROOT / "catalog" / "templates" / f"{name}.json"
+            if p.exists():
+                z.write(p, p.relative_to(ROOT).as_posix())
     return base64.b64encode(buf.getvalue()).decode()
 
 
@@ -126,7 +143,7 @@ print("worker exit code", r.returncode)'''
                                                              "Made by Homefield on your PC. Runs your queued jobs on Kaggle's free GPU and saves the results. ",
                                                              "No web UI, no tunnel."]},
         {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
-         "source": [f"JOBS = {json.dumps(job_specs)}\n", f"CODE_ZIP = {json.dumps(_code_zip())}\n",
+         "source": [f"JOBS = {json.dumps(job_specs)}\n", f"CODE_ZIP = {json.dumps(_code_zip(_templates_for(jobs)))}\n",
                     f"INPUT_FILES = {json.dumps(inputs)}\n"]},
         {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": [setup]},
     ]

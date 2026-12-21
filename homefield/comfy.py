@@ -23,12 +23,13 @@ from typing import Callable, Iterator
 
 import httpx
 
-from . import ENGINES, STATE, catalog
+from . import ENGINES, ROOT, STATE, catalog
 
 IS_WIN = platform.system() == "Windows"
 COMFY_DIR = Path(os.environ.get("HOMEFIELD_COMFY_DIR", ENGINES / "ComfyUI"))
 TOOLS_VENV = Path(os.environ.get("HOMEFIELD_TOOLS_VENV", ENGINES / "tools"))
 TEMPLATES_DIR = ENGINES / "templates"
+PINNED_TEMPLATES = ROOT / "catalog" / "templates"
 PORT = int(os.environ.get("HOMEFIELD_COMFY_PORT", "8188"))
 HOST = "127.0.0.1"
 
@@ -136,16 +137,19 @@ def start(wait: int = 180) -> bool:
 
 
 def stop() -> None:
+    """Stop the ComfyUI that Homefield started (never another one)."""
     info = catalog.read_state("comfyui_pid")
-    if not info:
+    if not info or not info.get("pid"):
         return
-    try:
-        if IS_WIN:
-            subprocess.run(["taskkill", "/PID", str(info["pid"]), "/T", "/F"], capture_output=True)
-        else:
-            os.killpg(info["pid"], 15)
-    except OSError:
-        pass
+    if is_running():   # a stale pid may belong to another program by now
+        try:
+            if IS_WIN:
+                subprocess.run(["taskkill", "/PID", str(info["pid"]), "/T", "/F"], capture_output=True)
+            else:
+                os.killpg(info["pid"], 15)
+        except OSError:
+            pass
+    catalog.write_state("comfyui_pid", {})
 
 
 # --------------------------------------------------------------------------- templates
@@ -154,7 +158,17 @@ def template_path(name: str) -> Path:
     return TEMPLATES_DIR / f"{name}.json"
 
 
+def pinned_template(name: str) -> Path:
+    """The copy shipped with Homefield (catalog/templates/), tested with the pinned ComfyUI version."""
+    return PINNED_TEMPLATES / f"{name}.json"
+
+
 def fetch_template(name: str, refresh: bool = False) -> Path:
+    """Path to a template. Uses the pinned copy in catalog/templates/ (so upstream changes can't break the
+    catalog's slot addresses); only fetches from ComfyUI's template gallery if no pinned copy exists."""
+    pinned = pinned_template(name)
+    if pinned.exists() and not refresh:
+        return pinned
     p = template_path(name)
     if p.exists() and not refresh:
         return p
@@ -163,6 +177,18 @@ def fetch_template(name: str, refresh: bool = False) -> Path:
     if not env.get("ok") or not p.exists():
         raise RuntimeError(f"Could not fetch template {name}: {env.get('error')}")
     return p
+
+
+def pin_templates(names: list[str] | None = None) -> list[str]:
+    """Maintainers: copy the current upstream templates into catalog/templates/ (run after testing a new ComfyUI)."""
+    names = names or sorted({t for _, _, t in iter_catalog_templates()})
+    PINNED_TEMPLATES.mkdir(parents=True, exist_ok=True)
+    done = []
+    for n in names:
+        p = fetch_template(n, refresh=True)
+        shutil.copy2(p, pinned_template(n))
+        done.append(n)
+    return done
 
 
 def template_models(workflow: dict) -> list[dict]:
@@ -260,15 +286,18 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
 
 
 def prepare_workflow(model: dict, mode_name: str, params: dict, files: dict[str, str], job_dir: Path) -> Path:
-    mode = model["modes"][mode_name]
+    mode = catalog.effective_mode(model, mode_name)
     src = fetch_template(mode["template"])
     wf = json.loads(src.read_text(encoding="utf-8"))
     slots, ui_edits = build_slots(model, mode, params, files)
 
     enable = set(mode.get("enable_nodes", []))
+    bypass = set(mode.get("bypass_nodes", []))
     for n in wf.get("nodes", []):
         if n["id"] in enable:
             n["mode"] = 0
+        if n["id"] in bypass:
+            n["mode"] = 4
         for node_id, idx, value in ui_edits:
             if n["id"] == node_id and isinstance(n.get("widgets_values"), list) and idx < len(n["widgets_values"]):
                 n["widgets_values"][idx] = value
@@ -355,7 +384,7 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
             on_event: Callable[[dict], None] | None = None) -> list[Path]:
     """Full local job: stage inputs, prepare the workflow, run it, collect outputs into job_dir."""
     model = catalog.model(model_id)
-    mode = model["modes"][mode_name]
+    mode = catalog.effective_mode(model, mode_name)
     start()
     job_id = job_dir.name
     staged = {k: stage_input(Path(v), job_id, k) for k, v in files.items() if v}
@@ -373,11 +402,20 @@ def object_info() -> dict:
     return httpx.get(url("/object_info"), timeout=60).json()
 
 
-def iter_catalog_templates() -> Iterator[tuple[str, str, str]]:
+def iter_catalog_modes() -> Iterator[tuple[str, str, bool, dict]]:
+    """(model id, mode name, kaggle?, effective mode) for every ComfyUI mode, plus its Kaggle variant if it has one."""
     for m in catalog.load()["models"]:
         for mode_name, mode in m["modes"].items():
             if mode.get("template"):
-                yield m["id"], mode_name, mode["template"]
+                yield m["id"], mode_name, False, catalog.effective_mode(m, mode_name, kaggle=False)
+            if isinstance(mode.get("on_kaggle"), dict):
+                yield m["id"], mode_name, True, catalog.effective_mode(m, mode_name, kaggle=True)
+
+
+def iter_catalog_templates() -> Iterator[tuple[str, str, str]]:
+    for mid, mode_name, _k, mode in iter_catalog_modes():
+        if mode.get("template"):
+            yield mid, mode_name, mode["template"]
 
 
 if __name__ == "__main__":
