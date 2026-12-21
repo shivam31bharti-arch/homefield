@@ -17,6 +17,7 @@ WORK = Path("/kaggle/working")
 SCRATCH = Path("/kaggle/temp") if Path("/kaggle/temp").exists() else Path("/tmp/homefield")
 os.environ.setdefault("HOMEFIELD_COMFY_DIR", str(SCRATCH / "ComfyUI"))
 os.environ.setdefault("HOMEFIELD_TOOLS_VENV", str(SCRATCH / "tools"))
+os.environ["HOMEFIELD_ON_KAGGLE"] = "1"   # catalog modes switch to their `on_kaggle:` variants (T4-friendly)
 
 
 def log(msg: str) -> None:
@@ -38,13 +39,18 @@ def main(jobs_file: str) -> int:
     try:
         if needs_comfy:
             log("Installing ComfyUI (about 3-5 minutes on Kaggle)…")
-            engine.install(cuda="12.8", voice=False)
+            engine.install(cuda="12.8", voice=False, with_comfy=True)
         if needs_voice:
             want_vox = any(j["model"] == "voxcpm2" for j in jobs)
             engine.install_voice("cuda", want_voxcpm=want_vox)
         model_ids = sorted({j["model"] for j in jobs})
+        modes: dict[str, list[str]] = {}
+        for j in jobs:
+            modes.setdefault(j["model"], [])
+            if j.get("mode") and j["mode"] not in modes[j["model"]]:
+                modes[j["model"]].append(j["mode"])
         log(f"Downloading models: {', '.join(model_ids)}")
-        problems = engine.download_models(model_ids)
+        problems = engine.download_models(model_ids, modes={k: v for k, v in modes.items() if v})
         if problems:
             log(f"Download problems: {problems}")
         if needs_comfy:

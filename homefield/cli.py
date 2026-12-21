@@ -4,6 +4,8 @@
   homefield recommend --use-cases ...   pick models for this PC        -> state/plan.json
   homefield catalog [--validate]        list models / check the catalog
   homefield install                     install ComfyUI (the engine) for this PC
+  homefield link-models                 reuse the models of a ComfyUI you already have
+  homefield download --quick            first image + voice model + upscaler (~15-25 GB)
   homefield download [model ...]        download models (default: the plan's local models)
   homefield test [model ...]            run a short test generation per model -> state/tested.json
   homefield start                       start the studio (opens http://127.0.0.1:7860)
@@ -66,6 +68,11 @@ def cmd_recommend(a):
 
 def cmd_catalog(a):
     cat = catalog.load()
+    if a.pin_templates:
+        from . import comfy
+        done = comfy.pin_templates()
+        print(f"Pinned {len(done)} templates into catalog/templates/. Re-run: homefield catalog --validate")
+        return
     if a.validate:
         from .engine import validate_catalog
         sys.exit(0 if validate_catalog(verbose=True) else 1)
@@ -79,7 +86,19 @@ def cmd_catalog(a):
 
 def cmd_install(a):
     from . import engine
-    engine.install(cuda=a.cuda, force=a.force)
+    engine.install(cuda=a.cuda, force=a.force, with_comfy=True if a.comfy else None)
+
+
+def cmd_link_models(a):
+    from . import engine
+    if a.list:
+        found = engine.find_existing_comfy()
+        if not found:
+            print("No other ComfyUI with models found.")
+        for p in found:
+            print(f"  {p}  ({engine._folder_gb(p / 'models'):.0f} GB of models)")
+        return
+    engine.link_existing_models(a.path)
 
 
 def _check_model_ids(ids):
@@ -91,18 +110,32 @@ def _check_model_ids(ids):
 def cmd_download(a):
     from . import engine
     _check_model_ids(a.models)
-    ids = a.models or (catalog.read_state("plan", {}) or {}).get("local_models", [])
+    if a.quick:
+        ids = engine.quick_pack()
+        gb = sum(engine.model_disk_gb(i) for i in ids)
+        print(f"Quick start: {', '.join(catalog.model(i)['name'] for i in ids)} (about {gb:.0f} GB). "
+              "Everything else downloads when you first use it.")
+    else:
+        ids = a.models or (catalog.read_state("plan", {}) or {}).get("local_models", [])
     if not ids:
         print("Nothing to download. Run `homefield recommend` first or name models: homefield download z-image-turbo")
         return
-    engine.download_models(ids, hf_token=a.hf_token)
+    problems = engine.download_models(ids, hf_token=a.hf_token)
+    if problems:
+        sys.exit(1)
 
 
 def cmd_test(a):
     from . import smoketest
     _check_model_ids(a.models)
-    ids = a.models or (catalog.read_state("plan", {}) or {}).get("local_models", [])
-    smoketest.run(ids)
+    if a.models:
+        ids = a.models
+    else:   # the plan's local models that are downloaded
+        installed = catalog.read_state("installed", {}) or {}
+        ids = [m for m in (catalog.read_state("plan", {}) or {}).get("local_models", []) if m in installed]
+    results = smoketest.run(ids, all_modes=a.all_modes)
+    if any(not r.get("ok") for r in results.values()):
+        sys.exit(1)
 
 
 def cmd_start(a):
@@ -148,21 +181,30 @@ def main(argv=None):
     p.set_defaults(fn=cmd_recommend)
 
     p = sub.add_parser("catalog", help="list models")
-    p.add_argument("--validate", action="store_true", help="check every template slot exists (needs ComfyUI running)")
+    p.add_argument("--validate", action="store_true", help="check every template slot exists (needs ComfyUI)")
+    p.add_argument("--pin-templates", action="store_true", help="maintainers: refresh catalog/templates/ from upstream")
     p.set_defaults(fn=cmd_catalog)
 
     p = sub.add_parser("install", help="install ComfyUI for this PC")
     p.add_argument("--cuda", help="CUDA version for NVIDIA (13.0, 12.9, 12.8); default from detect")
-    p.add_argument("--force", action="store_true")
+    p.add_argument("--force", action="store_true", help="reinstall (updates ComfyUI to the tested version)")
+    p.add_argument("--comfy", action="store_true", help="install ComfyUI even if the plan only uses Kaggle")
     p.set_defaults(fn=cmd_install)
+
+    p = sub.add_parser("link-models", help="reuse the models of a ComfyUI you already have")
+    p.add_argument("--path", help="folder of the existing ComfyUI (the one that contains 'models')")
+    p.add_argument("--list", action="store_true", help="only list ComfyUI installs found on this PC")
+    p.set_defaults(fn=cmd_link_models)
 
     p = sub.add_parser("download", help="download models")
     p.add_argument("models", nargs="*")
+    p.add_argument("--quick", action="store_true", help="only the quick-start pack (first image + voice + upscaler)")
     p.add_argument("--hf-token", help="Hugging Face token for gated models (or set HF_TOKEN in .env)")
     p.set_defaults(fn=cmd_download)
 
     p = sub.add_parser("test", help="run a short test generation for each model")
     p.add_argument("models", nargs="*")
+    p.add_argument("--all-modes", action="store_true", help="test every mode that has a test sample")
     p.set_defaults(fn=cmd_test)
 
     p = sub.add_parser("start", help="start the studio")

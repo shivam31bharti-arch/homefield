@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 from typing import Any
 
@@ -47,8 +48,38 @@ def license_info(m: dict) -> dict:
     return load()["licenses"][m["license"]]
 
 
+def on_kaggle() -> bool:
+    """True inside the Kaggle worker notebook (2x T4)."""
+    return os.environ.get("HOMEFIELD_ON_KAGGLE") == "1"
+
+
+def effective_mode(m: dict, mode_name: str, kaggle: bool | None = None) -> dict:
+    """A mode as it runs here. On Kaggle, the mode's `on_kaggle:` block (T4-friendly template, fixed steps...)
+    replaces the matching keys."""
+    mode = dict(m["modes"][mode_name])
+    if (on_kaggle() if kaggle is None else kaggle) and isinstance(mode.get("on_kaggle"), dict):
+        over = mode["on_kaggle"]
+        mode.update({k: v for k, v in over.items() if k != "fixed"})
+        if "fixed" in over:
+            mode["fixed"] = {**mode.get("fixed", {}), **over["fixed"]}
+    return mode
+
+
+def kaggle_modes(m: dict) -> list[str]:
+    """Modes of a model that are on the Kaggle menu (model `kaggle: true` and mode not `kaggle: false`)."""
+    if not m.get("kaggle"):
+        return []
+    return [k for k, v in m["modes"].items() if v.get("kaggle", True) is not False]
+
+
 def templates_of(m: dict) -> list[str]:
-    return sorted({mode["template"] for mode in m["modes"].values() if mode.get("template")})
+    out = set()
+    for mode in m["modes"].values():
+        if mode.get("template"):
+            out.add(mode["template"])
+        if isinstance(mode.get("on_kaggle"), dict) and mode["on_kaggle"].get("template"):
+            out.add(mode["on_kaggle"]["template"])
+    return sorted(out)
 
 
 def read_state(name: str, default: Any = None) -> Any:

@@ -15,7 +15,8 @@ import time
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="z-image-turbo")
-    ap.add_argument("--prompt", required=True)
+    ap.add_argument("--prompt", default="")
+    ap.add_argument("--prefetch", action="store_true", help="only download the model")
     ap.add_argument("--width", type=int, default=768)
     ap.add_argument("--height", type=int, default=768)
     ap.add_argument("--seed", type=int, default=42)
@@ -29,6 +30,9 @@ def main() -> int:
             raise ValueError(f"Model {a.model} is not set up for Mac yet")
         from mflux.models.z_image import ZImageTurbo
         model = ZImageTurbo(quantize=a.quantize)
+        if a.prefetch:
+            print(json.dumps({"ok": True, "out": "", "took": round(time.time() - t0, 1)}), flush=True)
+            return 0
         image = model.generate_image(prompt=a.prompt, seed=a.seed, num_inference_steps=a.steps,
                                      width=a.width, height=a.height)
         image.save(a.out)

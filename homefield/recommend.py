@@ -88,8 +88,9 @@ def check_fit(m: dict, machine: Machine, country: str | None, commercial: bool) 
     if machine.runtime == "cpu" and need["vram"] > 0:
         return False, [], "needs a GPU"
     tight = []
-    if machine.ram + 0.6 < need["ram"]:
-        if machine.ram + 0.6 < need["ram"] * 0.75:
+    ram = machine.ram + 1.5   # Windows reports a bit less than the label (31.1 GB on a 32 GB PC)
+    if ram < need["ram"]:
+        if ram < need["ram"] * 0.75:
             return False, [], f"needs {need['ram']} GB RAM"
         tight.append(f"RAM is tight ({machine.ram:.0f} of {need['ram']} GB)")
     if machine.runtime != "cpu" and need["vram"] > 0 and machine.vram + 0.4 < need.get("vram_good", need["vram"]):
@@ -140,11 +141,18 @@ def pick_for(use_case: dict, machine: Machine, country: str | None, commercial: 
         })
         return result
 
-    # Nothing fits locally: Kaggle (free) if a T4-friendly model exists.
-    kag = [m for m in candidates if m.get("kaggle")
-           and not (country and country.upper() in catalog.blocked_countries(m))
-           and (not commercial or catalog.license_info(m)["commercial"])]
-    kag.sort(key=lambda m: score(m, style, priority, []), reverse=True)
+    # Nothing fits locally: Kaggle (free). Everyone gets the same Kaggle menu pick (catalog `kaggle_menu`).
+    def allowed(m: dict) -> bool:
+        return (not (country and country.upper() in catalog.blocked_countries(m))
+                and (not commercial or catalog.license_info(m)["commercial"]))
+
+    by_id = {m["id"]: m for m in cat["models"]}
+    menu = (cat.get("kaggle_menu") or {}).get(use_case["id"]) or []
+    menu = [menu] if isinstance(menu, str) else menu
+    kag = [by_id[i] for i in menu if i in by_id and by_id[i].get("kaggle") and allowed(by_id[i])]
+    if not kag:
+        kag = [m for m in candidates if m.get("kaggle") and allowed(m)]
+        kag.sort(key=lambda m: score(m, style, priority, []), reverse=True)
     if kag:
         m = kag[0]
         result.update({"where": "kaggle", "model": m["id"], "name": m["name"], "why": m["blurb"],
