@@ -14,6 +14,9 @@ def checks() -> list[dict]:
     def add(name, ok, detail, fix=""):
         out.append({"check": name, "ok": ok, "detail": detail, "fix": fix})
 
+    from . import __version__
+    from .engine import COMFYUI_VERSION
+    add("Homefield", True, f"version {__version__}, ComfyUI pinned to {COMFYUI_VERSION}")
     prof = catalog.read_state("profile")
     add("PC check", bool(prof), f"{(prof or {}).get('runtime', '?')} tier {(prof or {}).get('tier', '?')}" if prof else "not run",
         "homefield detect")
@@ -44,9 +47,11 @@ def checks() -> list[dict]:
             add(f"Model {mid}", False, f"test failed: {list(bad.values())[0][:300]}", "/fix in OpenCode, or homefield test " + mid)
         elif ok_modes:
             add(f"Model {mid}", True, f"tested ({', '.join(ok_modes)})")
-        else:
-            add(f"Model {mid}", mid in installed, "downloaded, not tested" if mid in installed else "not downloaded",
-                f"homefield download {mid} && homefield test {mid}")
+        elif mid in installed:
+            add(f"Model {mid}", True, "downloaded, not tested yet")
+        else:   # not a problem: models download when first used (studio Download button)
+            add(f"Model {mid}", None, "not downloaded yet (downloads when you first use it)",
+                f"homefield download {mid}, then homefield test {mid}")
     keys = settings.masked()
     gated = (plan or {}).get("gated_repos") or []
     if gated:
@@ -65,9 +70,10 @@ def run(json_out: bool = False) -> None:
         return
     say("Homefield doctor\n")
     for c in res:
-        mark = "✓" if c["ok"] else "✗"
+        mark = "·" if c["ok"] is None else "✓" if c["ok"] else "✗"
         say(f" {mark} {c['check']}: {c['detail']}")
-        if not c["ok"] and c["fix"]:
+        if c["ok"] is False and c["fix"]:
             say(f"     fix: {c['fix']}")
-    bad = [c for c in res if not c["ok"]]
-    say(f"\n{len(res) - len(bad)}/{len(res)} OK" + ("" if not bad else ". Ask the agent: /fix"))
+    bad = [c for c in res if c["ok"] is False]
+    counted = [c for c in res if c["ok"] is not None]
+    say(f"\n{len(counted) - len(bad)}/{len(counted)} OK" + ("" if not bad else ". Ask the agent: /fix"))
