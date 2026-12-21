@@ -281,9 +281,16 @@ function renderPanel(tool) {
     ${["image", "edit"].includes(tool) ? `<div class="row"><div><div class="section-label">How many</div>
         <div class="seg" id="count">${[1, 2, 4].map((c) => `<button data-c="${c}" class="${Number(s.params.count || 1) === c ? "on" : ""}">${c}</button>`).join("")}</div></div>
         <div><div class="section-label">Seed</div><input type="number" id="seed" placeholder="random" value="${esc(s.params.seed ?? "")}"/></div></div>` : ""}
+    ${needsConsent(tool, mode.id) ? `<label class="consent"><input type="checkbox" id="consent" ${s.consent ? "checked" : ""}/>
+      <span>The people in these photos and videos agreed to this (or it's me). I'll label the result as AI-generated.</span></label>` : ""}
     <div class="generate">${generateButton(tool, o, s)}</div>`;
 
   wirePanel(tool);
+}
+
+// Motion, lip-sync and swaps put a real person's face or body in a new video: ask for consent first.
+function needsConsent(tool, modeId) {
+  return ["motion", "lipsync"].includes(tool) || ["swap", "replace"].includes(modeId);
 }
 
 function optionBadges(o, backend) {
@@ -371,6 +378,7 @@ function wirePanel(tool) {
     try { await api(`/api/models/${o.id}/download`, { method: "POST" }); S.state = await api("/api/state"); rerender(); toast(`Downloading ${o.name}. You can keep using other tools.`); }
     catch (e) { toast(e.message, "bad"); }
   };
+  const cs = $("#consent"); if (cs) cs.onchange = () => (s.consent = cs.checked);
   const kb = $("#keyBtn"); if (kb) kb.onclick = openSettings;
   const gb = $("#genBtn"); if (gb) gb.onclick = () => generate(tool);
 }
@@ -395,6 +403,7 @@ async function generate(tool) {
   const inputs = new Set(mode.inputs);
   const needs = ["image", "video", "audio", "audio2", "image2"].filter((k) => inputs.has(k) && !s.files[k]
     && !(k === "audio" && mode.id === "tts") && !(k === "image" && o.backend !== "local" && tool === "video") && !(k === "image2" && o.backend !== "local"));
+  if (needsConsent(tool, mode.id) && !s.consent) { toast("Tick the consent box first.", "bad"); $("#consent")?.focus(); return; }
   if (needs.length) { toast(`Add: ${needs.map((k) => (SLOT_LABEL[k] || {})[mode.id] || (SLOT_LABEL[k] || {}).default).join(", ")}`, "bad"); return; }
   if ((inputs.has("prompt") || (o.backend !== "local" && tool !== "upscale")) && !(s.params.prompt || "").trim() && tool !== "upscale" && tool !== "motion") {
     toast("Type a prompt first.", "bad"); $("#prompt")?.focus(); return;

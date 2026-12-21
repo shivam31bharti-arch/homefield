@@ -1,0 +1,35 @@
+name: Something doesn't work
+description: Setup, a model, the studio or Kaggle went wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please **don't paste API keys, tokens or the contents of `.env`** here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you try, and what did you see? Paste the error text (not a screenshot) if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `uv run homefield doctor --json`
+      description: Run it in the homefield folder (or ask the agent to run it) and paste the result.
+      render: json
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it run?
+      options: [This PC, Kaggle, Paid key (fal.ai / Gemini), Setup / install]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model and tool (if any)
+      placeholder: e.g. Wan 2.2 5B + FastWan, Video
