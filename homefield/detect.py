@@ -408,8 +408,17 @@ def build_profile(disk_path: Path) -> dict:
         names = ", ".join(g["name"] for g in gpus) or "none found"
         notes.append(f"No supported GPU ({names}). Images and voice can run on the CPU; video goes to Kaggle.")
 
-    if runtime in ("cuda", "rocm") and ram["total_gb"] and ram["total_gb"] < 31 and tier >= 2:
+    if runtime in ("cuda", "rocm") and ram["total_gb"] and ram["total_gb"] < 30 and tier >= 2:
         notes.append(f"Only {ram['total_gb']:.0f} GB RAM: big video models (LTX-2.5, H3) need 32 GB. They are marked 'tight'.")
+
+    existing: list[str] = []
+    try:   # another ComfyUI with models on this PC? Homefield can reuse them (homefield link-models)
+        from .engine import find_existing_comfy
+        existing = [str(x) for x in find_existing_comfy()]
+    except Exception:  # noqa: BLE001
+        pass
+    if existing:
+        notes.append(f"Existing ComfyUI found at {existing[0]}. Homefield can reuse its models: homefield link-models")
 
     cuda_choice = None
     if runtime == "cuda" and extra.get("driver_cuda"):
@@ -436,6 +445,7 @@ def build_profile(disk_path: Path) -> dict:
         "precision": precision,
         "cuda_version_for_install": cuda_choice,
         "driver_cuda": extra.get("driver_cuda"),
+        "existing_comfy": existing,
         "notes": notes,
     }
 
