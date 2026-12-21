@@ -142,9 +142,9 @@ Paid (your key): fal.ai and Gemini models, always labelled with their price.
 Each model card shows its licence. Highlights:
 - **Free for any use:** Z-Image Turbo, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, Wan 2.2, Wan Animate 2, SCAIL-2,
   InfiniteTalk, VoxCPM2, Kokoro, ACE-Step 1.5, SeedVR2, RelayVSR, FILM, Ming Image.
-- **Free below a revenue limit:** FLUX.3 Klein ($5M), LTX-2.5 and LTX-2.3 ($10M, gated: accept the licence on
-  Hugging Face), ACE Music Flash ($500K), MiniMax Music 3 ($20M, credit MiniMax), Stable Audio 3 ($1M),
-  Krea 2 (check its licence).
+- **Free below a revenue limit:** FLUX.3 Klein ($5M), LTX-2.5 and LTX-2.3 ($10M), ACE Music Flash ($500K),
+  MiniMax Music 3 ($20M, credit MiniMax), Stable Audio 3 ($1M), Krea 2 (check its licence).
+- **Gated on Hugging Face** (log in, accept the licence, add a free read token in Settings): LTX-2.5 and FLUX.3 Klein.
 - **MiniMax H3 and H3-Image are not licensed in the US, EU, UK or South Korea.** Homefield hides them there.
   Elsewhere, credit "Powered by MiniMax H3".
 - Label AI-generated content when you publish it. Don't make content of real people without their consent.
@@ -173,8 +173,8 @@ minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
 - **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
   a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.
 - **Downloads are big:** about 20 GB for the quick start, 150 GB or more for every video model.
-- **Some models are gated or region-limited** (LTX needs a Hugging Face licence click; MiniMax H3 is not licensed in
-  the US, EU, UK or South Korea).
+- **Some models are gated or region-limited** (LTX-2.5 and FLUX.3 Klein need a Hugging Face licence click; MiniMax
+  H3 is not licensed in the US, EU, UK or South Korea).
 - Results are AI-generated. Label them when you publish, and don't use someone's face or voice without their consent.
 
 Found a bug? [Open an issue](../../issues/new/choose) and paste the output of `uv run homefield doctor --json`.

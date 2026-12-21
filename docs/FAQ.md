@@ -20,10 +20,11 @@ It depends on your graphics card, memory, country and what you want to make. Run
 - NVIDIA's terms call the free API a trial for evaluation. Homefield only uses it for the setup assistant, not to make
   your images or videos.
 
-## Hugging Face token (LTX-2.5 and LTX-2.3)
-These models are "gated": you must accept their licence once.
+## Hugging Face token (LTX-2.5 and FLUX.3 Klein)
+These models are "gated": you must accept their licence once. (LTX-2.3 lip-sync is not gated.)
 1. Make a free account at https://huggingface.co.
-2. Open https://huggingface.co/Lightricks/LTX-2.5 and accept the licence (LTX-2.3 too if you want lip-sync).
+2. Open https://huggingface.co/Lightricks/LTX-2.5 (video) and/or
+   https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy (images and edits) and accept the licence.
 3. Create a **Read** token at https://huggingface.co/settings/tokens.
 4. Paste it in Homefield → Settings → Hugging Face token. Then run the download again.
 

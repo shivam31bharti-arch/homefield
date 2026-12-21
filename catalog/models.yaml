@@ -33,8 +33,8 @@ licenses:
   apache:      {label: "Free for any use", commercial: true, detail: "Apache-2.0"}
   mit:         {label: "Free for any use", commercial: true, detail: "MIT"}
   bsd:         {label: "Free for any use", commercial: true, detail: "BSD-3"}
-  flux-komm:   {label: "Free under $5M revenue", commercial: true, detail: "FLUX Kommunity licence: free commercial use below $5M yearly revenue."}
-  ltx:         {label: "Free under $10M revenue", commercial: true, detail: "LTX-2 Community licence. Gated on Hugging Face: accept the licence with your HF account."}
+  flux-komm:   {label: "Free under $5M revenue", commercial: true, detail: "FLUX Kommunity licence: free commercial use below $5M yearly revenue. FLUX.3 Klein is gated on Hugging Face: accept the licence with your HF account."}
+  ltx:         {label: "Free under $10M revenue", commercial: true, detail: "LTX-2 Community licence. LTX-2.5 is gated on Hugging Face: accept the licence with your HF account."}
   h3:          {label: "Free under $20M revenue · region-limited", commercial: true, detail: "MiniMax H3 licence: not licensed in the US, EU, UK or South Korea. Show 'Powered by MiniMax H3' when you publish."}
   h3-image:    {label: "Free under $1M revenue · region-limited", commercial: true, detail: "MiniMax-H3-Image licence: not licensed in the US, EU, UK or South Korea. Credit 'MiniMax-H3-Image'."}
   krea2:       {label: "Free below revenue limit", commercial: true, detail: "Krea 2 Community licence: commercial use below a revenue threshold; content moderation required. Check the licence before client work."}
@@ -126,6 +126,7 @@ models:
     quality: 4
     speed: 4
     license: flux-komm
+    gated: "black-forest-labs/flux-3-image-klein-comfy"   # files return 401 without an accepted licence + token
     needs: {vram: 10, vram_good: 12, ram: 32, disk: 22.2}
     runs_on: [cuda, rocm]
     kaggle: false
@@ -528,8 +529,7 @@ models:
     styles: {lipsync: 4}
     quality: 4
     speed: 4
-    license: ltx
-    gated: "Lightricks/LTX-2.3"
+    license: ltx   # Lightricks/LTX-2.3 is not gated (checked 21 Dec 2026); LTX-2.5 is
     needs: {vram: 10, vram_good: 16, ram: 32, disk: 42.9}
     runs_on: [cuda, rocm]
     kaggle: false

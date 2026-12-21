@@ -17,8 +17,8 @@ Start this early: the video models are big downloads.
    ```powershell
    uv run homefield recommend --use-cases photo,art,edit,video_real,motion,lipsync,voice,music,upscale --country IN
    ```
-4. Hugging Face (needed for LTX-2.5 and LTX-2.3): log in at huggingface.co and accept the licences at
-   https://huggingface.co/Lightricks/LTX-2.5 and https://huggingface.co/Lightricks/LTX-2.3.
+4. Hugging Face (needed for LTX-2.5 and FLUX.3 Klein): log in at huggingface.co and accept the licences at
+   https://huggingface.co/Lightricks/LTX-2.5 and https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy.
    Create a Read token, then add this line to a new file called `.env` in the homefield folder:
    ```
    HF_TOKEN=hf_xxxxxxxx
