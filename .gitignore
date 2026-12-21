@@ -11,3 +11,7 @@ __pycache__/
 .env.*
 override.txt
 requirements.compiled
+
+# React front end (build output is committed in homefield/web)
+webui/node_modules/
+webui/dist/

@@ -301,7 +301,8 @@ def engine_start():
 
 @app.get("/")
 def index():
-    return FileResponse(WEB / "index.html")
+    # no-cache: after an update the page must load the new hashed /static/assets files, not a stale copy
+    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")

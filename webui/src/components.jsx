@@ -1,0 +1,390 @@
+// Shared building blocks: popovers, chips, model picker, upload slots, the Generate button, result tiles and cards.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "./icons";
+import { useStore } from "./store";
+import { fmtSecs, timeAgo } from "./api";
+import { ACCEPT, slotLabel, TOOL } from "./tools";
+
+// ------------------------------------------------------------------ popover
+export function usePop() {
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  return { ref, open, setOpen, toggle: () => setOpen((o) => !o), close: () => setOpen(false) };
+}
+
+export function Popover({ pop, children, width = 280, align = "start", prefer = "auto", className = "" }) {
+  const box = useRef(null);
+  const [pos, setPos] = useState(null);
+  useLayoutEffect(() => {
+    if (!pop.open || !pop.ref.current) return;
+    const place = () => {
+      const r = pop.ref.current.getBoundingClientRect();
+      const up = prefer === "up" || (prefer === "auto" && r.top > innerHeight * 0.55);
+      let left = align === "end" ? r.right - width : align === "center" ? r.left + r.width / 2 - width / 2 : r.left;
+      left = Math.max(10, Math.min(left, innerWidth - width - 10));
+      setPos(up ? { left, bottom: innerHeight - r.top + 8, maxHeight: r.top - 20 }
+                : { left, top: r.bottom + 8, maxHeight: innerHeight - r.bottom - 20 });
+    };
+    place();
+    addEventListener("resize", place);
+    addEventListener("scroll", place, true);
+    return () => { removeEventListener("resize", place); removeEventListener("scroll", place, true); };
+  }, [pop.open, pop.ref, prefer, align, width]);
+  useEffect(() => {
+    if (!pop.open) return;
+    const down = (e) => { if (!box.current?.contains(e.target) && !pop.ref.current?.contains(e.target)) pop.close(); };
+    const key = (e) => { if (e.key === "Escape") pop.close(); };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
+  }, [pop]);
+  if (!pop.open) return null;
+  return createPortal(
+    <div ref={box} className={`pop ${className}`} style={{ position: "fixed", width, ...(pos || { left: -9999, top: 0 }) }}>{children}</div>,
+    document.body,
+  );
+}
+
+// A chip that opens a list of choices.
+export function ChoiceChip({ icon, label, value, options, onPick, title, prefer = "up", width = 220 }) {
+  const pop = usePop();
+  const cur = options.find((o) => String(o.value) === String(value));
+  return (
+    <>
+      <button ref={pop.ref} className={`pchip ${pop.open ? "on" : ""}`} onClick={pop.toggle} title={title || label}>
+        {icon && <Icon name={icon} size={15} />}<span>{cur?.short || cur?.label || label}</span>
+      </button>
+      <Popover pop={pop} width={width} prefer={prefer}>
+        {label && <div className="pop-title">{label}</div>}
+        {options.map((o) => (
+          <button key={o.value} className={`pop-item ${String(o.value) === String(value) ? "sel" : ""}`} disabled={o.disabled}
+                  onClick={() => { onPick(o.value); pop.close(); }}>
+            {o.icon && <Icon name={o.icon} size={16} />}
+            <span className="pi-body"><b>{o.label}</b>{o.sub && <small>{o.sub}</small>}</span>
+            {String(o.value) === String(value) && <Icon name="check" size={16} className="pi-check" />}
+          </button>
+        ))}
+      </Popover>
+    </>
+  );
+}
+
+export function Seg({ value, options, onPick, small }) {
+  return (
+    <div className={`seg ${small ? "small" : ""}`}>
+      {options.map((o) => (
+        <button key={o.value} className={String(o.value) === String(value) ? "on" : ""} disabled={o.disabled} title={o.title}
+                onClick={() => onPick(o.value)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ model badges + picker
+export function ModelBadges({ o, backend, compact }) {
+  const out = [];
+  if (o.backend !== "local") out.push(<span key="p" className="badge paid">{o.backend} · {o.price}</span>);
+  else {
+    if (backend === "kaggle") out.push(<span key="k" className="badge kaggle">Kaggle · free</span>);
+    const ok = o.tested && Object.values(o.tested).find((t) => t.ok);
+    if (ok) out.push(<span key="t" className="badge good"><Icon name="check" size={11} />tested{ok.secs ? ` · ${fmtSecs(ok.secs)}` : ""}</span>);
+    else if (o.installed) out.push(<span key="i" className="badge good">installed</span>);
+    else if (backend !== "kaggle") out.push(<span key="d" className="badge">{o.needs.disk} GB download</span>);
+    if (!compact) out.push(<span key="l" className="badge">{o.license}</span>);
+    if (o.audio) out.push(<span key="a" className="badge"><Icon name="volume" size={11} />sound</span>);
+  }
+  if (o.recommended && !compact) out.push(<span key="r" className="badge acc">picked for you</span>);
+  return <>{out}</>;
+}
+
+export function ModelArt({ tool, size = 40 }) {
+  return <span className={`m-art t-${tool}`} style={{ width: size, height: size }}><Icon name={TOOL[tool]?.icon} size={size * 0.48} /></span>;
+}
+
+export function ModelPicker({ tool, pop, prefer = "auto", align = "start" }) {
+  const { toolOptions, resolve, chooseModel } = useStore();
+  const opts = toolOptions(tool);
+  const r = resolve(tool);
+  const groups = [
+    ["Picked for your computer", opts.filter((o) => o.recommended)],
+    ["Runs on this computer", opts.filter((o) => o.backend === "local" && o.fits && !o.recommended)],
+    ["Free on Kaggle", opts.filter((o) => o.backend === "local" && !o.fits && o.kaggle && !o.recommended)],
+    ["Paid, with your own key", opts.filter((o) => o.backend !== "local")],
+    ["Too big for this computer", opts.filter((o) => o.backend === "local" && !o.fits && !o.kaggle && !o.recommended)],
+  ].filter(([, l]) => l.length);
+  return (
+    <Popover pop={pop} width={460} prefer={prefer} align={align} className="picker">
+      <div className="pop-title">Choose a model<span>Every free model runs an official, tested ComfyUI workflow.</span></div>
+      {groups.map(([title, list]) => (
+        <div key={title}>
+          <div className="pick-group">{title}</div>
+          {list.map((o) => {
+            const disabled = title.startsWith("Too big");
+            return (
+              <button key={o.id} className={`pick ${o.id === r?.o.id ? "sel" : ""}`} disabled={disabled}
+                      onClick={() => { chooseModel(tool, o); pop.close(); }}>
+                <ModelArt tool={tool} size={42} />
+                <span className="pick-body">
+                  <span className="pick-name">{o.name}{o.by && <small>by {o.by}</small>}</span>
+                  <span className="pick-blurb">{o.blurb}{disabled && o.why_not ? ` · ${o.why_not}` : ""}</span>
+                  <span className="badges">
+                    <ModelBadges o={o} backend={o.backend === "local" && !o.fits ? "kaggle" : "local"} compact />
+                    {o.backend === "local" && <span className="badge ghost">quality {"●".repeat(o.quality)}<i>{"●".repeat(5 - o.quality)}</i></span>}
+                    {o.backend === "local" && <span className="badge ghost">speed {"●".repeat(o.speed)}<i>{"●".repeat(5 - o.speed)}</i></span>}
+                  </span>
+                </span>
+                {o.id === r?.o.id && <Icon name="check" size={18} className="pi-check" />}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </Popover>
+  );
+}
+
+// ------------------------------------------------------------------ upload slots
+function Media({ p, className = "" }) {
+  if (!p) return null;
+  if (p.kind === "image") return <img className={className} src={p.url} alt="" />;
+  if (p.kind === "video") return <video className={className} src={p.url} muted loop autoPlay playsInline />;
+  return <div className={`audio-thumb ${className}`}><Icon name="wave" size={22} /><audio src={p.url} controls /></div>;
+}
+
+export function Slot({ tool, k, modeId, variant = "card" }) {
+  const { resolve, upload, clearSlot } = useStore();
+  const [drag, setDrag] = useState(false);
+  const input = useRef(null);
+  const { s } = resolve(tool);
+  const label = slotLabel(k, modeId);
+  const prev = s.previews?.[k];
+  const has = !!s.files?.[k];
+  const onFile = (f) => f && upload(tool, k, f);
+  return (
+    <div className={`slot ${variant} ${drag ? "drag" : ""} ${has ? "has" : ""}`} title={label}
+         onClick={() => !has && input.current?.click()}
+         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+         onDrop={(e) => { e.preventDefault(); setDrag(false); onFile(e.dataTransfer.files[0]); }}>
+      {has ? (
+        <>
+          {prev ? <Media p={prev} /> : <div className="slot-file"><Icon name="check" size={18} />File added</div>}
+          <button className="slot-x" title="Remove" onClick={(e) => { e.stopPropagation(); clearSlot(tool, k); }}><Icon name="x" size={13} /></button>
+          {variant === "card" && <span className="slot-label">{label}</span>}
+        </>
+      ) : (
+        <div className="slot-empty">
+          <span className="slot-plus"><Icon name={k.startsWith("audio") ? "mic" : k === "video" ? "film" : "upload"} size={variant === "thumb" ? 16 : 20} /></span>
+          {variant === "card" && <><b>{label}</b><small>Click or drop a file</small></>}
+        </div>
+      )}
+      <input ref={input} type="file" accept={ACCEPT[k]} hidden onChange={(e) => { onFile(e.target.files[0]); e.target.value = ""; }} />
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ generate button
+// What the big button should do right now: download the model, connect a key, or generate.
+export function readiness(state, s, o) {
+  if (o.backend === "local" && s.backend === "local" && !o.installed)
+    return (state.downloads || {})[o.id]?.status === "running" ? "downloading" : "download";
+  if ((o.backend === "fal" && !state.paid.fal) || (o.backend === "gemini" && !state.paid.gemini) || (s.backend === "kaggle" && !state.kaggle.configured)) return "key";
+  return "ready";
+}
+
+export function GenerateButton({ tool, variant = "block" }) {
+  const { state, resolve, generate, download, setModal } = useStore();
+  const [busy, setBusy] = useState(false);
+  const { s, o } = resolve(tool);
+  const cls = `gen ${variant}`;
+  const ready = readiness(state, s, o);
+  if (ready === "download" || ready === "downloading") {
+    const d = (state.downloads || {})[o.id];
+    if (ready === "downloading") {
+      const last = (d.log || []).slice(-1)[0] || "Starting…";
+      return (
+        <button className={`${cls} busy`} disabled>
+          <span className="gen-main"><span className="spin" />Downloading</span>
+          <span className="gen-sub" title={last}>{last.slice(0, 46)}</span>
+        </button>
+      );
+    }
+    return (
+      <button className={`${cls} dl`} onClick={() => download(o)} title={d?.status === "failed" ? d.error : `Download ${o.name}`}>
+        <span className="gen-main"><Icon name="down" size={17} />{d?.status === "failed" ? "Retry download" : "Download"}</span>
+        <span className="gen-sub">{o.needs.disk} GB · one time</span>
+      </button>
+    );
+  }
+  const keyMissing = (o.backend === "fal" && !state.paid.fal) ? "fal.ai key" : (o.backend === "gemini" && !state.paid.gemini) ? "Gemini key"
+    : (s.backend === "kaggle" && !state.kaggle.configured) ? "Kaggle token" : null;
+  if (keyMissing) {
+    return (
+      <button className={`${cls} key`} onClick={() => setModal({ type: "settings" })}>
+        <span className="gen-main"><Icon name="key" size={16} />Connect</span>
+        <span className="gen-sub">add your {keyMissing}</span>
+      </button>
+    );
+  }
+  const cost = o.backend !== "local" ? o.price : s.backend === "kaggle" ? "Free · Kaggle GPU" : "Free · this PC";
+  return (
+    <button className={cls} disabled={busy} onClick={async () => { setBusy(true); await generate(tool); setTimeout(() => setBusy(false), 700); }}>
+      <span className="gen-main">Generate<Icon name="sparkle" size={16} /></span>
+      <span className="gen-sub">{cost}</span>
+    </button>
+  );
+}
+
+export function DownloadNote({ tool }) {
+  const { state, resolve } = useStore();
+  const { s, o } = resolve(tool);
+  const d = (state.downloads || {})[o.id];
+  const notes = [];
+  if (o.backend === "local" && s.backend === "local" && o.tight?.length) notes.push(<div key="t" className="note warn"><Icon name="info" size={14} />{o.tight.join(" · ")}</div>);
+  if (d?.status === "failed" && !o.installed) notes.push(<div key="f" className="note bad"><Icon name="info" size={14} />{d.error || "Download failed"}</div>);
+  if (o.gated && !o.installed && s.backend === "local")
+    notes.push(<div key="g" className="note"><Icon name="key" size={14} />Needs a free Hugging Face token (Settings) and the licence accepted on huggingface.co/{o.gated}.</div>);
+  return notes.length ? <div className="notes">{notes}</div> : null;
+}
+
+// ------------------------------------------------------------------ results
+export const aspectCss = (a) => (a && /^\d+:\d+$/.test(a) ? a.replace(":", " / ") : "1 / 1");
+const isActive = (j) => j.status === "queued" || j.status === "running";
+
+export function JobMedia({ j, interactive = true, fit = "cover" }) {
+  const out = j.outputs?.[0];
+  if (j.status === "done" && out) {
+    if (out.kind === "image") return <img src={out.url} alt={j.params?.prompt || ""} loading="lazy" style={{ objectFit: fit }} />;
+    if (out.kind === "video")
+      return <video src={out.url} muted loop playsInline preload="metadata" style={{ objectFit: fit }}
+                    onMouseEnter={interactive ? (e) => e.currentTarget.play().catch(() => {}) : undefined}
+                    onMouseLeave={interactive ? (e) => e.currentTarget.pause() : undefined} />;
+    return <AudioArt j={j} />;
+  }
+  if (j.status === "failed") return <div className="state failed"><Icon name="info" size={20} /><b>Didn't work</b><small>{(j.error || "Failed").slice(0, 220)}</small></div>;
+  if (j.status === "cancelled") return <div className="state"><b>Cancelled</b></div>;
+  const pct = Math.round((j.progress || 0) * 100);
+  return (
+    <div className="state working">
+      <div className="shimmer" />
+      <div className="ring" style={{ "--p": `${Math.max(2, pct)}%` }}><span>{pct}%</span></div>
+      <small>{j.message || "Working…"}</small>
+    </div>
+  );
+}
+
+function AudioArt({ j }) {
+  const out = j.outputs[0];
+  const bars = Array.from({ length: 36 }, (_, i) => 22 + Math.abs(Math.sin((i + (j.id.charCodeAt(j.id.length - 1) || 1)) * 1.7)) * 70);
+  return (
+    <div className={`audio-art t-${j.tool}`} onClick={(e) => e.stopPropagation()}>
+      <div className="bars">{bars.map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
+      <audio src={out.url} controls preload="none" />
+    </div>
+  );
+}
+
+function QuickActions({ j }) {
+  const { jobAction } = useStore();
+  const out = j.outputs?.[0];
+  if (j.status !== "done" || !out) return null;
+  const acts = out.kind === "image" ? [["animate", "Animate", "film"], ["upscale", "Upscale", "sparkle"], ["edit", "Edit", "wand"]]
+    : out.kind === "video" ? [["upscale", "Upscale", "sparkle"], ["smooth", "Smoother", "smooth"]] : [["lipsync", "Lip-sync", "mouth"]];
+  return acts.map(([a, l, ic]) => (
+    <button key={a} className="qa" onClick={(e) => { e.stopPropagation(); jobAction(j, a); }}><Icon name={ic} size={13} />{l}</button>
+  ));
+}
+
+// Masonry tile: media first, actions on hover.
+export function ResultTile({ j, list }) {
+  const { setModal, jobAction } = useStore();
+  const out = j.outputs?.[0];
+  const done = j.status === "done" && out;
+  const ratio = out?.kind === "audio" ? "16 / 10" : j.status === "done" ? undefined : aspectCss(j.params?.aspect || (["video", "motion", "lipsync"].includes(j.tool) ? "16:9" : "1:1"));
+  const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
+  return (
+    <div className={`tile ${done ? "done" : j.status}`} style={{ aspectRatio: ratio }}
+         onClick={() => done && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
+      <JobMedia j={j} />
+      {out?.kind === "video" && done && <span className="tile-kind"><Icon name="play" size={11} /></span>}
+      {(j.outputs || []).length > 1 && <span className="tile-count">{j.outputs.length}</span>}
+      <div className="tile-over">
+        <div className="tile-top">
+          {done && <a className="ibtn" href={out.url} download onClick={(e) => e.stopPropagation()} title="Download"><Icon name="down" size={15} /></a>}
+          {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={stop(() => jobAction(j, "copy"))}><Icon name="copy" size={15} /></button>}
+          {!isActive(j) && <button className="ibtn" title="Rerun" onClick={stop(() => jobAction(j, "retry"))}><Icon name="redo" size={15} /></button>}
+          {j.status === "queued" && <button className="ibtn" title="Cancel" onClick={stop(() => jobAction(j, "cancel"))}><Icon name="x" size={15} /></button>}
+          {!isActive(j) && <button className="ibtn" title="Delete" onClick={stop(() => jobAction(j, "delete"))}><Icon name="trash" size={15} /></button>}
+        </div>
+        <div className="tile-bottom">
+          {j.params?.prompt && <p>{j.params.prompt}</p>}
+          <div className="qas"><QuickActions j={j} /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SettingChips({ j }) {
+  const p = j.params || {};
+  const items = [p.aspect, p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
+                 p.voice, p.multiplier && `${p.multiplier}× frames`, j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : j.backend,
+                 j.took && fmtSecs(j.took)].filter(Boolean);
+  return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
+}
+
+// Feed card for the video / audio / upscale pages: player + side panel.
+export function FeedCard({ j, list }) {
+  const { setModal, jobAction, refs } = useStore();
+  const out = j.outputs?.[0];
+  const done = j.status === "done" && out;
+  const ref = refs[j.id] || {};
+  const thumbs = Object.values(ref).filter((p) => p.kind === "image" || p.kind === "video");
+  const ratio = out?.kind === "audio" ? undefined : aspectCss(j.params?.aspect || "16:9");
+  return (
+    <article className="fcard">
+      <div className={`fmedia ${out?.kind === "audio" ? "audio" : ""}`} style={{ aspectRatio: ratio }}
+           onClick={() => done && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
+        {done && out.kind === "video" ? <video src={out.url} controls loop playsInline preload="metadata" onClick={(e) => e.stopPropagation()} />
+          : <JobMedia j={j} fit="contain" />}
+      </div>
+      <aside className="fside">
+        <div className="fhead"><span className="fmodel">{j.model_name}</span><span className="fwhen">{timeAgo(j.created)}</span></div>
+        {j.params?.prompt ? <p className="fprompt">{j.params.prompt}</p> : <p className="fprompt dim">No prompt</p>}
+        {thumbs.length > 0 && <div className="frefs">{thumbs.map((p, i) => <Media key={i} p={p} />)}</div>}
+        <SettingChips j={j} />
+        <div className="factions">
+          {done && <a className="btn sm" href={out.url} download><Icon name="down" size={14} />Save</a>}
+          {!isActive(j) && <button className="btn sm" onClick={() => jobAction(j, "retry")}><Icon name="redo" size={14} />Rerun</button>}
+          <button className="btn sm ghost" onClick={() => jobAction(j, "reuse")} title="Load these settings into the panel"><Icon name="layers" size={14} />Reuse</button>
+          {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={() => jobAction(j, "copy")}><Icon name="copy" size={15} /></button>}
+          {j.status === "queued" && <button className="btn sm ghost" onClick={() => jobAction(j, "cancel")}>Cancel</button>}
+          {!isActive(j) && <button className="ibtn danger" title="Delete" onClick={() => jobAction(j, "delete")}><Icon name="trash" size={15} /></button>}
+        </div>
+        {done && <div className="qas"><QuickActions j={j} /></div>}
+      </aside>
+    </article>
+  );
+}
+
+// wall = even square grid (Explore); otherwise a masonry that keeps each result's own shape.
+export function Masonry({ jobs, cols, wall }) {
+  const ids = jobs.filter((j) => j.status === "done").map((j) => j.id);
+  return (
+    <div className={wall ? "wall" : "masonry"} style={{ "--cols": cols }}>
+      {jobs.map((j) => <ResultTile key={j.id} j={j} list={ids} />)}
+    </div>
+  );
+}
+
+export function Consent({ tool }) {
+  const { resolve, patchSel } = useStore();
+  const { s } = resolve(tool);
+  return (
+    <label className="consent">
+      <input type="checkbox" checked={!!s.consent} onChange={(e) => patchSel(tool, (x) => { x.consent = e.target.checked; })} />
+      <span className="box"><Icon name="check" size={13} /></span>
+      <span>The people in these photos and videos agreed to this (or it's me). I'll label the result as AI-generated.</span>
+    </label>
+  );
+}
