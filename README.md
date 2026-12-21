@@ -20,10 +20,10 @@ Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labe
    [build.nvidia.com](https://build.nvidia.com). Then `/models` → **GLM 5.3 Flash**.
 2. Make an empty folder: **`C:\AI`** on Windows, **`~/AI`** on a Mac (not inside OneDrive / iCloud Desktop or Documents).
    Open it in OpenCode.
-3. Paste this and press Enter:
+3. Paste **all** of this (every line) and press Enter:
 
 ```
-Install Homefield on this computer for me. I am not technical, so explain each step in one simple line.
+Install Homefield, the free open-source AI studio from https://github.com/OWNER/REPO, on this computer for me. Use only that GitHub repo; don't install any other app with a similar name. I am not technical, so explain each step in one simple line.
 1. Check that git works with: git --version. If it is missing, install it (Windows: winget install --id Git.Git -e --source winget; Mac: xcode-select --install). Tell me exactly what to click, wait for me, then use git's full path if needed.
 2. Run: git clone --depth 1 https://github.com/OWNER/REPO.git homefield
 3. Move this session into the homefield folder. If you can't, tell me to type /cd homefield and then /setup.
@@ -41,7 +41,7 @@ bigger models download the first time you use them.
 <details><summary>Longer starter prompt (more robust, for slow models)</summary>
 
 ```
-You are setting up "Homefield" (a free local AI studio) for a non-technical person. Keep every message short and simple.
+You are setting up "Homefield" (the free open-source AI studio from https://github.com/OWNER/REPO) for a non-technical person. Use only that GitHub repo; don't install any other app with a similar name. Keep every message short and simple.
 
 GET THE CODE
 - Run one command per tool call. On Windows the shell is Windows PowerShell: never use && or ||, never add 2>&1, never use iex/Invoke-Expression. On Mac use the normal shell.
