@@ -1,0 +1,62 @@
+# Optional paid models (your own key). Prices checked 21 Dec 2026 (research/05-paid-api-layer.md).
+# `args` is the request body; {placeholders} are filled from the dashboard. Fields left empty are dropped.
+# tier: cheapest | balanced | best. Everything here is "beta" until tested with a real key.
+
+fal:
+  image:
+    - {id: fal-z-image, name: "Z-Image Turbo", endpoint: fal-ai/z-image/turbo, price: "$0.005 / image", tier: cheapest,
+       args: {prompt: "{prompt}", image_size: "{fal_image_size}", seed: "{seed}"}}
+    - {id: fal-muse-image-2, name: "Muse Image 2 (Meta)", endpoint: meta/muse-image-2, price: "$0.01 / image", tier: cheapest,
+       args: {prompt: "{prompt}", aspect_ratio: "{aspect}"}}
+    - {id: fal-nano-banana-3, name: "Nano Banana 3", endpoint: google/nano-banana-3, price: "≈$0.04 / image", tier: balanced,
+       args: {prompt: "{prompt}", aspect_ratio: "{aspect}"}}
+    - {id: fal-gpt-image-2-6, name: "GPT Image 2.6", endpoint: openai/gpt-image-2.6/sunburst/text-to-image, price: "≈$0.21 / image", tier: best,
+       args: {prompt: "{prompt}"}}
+  edit:
+    - {id: fal-flux2-flash-edit, name: "FLUX.2 Flash Edit", endpoint: fal-ai/flux-2/flash/edit, price: "≈$0.01 / image", tier: cheapest,
+       args: {prompt: "{prompt}", image_urls: ["{image}"]}}
+    - {id: fal-nano-banana-3-edit, name: "Nano Banana 3 Edit", endpoint: google/nano-banana-3/edit, price: "≈$0.04 / image", tier: balanced,
+       args: {prompt: "{prompt}", image_urls: ["{image}", "{image2}"]}}
+    - {id: fal-mai-edit, name: "MAI-Image-2.7 Edit (Microsoft)", endpoint: microsoft/mai-image-2.7/edit, price: "≈$0.043 / image", tier: best,
+       args: {prompt: "{prompt}", image_urls: ["{image}"]}}
+  video:
+    - {id: fal-wan22-turbo, name: "Wan 2.2 A14B Turbo", endpoint: fal-ai/wan/v2.2-a14b/text-to-video/turbo,
+       endpoint_i2v: fal-ai/wan/v2.2-a14b/image-to-video/turbo, price: "$0.10 / clip (720p)", tier: cheapest,
+       args: {prompt: "{prompt}", image_url: "{image}", aspect_ratio: "{aspect}", resolution: "720p"}}
+    - {id: fal-h3-max-turbo, name: "MiniMax H3 Max Turbo", endpoint: minimax/h3-max-turbo/text-to-video,
+       endpoint_i2v: minimax/h3-max-turbo/image-to-video, price: "$0.04 / second (768p)", tier: cheapest,
+       args: {prompt: "{prompt}", image_url: "{image}", duration: "{duration}", aspect_ratio: "{aspect}"}}
+    - {id: fal-muse-video-2, name: "Muse Video 2 (Meta)", endpoint: meta/muse-video-2/text-to-video,
+       endpoint_i2v: meta/muse-video-2/image-to-video, price: "$0.08 / second (720p)", tier: balanced,
+       args: {prompt: "{prompt}", image_url: "{image}", duration: "{duration}", aspect_ratio: "{aspect}"}}
+    - {id: fal-happy-wan, name: "HappyWan 1080p", endpoint: alibaba/happy-wan/text-to-video,
+       endpoint_i2v: alibaba/happy-wan/image-to-video, price: "$0.20 / second (1080p)", tier: best,
+       args: {prompt: "{prompt}", image_url: "{image}", duration: "{duration}", aspect_ratio: "{aspect}", resolution: "1080p"}}
+  motion:
+    - {id: fal-wan-animate, name: "Wan 2.2 Animate (move)", endpoint: fal-ai/wan/v2.2-14b/animate/move, price: "$0.04–0.08 / second", tier: cheapest,
+       args: {image_url: "{image}", video_url: "{video}"}}
+  lipsync:
+    - {id: fal-heygen-avatar, name: "HeyGen Avatar 6 Turbo", endpoint: heygen/avatar-6/turbo/image-to-video, price: "$0.05 / second", tier: cheapest,
+       args: {image_url: "{image}", audio_url: "{audio}"}}
+    - {id: fal-latentsync, name: "LatentSync (video + voice)", endpoint: fal-ai/latentsync, price: "$0.20 / clip up to 40 s", tier: cheapest,
+       args: {video_url: "{video}", audio_url: "{audio}"}}
+  voice:
+    - {id: fal-qwen-tts, name: "Qwen Audio 3.1 TTS Plus", endpoint: alibaba/qwen-audio-3.1-tts/plus, price: "$0.03 / 1k characters", tier: balanced,
+       args: {text: "{prompt}"}}
+    - {id: fal-elevenlabs-v4, name: "ElevenLabs v4", endpoint: elevenlabs/tts/eleven-v4, price: "$0.08 / 1k characters", tier: best,
+       args: {text: "{prompt}"}}
+  upscale:
+    - {id: fal-seedvr-image, name: "SeedVR2 (image)", endpoint: fal-ai/seedvr/upscale/image, price: "$0.001 / megapixel", tier: cheapest,
+       args: {image_url: "{image}"}}
+    - {id: fal-flashvsr-video, name: "FlashVSR+ (video)", endpoint: openimaginglab/flashvsr-plus, price: "≈$0.13 / 5 s at 1080p", tier: cheapest,
+       args: {video_url: "{video}"}}
+
+gemini:
+  image:
+    - {id: gemini-nano-banana-3, name: "Nano Banana 3 (Google)", model: gemini-nano-banana-3, kind: image, price: "≈$0.034 / image", tier: balanced}
+  edit:
+    - {id: gemini-nano-banana-3-edit, name: "Nano Banana 3 Edit (Google)", model: gemini-nano-banana-3, kind: image, price: "≈$0.034 / image", tier: balanced}
+  video:
+    - {id: gemini-omni-flash, name: "Gemini Omni Flash (Google)", model: gemini-omni-1.2-flash, kind: video, price: "≈$0.07 / second (720p)", tier: balanced}
+  voice:
+    - {id: gemini-flash-tts, name: "Gemini 3.8 Flash TTS (free tier)", model: gemini-3.8-flash-tts, kind: audio, price: "Free tier, then ≈$0.0135 / min", tier: cheapest}

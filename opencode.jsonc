@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Free NVIDIA model (GLM 5.3 Flash). Connect once: type /connect -> Nvidia -> paste your key from build.nvidia.com
+  "model": "nvidia/z-ai/glm-5.3-flash",
+  "default_agent": "homefield",
+  "providers": {
+    "nvidia": {
+      // NVIDIA's free tier can hang at busy times: fail fast instead of waiting 5+ minutes.
+      "settings": { "headerTimeout": 120000, "chunkTimeout": 300000 }
+    }
+  },
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "uv *", "effect": "allow" },
+    { "action": "shell", "resource": "nvidia-smi*", "effect": "allow" },
+    { "action": "shell", "resource": "git clone *", "effect": "allow" },
+    { "action": "shell", "resource": "git pull*", "effect": "allow" },
+    { "action": "shell", "resource": "powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1", "effect": "allow" },
+    { "action": "shell", "resource": "sh scripts/bootstrap.sh", "effect": "allow" },
+    { "action": "shell", "resource": "git push *", "effect": "deny" },
+    { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
+    { "action": "shell", "resource": "Remove-Item * -Recurse*", "effect": "deny" },
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": ".env", "effect": "deny" }
+  ]
+}

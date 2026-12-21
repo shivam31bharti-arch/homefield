@@ -1,0 +1,13 @@
+# Homefield local data (never commit)
+.env
+engines/
+data/
+state/
+.venv/
+__pycache__/
+*.pyc
+*.part
+.env.txt
+.env.*
+override.txt
+requirements.compiled

@@ -1,0 +1,229 @@
+"""Job queue. One lane per backend:
+  local   one job at a time (the GPU)
+  kaggle  queued jobs are batched into one Kaggle notebook run
+  fal / gemini  up to 3 at once
+Jobs are saved as data/jobs/<id>/job.json so the gallery survives restarts.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import secrets
+import threading
+import time
+import traceback
+from pathlib import Path
+
+from .. import DATA, catalog, safety
+from .providers import kaggle as kaggle_p
+from .providers import local as local_p
+from .providers import paid as paid_p
+
+JOBS_DIR = DATA / "jobs"
+UPLOADS = DATA / "uploads"
+JOBS_DIR.mkdir(parents=True, exist_ok=True)
+UPLOADS.mkdir(parents=True, exist_ok=True)
+
+KIND = {".png": "image", ".jpg": "image", ".jpeg": "image", ".webp": "image", ".mp4": "video", ".webm": "video",
+        ".mov": "video", ".wav": "audio", ".mp3": "audio", ".flac": "audio", ".ogg": "audio", ".m4a": "audio"}
+
+
+def kind_of(p: Path | str) -> str:
+    return KIND.get(Path(p).suffix.lower(), "file")
+
+
+class JobManager:
+    def __init__(self):
+        self.jobs: dict[str, dict] = {}
+        self.subscribers: set[asyncio.Queue] = set()
+        self.loop: asyncio.AbstractEventLoop | None = None
+        self.lanes: dict[str, asyncio.Queue] = {}
+        self.cancelled: set[str] = set()
+        self._lock = threading.Lock()
+        self._load()
+
+    # ------------------------------------------------------------------ persistence
+    def _load(self):
+        for f in JOBS_DIR.glob("*/job.json"):
+            try:
+                j = json.loads(f.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                continue
+            if j.get("status") in ("queued", "running"):
+                j["status"] = "failed"
+                j["error"] = "Homefield was closed before this finished. Press Retry."
+            self.jobs[j["id"]] = j
+
+    def _save(self, j: dict):
+        d = JOBS_DIR / j["id"]
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "job.json").write_text(json.dumps(j, indent=1), encoding="utf-8")
+
+    def list(self, limit: int = 200) -> list[dict]:
+        return sorted(self.jobs.values(), key=lambda j: j["created"], reverse=True)[:limit]
+
+    # ------------------------------------------------------------------ events
+    def _publish(self, j: dict):
+        self._save(j)
+        if not self.loop:
+            return
+        msg = json.dumps({"type": "job", "job": j})
+        for q in list(self.subscribers):
+            self.loop.call_soon_threadsafe(q.put_nowait, msg)
+
+    def update(self, jid: str, **fields):
+        with self._lock:
+            j = self.jobs[jid]
+            if fields.get("progress") is None:
+                fields.pop("progress", None)
+            j.update(fields)
+            j["updated"] = time.time()
+        self._publish(j)
+
+    # ------------------------------------------------------------------ create
+    def create(self, spec: dict) -> dict:
+        backend = spec.get("backend") or "local"
+        model_id = spec["model"]
+        if backend in ("local", "kaggle"):
+            m = catalog.model(model_id)
+            mode = spec.get("mode") or next(iter(m["modes"]))
+            if mode not in m["modes"]:
+                raise ValueError(f"{m['name']} has no mode '{mode}'")
+            name = m["name"]
+        else:
+            _, _, item = paid_p.find(model_id)
+            mode = spec.get("mode") or "default"
+            name = item["name"]
+        params = spec.get("params") or {}
+        reason = safety.check(params.get("prompt"), backend)
+        if reason:
+            raise ValueError(reason)
+        jid = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3)
+        j = {"id": jid, "created": time.time(), "updated": time.time(), "tool": spec.get("tool"), "model": model_id,
+             "model_name": name, "mode": mode, "backend": backend, "params": params, "files": spec.get("files") or {},
+             "status": "queued", "progress": 0.0, "message": "Waiting…", "outputs": [], "error": None}
+        self.jobs[jid] = j
+        self._publish(j)
+        lane = backend if backend in ("local", "kaggle") else "paid"
+        self.lanes[lane].put_nowait(jid)
+        return j
+
+    def cancel(self, jid: str):
+        if jid in self.jobs and self.jobs[jid]["status"] == "queued":
+            self.cancelled.add(jid)
+            self.update(jid, status="cancelled", message="Cancelled")
+
+    def delete(self, jid: str):
+        import shutil
+        j = self.jobs.pop(jid, None)
+        if j:
+            shutil.rmtree(JOBS_DIR / jid, ignore_errors=True)
+            if self.loop:
+                msg = json.dumps({"type": "deleted", "id": jid})
+                for q in list(self.subscribers):
+                    self.loop.call_soon_threadsafe(q.put_nowait, msg)
+
+    # ------------------------------------------------------------------ running
+    def _files(self, j: dict) -> dict[str, Path]:
+        out = {}
+        for k, fid in (j.get("files") or {}).items():
+            if not fid:
+                continue
+            matches = list(UPLOADS.glob(f"{fid}.*"))
+            if not matches:
+                # allow re-using an earlier output: "job:<id>:<n>"
+                if str(fid).startswith("job:"):
+                    _, src_id, n = str(fid).split(":")
+                    src = self.jobs.get(src_id, {}).get("outputs", [])
+                    if int(n) < len(src):
+                        out[k] = JOBS_DIR / src_id / src[int(n)]["name"]
+                        continue
+                raise ValueError(f"Uploaded file for '{k}' is missing; upload it again.")
+            out[k] = matches[0]
+        return out
+
+    def _finish(self, j: dict, paths: list[Path], t0: float):
+        outs = [{"name": p.name, "kind": kind_of(p), "url": f"/files/{j['id']}/{p.name}"} for p in paths]
+        self.update(j["id"], status="done", progress=1.0, message="Done", outputs=outs, took=round(time.time() - t0, 1))
+        if j["backend"] == "local":
+            tested = catalog.read_state("tested", {}) or {}
+            tested.setdefault(j["model"], {})[j["mode"]] = {"ok": True, "secs": round(time.time() - t0, 1), "at": time.time()}
+            catalog.write_state("tested", tested)
+
+    def _run_one(self, jid: str):
+        j = self.jobs[jid]
+        t0 = time.time()
+        self.update(jid, status="running", progress=0.01, message="Starting…", started=t0)
+        job_dir = JOBS_DIR / jid
+
+        def report(progress, message):
+            self.update(jid, progress=progress, message=message)
+        try:
+            files = self._files(j)
+            if j["backend"] == "local":
+                paths = local_p.run(j, files, job_dir, report)
+            else:
+                provider, _, _ = paid_p.find(j["model"])
+                paths = (paid_p.run_fal if provider == "fal" else paid_p.run_gemini)(j, files, job_dir, report)
+            if not paths:
+                raise RuntimeError("The model finished but produced no file.")
+            self._finish(j, paths, t0)
+        except Exception as e:
+            traceback.print_exc()
+            self.update(jid, status="failed", message="Failed", error=str(e)[:2000], took=round(time.time() - t0, 1))
+
+    async def _lane_worker(self, lane: str, concurrency: int = 1):
+        q = self.lanes[lane]
+        sem = asyncio.Semaphore(concurrency)
+
+        async def handle(jid):
+            async with sem:
+                if jid in self.cancelled:
+                    return
+                await asyncio.to_thread(self._run_one, jid)
+        while True:
+            jid = await q.get()
+            if concurrency == 1:
+                await handle(jid)
+            else:
+                asyncio.create_task(handle(jid))
+
+    async def _kaggle_worker(self):
+        q = self.lanes["kaggle"]
+        while True:
+            first = await q.get()
+            await asyncio.sleep(8)      # collect a few more jobs into the same Kaggle run
+            batch = [first]
+            while not q.empty() and len(batch) < 8:
+                batch.append(q.get_nowait())
+            batch = [b for b in batch if b not in self.cancelled]
+            if batch:
+                await asyncio.to_thread(self._run_kaggle, batch)
+
+    def _run_kaggle(self, ids: list[str]):
+        t0 = time.time()
+        jobs = [self.jobs[i] for i in ids]
+        for j in jobs:
+            self.update(j["id"], status="running", progress=0.01, message="Preparing Kaggle run…", started=t0)
+        try:
+            files = {j["id"]: self._files(j) for j in jobs}
+            res = kaggle_p.run_batch(jobs, files, {j["id"]: JOBS_DIR / j["id"] for j in jobs},
+                                     lambda jid, p, m: self.update(jid, progress=p, message=m))
+            for j in jobs:
+                r = res.get(j["id"])
+                if isinstance(r, list) and r:
+                    self._finish(j, r, t0)
+                else:
+                    self.update(j["id"], status="failed", message="Failed", error=str(r)[:2000])
+        except Exception as e:
+            traceback.print_exc()
+            for j in jobs:
+                self.update(j["id"], status="failed", message="Failed", error=str(e)[:2000])
+
+    def start(self, loop: asyncio.AbstractEventLoop):
+        self.loop = loop
+        for lane in ("local", "kaggle", "paid"):
+            self.lanes[lane] = asyncio.Queue()
+        loop.create_task(self._lane_worker("local", 1))
+        loop.create_task(self._lane_worker("paid", 3))
+        loop.create_task(self._kaggle_worker())
