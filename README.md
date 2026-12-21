@@ -9,52 +9,96 @@ on your hardware**. Then it **tests each one on your PC**. No credits, no subscr
 No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week). Want premium models anyway?
 Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labelled with their price.
 
-> Homefield is an independent open-source project. It is not affiliated with Higgsfield or any model maker.
+> Homefield is an independent open-source project. It is not affiliated with any AI video company or model maker.
 > Every free model runs an **official ComfyUI workflow template**, maintained by the ComfyUI team.
 
 ---
 
-## What you need
-- **Windows 10/11, macOS (Apple Silicon) or Linux**
-- For video on your own PC: an **NVIDIA card with 8 GB+** (12 GB+ recommended) and **32 GB RAM**. AMD (ROCm) works for most models.
-- Any laptop works for voice, and for everything else through Kaggle.
-- Free disk space: 20 GB (light) to 120+ GB (all the video models).
-- [OpenCode](https://opencode.ai) (free) and a free NVIDIA API key from [build.nvidia.com](https://build.nvidia.com). OpenCode is the AI that installs everything for you.
+## Install: paste one prompt
 
-## Install (about 15 minutes, plus model downloads)
-1. **Download** this repo: green **Code** button → **Download ZIP**, then unzip it somewhere short like `C:\homefield`.
-   (Or `git clone` it.)
-2. **Open the folder in OpenCode.** The first time, type `/connect`, choose **Nvidia** and paste your free key from build.nvidia.com.
-3. Type **`/setup`** and answer the questions. The agent will:
-   - check your PC (graphics card, memory, disk),
-   - ask what you want to make (photos, anime, video, voice, music…) and your country (for licences),
-   - show which models fit your PC and how big they are,
-   - install ComfyUI, download the models, and **test each one**.
-4. Open the studio: double-click **Start Homefield** (`Start Homefield.bat` on Windows, `Start Homefield.command` on Mac),
-   or type `/start` in OpenCode. It opens at http://127.0.0.1:7860.
+1. Install **[OpenCode](https://opencode.ai)** (free). Type `/connect`, choose **Nvidia** and paste your free key from
+   [build.nvidia.com](https://build.nvidia.com). Then `/models` → **GLM 5.3 Flash**.
+2. Make an empty folder: **`C:\AI`** on Windows, **`~/AI`** on a Mac (not inside OneDrive / iCloud Desktop or Documents).
+   Open it in OpenCode.
+3. Paste this and press Enter:
 
-Other commands in OpenCode: `/fix` (something broke), `/kaggle` (connect free GPUs), `/test`, `/add-model`, `/update`.
-If NVIDIA's free model is slow, press **Tab** to switch to the `homefield-backup` agent (a free OpenCode model).
+```
+Install Homefield on this computer for me. I am not technical, so explain each step in one simple line.
+1. Check that git works with: git --version. If it is missing, install it (Windows: winget install --id Git.Git -e --source winget; Mac: xcode-select --install). Tell me exactly what to click, wait for me, then use git's full path if needed.
+2. Run: git clone --depth 1 https://github.com/OWNER/REPO.git homefield
+3. Move this session into the homefield folder. If you can't, tell me to type /cd homefield and then /setup.
+4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool. Never ask me to paste API keys, tokens or passwords in this chat.
+5. If anything fails, find the cause, fix it yourself and try again. If my computer is too weak, set up the free Kaggle path.
+```
+
+OpenCode downloads Homefield, checks your PC, asks what you want to make, installs the right models, tests them and
+opens the studio at **http://127.0.0.1:7860**. You type no commands. When OpenCode asks to run a Homefield command
+(`uv run homefield …`, the bootstrap script), click **Allow always**.
+
+The first image and voice are ready in about 15–20 minutes on a good connection (a quick-start pack downloads first);
+bigger models download the first time you use them.
+
+<details><summary>Longer starter prompt (more robust, for slow models)</summary>
+
+```
+You are setting up "Homefield" (a free local AI studio) for a non-technical person. Keep every message short and simple.
+
+GET THE CODE
+- Run one command per tool call. On Windows the shell is Windows PowerShell: never use && or ||, never add 2>&1, never use iex/Invoke-Expression. On Mac use the normal shell.
+- Check git with: git --version
+  - Windows, if missing: winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+    Tell me to click "Yes" on the Windows prompt. Afterwards call git as "C:\Program Files\Git\cmd\git.exe" because PATH is not refreshed yet.
+    If winget is missing or fails, tell me to install Git from https://git-scm.com/download/win and say "done".
+  - Mac, if missing: run xcode-select --install, tell me to click "Install" and wait until I say it finished (5-15 minutes).
+- If a folder named homefield already exists here, run: git -C homefield pull
+  Otherwise run: git clone --depth 1 https://github.com/OWNER/REPO.git homefield
+- Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Type /cd homefield, press Enter, then type /setup".
+
+SET UP
+- Read AGENTS.md in the homefield folder and follow "Setup" step by step, starting with the bootstrap script for my system.
+- Ask every choice with the question tool (what I want to make, country, fast or best quality, commercial use).
+- Before any big download, tell me the size and time. Run long steps (install, download, test, start) in the background, not in the foreground.
+- Never ask me to paste API keys, tokens or passwords into this chat. Keys go into the studio's Settings page. Never open, print or copy .env, kaggle.json or token files.
+- Never delete my files, never change Windows or Mac system settings, never run anything as administrator without asking me first.
+
+WHEN THINGS GO WRONG
+- If a command fails, read the error, follow "Fixing problems" in AGENTS.md, fix it and re-run the failed step. Only ask me when you need me to click something.
+- If my PC has no usable graphics card or not enough memory, set up the free Kaggle path (the Kaggle section of AGENTS.md).
+- If you see "content safety screening", or the model stops answering, tell me to type /new and then /setup (setup continues where it stopped).
+```
+</details>
+
+Other commands in OpenCode: `/fix` (something broke), `/kaggle` (connect free GPUs), `/start`, `/test`, `/add-model`,
+`/update-homefield`. If NVIDIA's free model is slow, type **`/models`** and pick *Nemotron 3.5 Lightning* (same key) or
+*DeepSeek V4.1 Flash Free* (no key needed).
 
 <details><summary>Manual install (without OpenCode)</summary>
 
 ```bash
+git clone --depth 1 https://github.com/OWNER/REPO.git homefield && cd homefield
 # Windows (PowerShell):  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
 # macOS / Linux:         sh scripts/bootstrap.sh
 uv run homefield recommend --use-cases photo,video_real,voice --country IN --priority balanced
 uv run homefield install
-uv run homefield download
+uv run homefield download --quick      # first image + voice model + upscaler
 uv run homefield test
 uv run homefield start
 ```
 </details>
 
+## What you need
+- **Windows 10/11, macOS (Apple Silicon) or Linux**
+- For video on your own PC: an **NVIDIA card with 8 GB+** (12 GB+ recommended) and **32 GB RAM**.
+- Any laptop works for voice, and for everything else through Kaggle.
+- Free disk space: 20 GB (quick start) to 150+ GB (all the video models).
+- [OpenCode](https://opencode.ai) (free) and a free NVIDIA API key from [build.nvidia.com](https://build.nvidia.com).
+
 ## What Homefield picks (examples)
 
 | Your computer | Images | Video | Voice | Everything else |
 |---|---|---|---|---|
-| Laptop, no graphics card | Kaggle (Z-Image Turbo) | Kaggle (Wan 2.2 5B) | Kokoro, on your CPU | Kaggle or paid key |
-| Mac M1 8 GB | Z-Image Turbo (MLX) | Kaggle | Kokoro | Kaggle |
+| Laptop, no graphics card | Kaggle (Z-Image Turbo) | Kaggle (Wan 2.2 5B + FastWan) | Kokoro, on your CPU | Kaggle menu or paid key |
+| Mac M1 8 GB | Z-Image Turbo (MLX) | Kaggle | Kokoro | Kaggle menu |
 | RTX 4060 8 GB | Z-Image Turbo | Wan 2.2 5B | VoxCPM2 | FLUX.2 Klein edits, SeedVR2 upscaling |
 | RTX 5070 12 GB | Z-Image Turbo / FLUX.3 Klein | LTX-2.5, or MiniMax H3 where licensed | VoxCPM2 | Wan Animate 2 motion, LTX lip-sync, ACE music |
 | RTX 4090 24 GB | + Ming Image, H3-Image | H3 / LTX-2.5 | VoxCPM2 | + SCAIL-2, InfiniteTalk |
@@ -68,21 +112,21 @@ Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` t
 | **Image** | Z-Image Turbo, FLUX.3 Klein, Krea 2, Ming Image 0.2, MiniMax-H3-Image |
 | **Edit** | FLUX.3 Klein, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, H3-Image (incl. Character Swap) |
 | **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound), Wan 2.2 5B |
-| **Motion** | Wan Animate 2, SCAIL-2 character replacement |
+| **Motion** | Wan Animate 2, SCAIL-2 character replacement, Wan 2.2 Fun Control (8 GB / Kaggle) |
 | **Lip Sync** | LTX-2.3 talking avatar, InfiniteTalk (two speakers) |
 | **Voice** | VoxCPM2 (30 languages incl. Hindi, cloning, voice design), Kokoro (any CPU) |
 | **Music** | ACE Music V1 Flash, ACE-Step 1.5, MiniMax Music 3, Stable Audio 3 (sound effects) |
 | **Upscale** | SeedVR2 3B/7B, RelayVSR 2×/4×, FILM frame interpolation, Real-ESRGAN |
 
-Paid (your key): fal.ai (Z-Image, Muse, Nano Banana 3, GPT Image 2.6, Wan, H3 Max Turbo, Muse Video 2, HappyWan,
-HeyGen avatar, LatentSync, ElevenLabs, SeedVR2, FlashVSR) and Gemini (Nano Banana 3, Omni Flash video, Gemini TTS).
+Paid (your key): fal.ai and Gemini models, always labelled with their price.
 
 ## Licences: read before you publish
 Each model card shows its licence. Highlights:
 - **Free for any use:** Z-Image Turbo, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, Wan 2.2, Wan Animate 2, SCAIL-2,
   InfiniteTalk, VoxCPM2, Kokoro, ACE-Step 1.5, SeedVR2, RelayVSR, FILM, Ming Image.
-- **Free below a revenue limit:** FLUX.3 Klein ($5M), LTX-2.5 and LTX-2.3 ($10M), ACE Music Flash ($500K),
-  MiniMax Music 3 ($20M, credit MiniMax), Stable Audio 3 ($1M), Krea 2 (check its licence).
+- **Free below a revenue limit:** FLUX.3 Klein ($5M), LTX-2.5 and LTX-2.3 ($10M, gated: accept the licence on
+  Hugging Face), ACE Music Flash ($500K), MiniMax Music 3 ($20M, credit MiniMax), Stable Audio 3 ($1M),
+  Krea 2 (check its licence).
 - **MiniMax H3 and H3-Image are not licensed in the US, EU, UK or South Korea.** Homefield hides them there.
   Elsewhere, credit "Powered by MiniMax H3".
 - Label AI-generated content when you publish it. Don't make content of real people without their consent.
@@ -90,13 +134,15 @@ Each model card shows its licence. Highlights:
 ## Kaggle (free GPUs)
 Verify your phone on kaggle.com, create an API token (Settings → API), and paste it in Homefield's **Settings**.
 Homefield packs your jobs into a private Kaggle notebook (no web UI, no tunnel), runs them on a T4 GPU and downloads
-the results. The first run takes 10–20 minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
+the results. Everyone gets the same **Kaggle menu**, the models that run well on a T4. The first run takes 10–20
+minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
 
 ## How it works
 - `homefield detect` reads your GPU, RAM and disk. `homefield recommend` scores every model in
   [`catalog/models.yaml`](catalog/models.yaml) for your hardware, use case, country and licence needs.
-- ComfyUI is installed with ComfyUI's official [comfy-cli](https://github.com/Comfy-Org/comfy-cli), and each model runs
-  its official workflow template with your prompt, images and settings filled in.
+- ComfyUI is installed with ComfyUI's official [comfy-cli](https://github.com/Comfy-Org/comfy-cli) at a pinned,
+  tested version, and each model runs its official workflow template (pinned copies in `catalog/templates/`) with
+  your prompt, images and settings filled in.
 - The studio is a small local web app (FastAPI + plain JavaScript) that only listens on your own computer.
 - Keys live in `.env` on your computer and are only sent to their own service.
 
