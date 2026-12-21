@@ -1,0 +1,326 @@
+"""Homefield studio server: the dashboard + a small JSON API. Runs on http://127.0.0.1:7860 (this PC only)."""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import io
+import json
+import secrets
+import shutil
+import threading
+import time
+import webbrowser
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from .. import __version__, catalog, comfy, engine, recommend, settings
+from .jobs import JOBS_DIR, UPLOADS, JobManager, kind_of
+from .providers import kaggle as kaggle_p
+from .providers import paid as paid_p
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+app = FastAPI(title="Homefield", version=__version__)
+jobs = JobManager()
+downloads: dict[str, dict] = {}
+MAX_UPLOAD_MB = 500
+
+
+@app.on_event("startup")
+async def _startup():
+    settings.load_env()
+    jobs.start(asyncio.get_running_loop())
+    if comfy.is_installed():
+        threading.Thread(target=lambda: _safe(comfy.start), daemon=True).start()
+
+
+def _safe(fn, *a):
+    try:
+        return fn(*a)
+    except Exception as e:  # noqa: BLE001
+        print("background task failed:", e)
+
+
+def _machine():
+    prof = catalog.read_state("profile")
+    if not prof:
+        from .. import detect, ROOT
+        prof = detect.build_profile(ROOT)
+        catalog.write_state("profile", prof)
+    return prof, recommend.Machine.from_profile(prof)
+
+
+# --------------------------------------------------------------------------- state & catalog
+
+@app.get("/api/state")
+def state():
+    prof, machine = _machine()
+    plan = catalog.read_state("plan", {}) or {}
+    return {
+        "version": __version__,
+        "machine": {"name": machine.name, "runtime": machine.runtime, "vram_gb": machine.vram, "ram_gb": machine.ram,
+                    "tier": prof.get("tier"), "notes": prof.get("notes", [])},
+        "engine": {"installed": comfy.is_installed(), "running": comfy.is_running()},
+        "plan": plan,
+        "installed": catalog.read_state("installed", {}) or {},
+        "tested": catalog.read_state("tested", {}) or {},
+        "keys": settings.masked(),
+        "paid": paid_p.available(),
+        "kaggle": {"configured": kaggle_p.configured()},
+        "downloads": downloads,
+        "country": settings.get("HOMEFIELD_COUNTRY") or (plan.get("answers") or {}).get("country"),
+    }
+
+
+def _mode_info(mode_id: str, mode: dict, model: dict) -> dict:
+    ins = mode.get("inputs", {})
+    return {"id": mode_id, "label": mode.get("label") or {"t2i": "Text to image", "t2v": "Text to video", "i2v": "Image to video",
+                                                         "edit": "Edit image", "flf2v": "First + last frame"}.get(mode_id, mode_id.replace("_", " ").title()),
+            "inputs": [k for k in ins.keys()] if isinstance(ins, dict) else [],
+            "prompt_hint": mode.get("prompt_hint"), "durations": model.get("durations")}
+
+
+def _paid_inputs(tool: str, provider: str, item: dict) -> list[str]:
+    if provider == "fal":
+        text = json.dumps(item.get("args", {}))
+        return [k for k in ("prompt", "image", "image2", "video", "audio", "aspect", "duration") if "{" + k + "}" in text]
+    return {"image": ["prompt", "aspect"], "edit": ["prompt", "image", "image2"], "video": ["prompt", "image", "duration", "aspect"],
+            "voice": ["prompt", "voice"]}.get(tool, ["prompt"])
+
+
+@app.get("/api/catalog")
+def get_catalog():
+    cat = catalog.load()
+    prof, machine = _machine()
+    plan = catalog.read_state("plan", {}) or {}
+    installed = catalog.read_state("installed", {}) or {}
+    tested = catalog.read_state("tested", {}) or {}
+    country = settings.get("HOMEFIELD_COUNTRY") or (plan.get("answers") or {}).get("country")
+    recommended = {p["model"]: p["where"] for p in plan.get("picks", []) if p.get("model")}
+    tools = {}
+    for tid, tool in cat["tools"].items():
+        opts = []
+        for m in cat["models"]:
+            if tid not in catalog.tools_of(m):
+                continue
+            ok, tight, why = recommend.check_fit(m, machine, country, False)
+            lic = catalog.license_info(m)
+            modes = [_mode_info(k, v, m) for k, v in m["modes"].items()
+                     if ("edit" if k in ("edit", "swap") else m["tool"]) == tid]
+            if not modes:
+                continue
+            opts.append({"id": m["id"], "name": m["name"], "by": m.get("by"), "blurb": m["blurb"],
+                         "backend": "local", "license": lic["label"], "license_detail": lic["detail"],
+                         "quality": m["quality"], "speed": m["speed"], "audio": m.get("audio"),
+                         "needs": m["needs"], "fits": ok, "tight": tight, "why_not": why,
+                         "kaggle": bool(m.get("kaggle")), "installed": m["id"] in installed,
+                         "tested": tested.get(m["id"], {}), "recommended": recommended.get(m["id"]),
+                         "modes": modes, "gated": m.get("gated")})
+        for provider, menu in paid_p.menu().items():
+            for it in menu.get(tid, []):
+                opts.append({"id": it["id"], "name": it["name"], "blurb": f"{provider} · {it['price']}",
+                             "backend": provider, "price": it["price"], "tier": it["tier"], "fits": True,
+                             "license": "Paid API", "modes": [{"id": "default", "label": "Generate",
+                                                               "inputs": _paid_inputs(tid, provider, it),
+                                                               "durations": [4, 5, 8, 10] if tid == "video" else None}]})
+        tools[tid] = {"label": tool["label"], "icon": tool["icon"], "options": opts}
+    return {"tools": tools, "aspects": list(cat["aspect_enum"].keys()), "use_cases": cat["use_cases"]}
+
+
+# --------------------------------------------------------------------------- uploads
+
+@app.post("/api/upload")
+async def upload(file: UploadFile = File(...)):
+    suffix = Path(file.filename or "file").suffix.lower()
+    kind = kind_of("upload" + suffix)   # kind_of(".mp4") alone sees a hidden file with no extension
+    if kind == "file":
+        raise HTTPException(400, "Upload an image (png/jpg/webp), a video (mp4/webm/mov) or audio (wav/mp3).")
+    fid = secrets.token_hex(8)
+    dest = UPLOADS / f"{fid}{suffix}"
+    size = 0
+    with open(dest, "wb") as f:
+        while chunk := await file.read(1 << 20):
+            size += len(chunk)
+            if size > MAX_UPLOAD_MB * 1024 * 1024:
+                f.close()
+                dest.unlink(missing_ok=True)
+                raise HTTPException(400, f"File is larger than {MAX_UPLOAD_MB} MB.")
+            f.write(chunk)
+    return {"id": fid, "name": file.filename, "kind": kind, "url": f"/uploads/{fid}{suffix}"}
+
+
+@app.get("/uploads/{name}")
+def get_upload(name: str):
+    p = (UPLOADS / name).resolve()
+    if p.parent != UPLOADS.resolve() or not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p)
+
+
+# --------------------------------------------------------------------------- jobs
+
+@app.post("/api/jobs")
+async def create_job(request: Request):
+    spec = await request.json()
+    count = max(1, min(int(spec.pop("count", 1) or 1), 8))
+    try:
+        created = []
+        for i in range(count):
+            s = json.loads(json.dumps(spec))
+            if count > 1 and s.get("params", {}).get("seed") in (None, "", -1):
+                s.setdefault("params", {})["seed"] = None
+            created.append(jobs.create(s))
+        return {"jobs": created}
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/jobs")
+def list_jobs(limit: int = 200):
+    return {"jobs": jobs.list(limit)}
+
+
+@app.post("/api/jobs/{jid}/cancel")
+def cancel_job(jid: str):
+    jobs.cancel(jid)
+    return {"ok": True}
+
+
+@app.post("/api/jobs/{jid}/retry")
+def retry_job(jid: str):
+    j = jobs.jobs.get(jid)
+    if not j:
+        raise HTTPException(404)
+    new = jobs.create({k: j[k] for k in ("tool", "model", "mode", "backend", "params", "files")})
+    return {"jobs": [new]}
+
+
+@app.delete("/api/jobs/{jid}")
+def delete_job(jid: str):
+    jobs.delete(jid)
+    return {"ok": True}
+
+
+@app.get("/files/{jid}/{name}")
+def job_file(jid: str, name: str):
+    p = (JOBS_DIR / jid / name).resolve()
+    if p.parent != (JOBS_DIR / jid).resolve() or not p.exists():
+        raise HTTPException(404)
+    return FileResponse(p)
+
+
+@app.get("/api/events")
+async def events(request: Request):
+    q: asyncio.Queue = asyncio.Queue()
+    jobs.subscribers.add(q)
+
+    async def gen():
+        try:
+            yield "event: hello\ndata: {}\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    msg = await asyncio.wait_for(q.get(), timeout=15)
+                    yield f"data: {msg}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": ping\n\n"
+        finally:
+            jobs.subscribers.discard(q)
+    return StreamingResponse(gen(), media_type="text/event-stream")
+
+
+# --------------------------------------------------------------------------- settings, models, engine
+
+@app.post("/api/settings")
+async def save_settings(request: Request):
+    body = await request.json()
+    try:
+        settings.set_values({k: (v or "").strip() for k, v in body.items()})
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"keys": settings.masked(), "paid": paid_p.available()}
+
+
+@app.post("/api/models/{model_id}/download")
+def download_model(model_id: str):
+    catalog.model(model_id)
+    if downloads.get(model_id, {}).get("status") == "running":
+        return downloads[model_id]
+    downloads[model_id] = {"status": "running", "log": [], "started": time.time()}
+
+    class Tee(io.TextIOBase):
+        def write(self, s):
+            for line in s.splitlines():
+                if line.strip():
+                    downloads[model_id]["log"] = (downloads[model_id]["log"] + [line.strip()])[-12:]
+            return len(s)
+
+    def work():
+        try:
+            with contextlib.redirect_stdout(Tee()):
+                if not comfy.is_installed() and not catalog.model(model_id).get("engine"):
+                    engine.install()
+                problems = engine.download_models([model_id])
+            downloads[model_id]["status"] = "failed" if problems else "done"
+            if problems:
+                downloads[model_id]["error"] = problems.get(model_id)
+        except Exception as e:  # noqa: BLE001
+            downloads[model_id].update(status="failed", error=str(e))
+    threading.Thread(target=work, daemon=True).start()
+    return downloads[model_id]
+
+
+@app.get("/api/voices")
+def voices():
+    from .. import local_engines
+    return {"kokoro": local_engines.kokoro_voices(), "gemini": ["Kore", "Puck", "Charon", "Aoede", "Fenrir", "Leda"]}
+
+
+@app.get("/api/kaggle/status")
+def kaggle_status():
+    return kaggle_p.status()
+
+
+@app.post("/api/engine/start")
+def engine_start():
+    threading.Thread(target=lambda: _safe(comfy.start), daemon=True).start()
+    return {"ok": True}
+
+
+# --------------------------------------------------------------------------- web
+
+@app.get("/")
+def index():
+    return FileResponse(WEB / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=WEB), name="static")
+
+
+def serve(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True):
+    import socket
+    import sys
+
+    import uvicorn
+    with socket.socket() as s:
+        busy = s.connect_ex((host, port)) == 0
+    if busy:
+        try:
+            import httpx
+            ours = httpx.get(f"http://{host}:{port}/api/state", timeout=3).json().get("version") is not None
+        except Exception:  # noqa: BLE001
+            ours = False
+        if ours:
+            print(f"\n  Homefield is already running: http://{host}:{port}\n  (use that window, or close it first)\n")
+            if open_browser:
+                webbrowser.open(f"http://{host}:{port}")
+            return
+        sys.exit(f"Port {port} is used by another program. Close it, or start Homefield on another port: "
+                 f"homefield start --port {port + 1}")
+    if open_browser:
+        threading.Timer(1.5, lambda: webbrowser.open(f"http://{host}:{port}")).start()
+    print(f"\n  Homefield studio: http://{host}:{port}\n  (keep this window open; press Ctrl+C to stop)\n")
+    uvicorn.run(app, host=host, port=port, log_level="warning")

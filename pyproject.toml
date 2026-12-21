@@ -1,0 +1,33 @@
+[project]
+name = "homefield"
+version = "0.1.0"
+description = "Your own free AI studio: images, video, voice, music, motion and upscaling, run on your own PC (or Kaggle's free GPUs)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    "python-multipart>=0.0.9",
+    "huggingface_hub>=0.26",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+kaggle = ["kaggle>=1.7", "six"]   # kaggle 2.2.5 imports six without declaring it
+fal = ["fal-client>=0.5"]
+
+[project.scripts]
+homefield = "homefield.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["homefield"]
+
+[tool.uv]
+package = true

@@ -1,0 +1,73 @@
+"""`homefield doctor`: check everything and explain problems in plain English (the agent reads this too)."""
+from __future__ import annotations
+
+import json
+import shutil
+
+from . import ENGINES, STATE, catalog, comfy, settings
+from .engine import VOICE_VENV, say
+
+
+def checks() -> list[dict]:
+    out = []
+
+    def add(name, ok, detail, fix=""):
+        out.append({"check": name, "ok": ok, "detail": detail, "fix": fix})
+
+    prof = catalog.read_state("profile")
+    add("PC check", bool(prof), f"{(prof or {}).get('runtime', '?')} tier {(prof or {}).get('tier', '?')}" if prof else "not run",
+        "homefield detect")
+    if prof:
+        free = (prof.get("disk") or {}).get("free_gb") or 0
+        add("Free disk", free > 30, f"{free} GB free", "Free up space; video models need 20-60 GB each.")
+        for n in prof.get("notes", []):
+            add("Note", True, n)
+    add("uv", bool(shutil.which("uv")), shutil.which("uv") or "missing", "Run the bootstrap script in scripts/.")
+    plan = catalog.read_state("plan")
+    add("Plan", bool(plan), f"{len((plan or {}).get('picks', []))} picks" if plan else "none", "homefield recommend --use-cases ...")
+    add("comfy-cli", comfy.comfy_cli().exists(), str(comfy.comfy_cli()), "homefield install")
+    add("ComfyUI", comfy.is_installed(), str(comfy.COMFY_DIR), "homefield install")
+    running = comfy.is_running()
+    add("ComfyUI running", running, comfy.url() if running else "not running (starts on first job)", "")
+    if not running and (STATE / "comfyui.log").exists():
+        tail = (STATE / "comfyui.log").read_text(encoding="utf-8", errors="replace")[-1500:]
+        if "Error" in tail or "Traceback" in tail:
+            add("ComfyUI log", False, tail[-600:], "Read state/comfyui.log; often a CUDA/driver mismatch (update the NVIDIA driver) or a missing package.")
+    add("Voice engine", comfy._venv_bin(VOICE_VENV, "python").exists(), str(VOICE_VENV), "homefield install")
+    installed = catalog.read_state("installed", {}) or {}
+    tested = catalog.read_state("tested", {}) or {}
+    for mid in (plan or {}).get("local_models", []):
+        t = tested.get(mid, {})
+        ok_modes = [k for k, v in t.items() if v.get("ok")]
+        bad = {k: v.get("error") for k, v in t.items() if not v.get("ok")}
+        if bad:
+            add(f"Model {mid}", False, f"test failed: {list(bad.values())[0][:300]}", "/fix in OpenCode, or homefield test " + mid)
+        elif ok_modes:
+            add(f"Model {mid}", True, f"tested ({', '.join(ok_modes)})")
+        else:
+            add(f"Model {mid}", mid in installed, "downloaded, not tested" if mid in installed else "not downloaded",
+                f"homefield download {mid} && homefield test {mid}")
+    keys = settings.masked()
+    gated = (plan or {}).get("gated_repos") or []
+    if gated:
+        add("Hugging Face token", keys["HF_TOKEN"]["set"], "set" if keys["HF_TOKEN"]["set"] else "missing",
+            f"Accept the licence at huggingface.co/{gated[0]} and add a read token in Settings.")
+    if (plan or {}).get("needs_kaggle"):
+        add("Kaggle token", keys["KAGGLE_API_TOKEN"]["set"], "set" if keys["KAGGLE_API_TOKEN"]["set"] else "missing",
+            "kaggle.com → Settings → API → Create New Token, then /kaggle")
+    return out
+
+
+def run(json_out: bool = False) -> None:
+    res = checks()
+    if json_out:
+        print(json.dumps(res, indent=2))
+        return
+    say("Homefield doctor\n")
+    for c in res:
+        mark = "✓" if c["ok"] else "✗"
+        say(f" {mark} {c['check']}: {c['detail']}")
+        if not c["ok"] and c["fix"]:
+            say(f"     fix: {c['fix']}")
+    bad = [c for c in res if not c["ok"]]
+    say(f"\n{len(res) - len(bad)}/{len(res)} OK" + ("" if not bad else ". Ask the agent: /fix"))
