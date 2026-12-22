@@ -309,13 +309,82 @@ export function JobMedia({ j, interactive = true, fit = "cover" }) {
   );
 }
 
+// The clip's own waveform: peaks decoded once in the browser (cached per file), drawn as bars that fill with
+// the accent colour as it plays. Click the waveform to jump; only one clip plays at a time.
+const WAVE_BARS = 64;
+const peakCache = new Map();
+function wavePeaks(url) {
+  if (!peakCache.has(url)) {
+    peakCache.set(url, (async () => {
+      const buf = await (await fetch(url)).arrayBuffer();
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new Ctx();
+      try {
+        const data = (await ctx.decodeAudioData(buf)).getChannelData(0);
+        const step = Math.max(1, Math.floor(data.length / WAVE_BARS));
+        const peaks = Array.from({ length: WAVE_BARS }, (_, i) => {
+          let sum = 0;
+          for (let k = i * step; k < Math.min(data.length, (i + 1) * step); k++) sum += data[k] * data[k];
+          return Math.sqrt(sum / step);
+        });
+        const max = Math.max(...peaks) || 1;
+        return peaks.map((p) => p / max);
+      } finally { ctx.close?.(); }
+    })().catch(() => null));
+  }
+  return peakCache.get(url);
+}
+const mmss = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00");
+
 function AudioArt({ j }) {
   const out = j.outputs[0];
-  const bars = Array.from({ length: 56 }, (_, i) => 22 + Math.abs(Math.sin((i + (j.id.charCodeAt(j.id.length - 1) || 1)) * 1.7)) * 70);
+  const ref = useRef(null);
+  const [peaks, setPeaks] = useState(null);
+  const [pos, setPos] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => {
+    let live = true;
+    wavePeaks(out.url).then((p) => live && setPeaks(p));
+    return () => { live = false; };
+  }, [out.url]);
+  useEffect(() => {   // smooth fill while playing; and stop when another clip starts
+    if (!playing) return undefined;
+    let raf = 0;
+    const tick = () => { setPos(ref.current?.currentTime || 0); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    const other = (e) => { if (e.detail !== ref.current) ref.current?.pause(); };
+    window.addEventListener("hf-audio-play", other);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener("hf-audio-play", other); };
+  }, [playing]);
+  const toggle = (e) => {
+    e.stopPropagation();
+    const a = ref.current;
+    if (!a) return;
+    if (a.paused) { window.dispatchEvent(new CustomEvent("hf-audio-play", { detail: a })); a.play().catch(() => {}); } else a.pause();
+  };
+  const seek = (e) => {
+    e.stopPropagation();
+    const a = ref.current;
+    if (!a || !dur) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    a.currentTime = Math.min(dur, Math.max(0, ((e.clientX - r.left) / r.width) * dur));
+    setPos(a.currentTime);
+  };
+  const bars = peaks || Array.from({ length: WAVE_BARS }, () => 0.12);
+  const done = dur ? pos / dur : 0;
   return (
     <div className={`audio-art t-${j.tool}`} onClick={(e) => e.stopPropagation()}>
-      <div className="bars">{bars.map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
-      <audio src={out.url} controls preload="metadata" />
+      <div className="wave" onClick={seek} role="presentation">
+        {bars.map((h, i) => <i key={i} className={(i + 0.5) / bars.length <= done ? "on" : ""} style={{ height: `${Math.max(8, Math.round(h * 100))}%` }} />)}
+      </div>
+      <div className="aplayer">
+        <button type="button" className="aplay" onClick={toggle} aria-label={playing ? "Pause" : "Play"}><Icon name={playing ? "pause" : "play"} size={16} /></button>
+        <div className="ameta"><b>{voiceLabel(j.params?.voice) || j.model_name}</b><small>{mmss(pos)} / {mmss(dur)}</small></div>
+      </div>
+      <audio ref={ref} src={out.url} preload="metadata"
+             onLoadedMetadata={(e) => setDur(e.currentTarget.duration)} onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
+             onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); setPos(0); }} />
     </div>
   );
 }
