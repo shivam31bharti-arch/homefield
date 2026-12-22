@@ -104,6 +104,19 @@ def is_running() -> bool:
         return False
 
 
+def other_install() -> str | None:
+    """If the ComfyUI answering on our port belongs to another install, return its folder (else None).
+    Without this check Homefield would send jobs to the user's other ComfyUI, which lacks our models."""
+    try:
+        paths = httpx.get(url("/internal/folder_paths"), timeout=3).json().get("checkpoints") or []
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return None   # older/unknown ComfyUI: don't block
+    mine = str(COMFY_DIR.resolve()).lower()
+    if not paths or any(str(Path(p).resolve()).lower().startswith(mine) for p in paths):
+        return None
+    return str(Path(paths[0]).parent.parent)
+
+
 def interrupt() -> None:
     """Stop the generation ComfyUI is running now (the studio's Stop button)."""
     try:
@@ -133,6 +146,10 @@ def _log_tail(path: Path, lines: int = 25) -> str:
 def start(wait: int = 180) -> bool:
     """Start ComfyUI in the background if it is not running. Returns True when ready."""
     if is_running():
+        other = other_install()
+        if other:
+            raise RuntimeError(f"Another ComfyUI ({other}) is already using port {PORT}. Close it, or add "
+                               "HOMEFIELD_COMFY_PORT=8189 to the .env file, then try again.")
         return True
     if not is_installed():
         raise RuntimeError("The engine (ComfyUI) is not installed yet. Run: homefield install")
