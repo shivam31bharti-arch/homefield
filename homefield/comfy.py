@@ -101,6 +101,14 @@ def is_running() -> bool:
         return False
 
 
+def interrupt() -> None:
+    """Stop the generation ComfyUI is running now (the studio's Stop button)."""
+    try:
+        httpx.post(url("/interrupt"), timeout=5)
+    except httpx.HTTPError:
+        pass
+
+
 def launch_args() -> list[str]:
     prof = catalog.read_state("profile", {}) or {}
     args = ["main.py", "--port", str(PORT), "--listen", HOST, "--disable-auto-launch"]

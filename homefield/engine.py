@@ -387,8 +387,14 @@ def download_models(model_ids: list[str], hf_token: str | None = None, modes: di
     if hf_token:
         settings.set_values({"HF_TOKEN": hf_token})
     prof = profile()
-    installed = catalog.read_state("installed", {}) or {}
     problems: dict[str, str] = {}
+
+    def mark_installed(mid: str) -> None:
+        # Re-read before writing: a second download (CLI + the studio's Download button) may have added models meanwhile.
+        cur = catalog.read_state("installed", {}) or {}
+        cur[mid] = {"at": time.time()}
+        catalog.write_state("installed", cur)
+
     for mid in model_ids:
         m = catalog.model(mid)
         say(f"\n== {m['name']} (about {model_disk_gb(mid):g} GB) ==")
@@ -415,16 +421,14 @@ def download_models(model_ids: list[str], hf_token: str | None = None, modes: di
                         say(f"  ! {f['name']} has no download link in the template; skipping")
                         continue
                     download_file(f["url"], comfy.COMFY_DIR / "models" / f["directory"] / f["name"], f["name"])
-            installed[mid] = {"at": time.time()}
+            mark_installed(mid)
         except DiskFullError as e:
             problems[mid] = str(e)
             say(f"  ✗ {e}")
-            catalog.write_state("installed", installed)
             break                      # every later download would fail too
         except Exception as e:  # keep going with the other models
             problems[mid] = str(e)
             say(f"  ✗ {m['name']}: {e}")
-        catalog.write_state("installed", installed)
     if problems:
         say("\nSome downloads need attention:")
         for k, v in problems.items():

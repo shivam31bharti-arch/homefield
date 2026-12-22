@@ -250,6 +250,8 @@ export function DownloadNote({ tool }) {
 // ------------------------------------------------------------------ results
 export const aspectCss = (a) => (a && /^\d+:\d+$/.test(a) ? a.replace(":", " / ") : "1 / 1");
 const isActive = (j) => j.status === "queued" || j.status === "running";
+// Queued jobs can always be cancelled; a running one only on this PC through ComfyUI (voice engines finish in seconds).
+const canStop = (j) => j.status === "queued" || (j.status === "running" && j.backend === "local" && j.tool !== "voice");
 
 export function JobMedia({ j, interactive = true, fit = "cover" }) {
   const out = j.outputs?.[0];
@@ -262,7 +264,7 @@ export function JobMedia({ j, interactive = true, fit = "cover" }) {
     return <AudioArt j={j} />;
   }
   if (j.status === "failed") return <div className="state failed"><Icon name="info" size={20} /><b>Didn't work</b><small>{(j.error || "Failed").slice(0, 220)}</small></div>;
-  if (j.status === "cancelled") return <div className="state"><b>Cancelled</b></div>;
+  if (j.status === "cancelled") return <div className="state"><b>{j.message === "Stopped" ? "Stopped" : "Cancelled"}</b></div>;
   const pct = Math.round((j.progress || 0) * 100);
   return (
     <div className="state working">
@@ -279,7 +281,7 @@ function AudioArt({ j }) {
   return (
     <div className={`audio-art t-${j.tool}`} onClick={(e) => e.stopPropagation()}>
       <div className="bars">{bars.map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
-      <audio src={out.url} controls preload="none" />
+      <audio src={out.url} controls preload="metadata" />
     </div>
   );
 }
@@ -313,7 +315,7 @@ export function ResultTile({ j, list }) {
           {done && <a className="ibtn" href={out.url} download onClick={(e) => e.stopPropagation()} title="Download"><Icon name="down" size={15} /></a>}
           {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={stop(() => jobAction(j, "copy"))}><Icon name="copy" size={15} /></button>}
           {!isActive(j) && <button className="ibtn" title="Rerun" onClick={stop(() => jobAction(j, "retry"))}><Icon name="redo" size={15} /></button>}
-          {j.status === "queued" && <button className="ibtn" title="Cancel" onClick={stop(() => jobAction(j, "cancel"))}><Icon name="x" size={15} /></button>}
+          {canStop(j) && <button className="ibtn" title={j.status === "queued" ? "Cancel" : "Stop"} onClick={stop(() => jobAction(j, "cancel"))}><Icon name="x" size={15} /></button>}
           {!isActive(j) && <button className="ibtn" title="Delete" onClick={stop(() => jobAction(j, "delete"))}><Icon name="trash" size={15} /></button>}
         </div>
         <div className="tile-bottom">
@@ -327,7 +329,8 @@ export function ResultTile({ j, list }) {
 
 export function SettingChips({ j }) {
   const p = j.params || {};
-  const items = [p.aspect, p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
+  const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale
+  const items = [visual && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
                  p.voice, p.multiplier && `${p.multiplier}× frames`, j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : j.backend,
                  j.took && fmtSecs(j.took)].filter(Boolean);
   return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
@@ -340,10 +343,11 @@ export function FeedCard({ j, list }) {
   const done = j.status === "done" && out;
   const ref = refs[j.id] || {};
   const thumbs = Object.values(ref).filter((p) => p.kind === "image" || p.kind === "video");
-  const ratio = out?.kind === "audio" ? undefined : aspectCss(j.params?.aspect || "16:9");
+  const isAudio = out?.kind === "audio" || (!out && ["voice", "music"].includes(j.tool));
+  const ratio = isAudio ? undefined : aspectCss(j.params?.aspect || "16:9");
   return (
     <article className="fcard">
-      <div className={`fmedia ${out?.kind === "audio" ? "audio" : ""}`} style={{ aspectRatio: ratio }}
+      <div className={`fmedia ${isAudio ? "audio" : ""}`} style={{ aspectRatio: ratio }}
            onClick={() => done && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
         {done && out.kind === "video" ? <video src={out.url} controls loop playsInline preload="metadata" onClick={(e) => e.stopPropagation()} />
           : <JobMedia j={j} fit="contain" />}
@@ -358,7 +362,7 @@ export function FeedCard({ j, list }) {
           {!isActive(j) && <button className="btn sm" onClick={() => jobAction(j, "retry")}><Icon name="redo" size={14} />Rerun</button>}
           <button className="btn sm ghost" onClick={() => jobAction(j, "reuse")} title="Load these settings into the panel"><Icon name="layers" size={14} />Reuse</button>
           {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={() => jobAction(j, "copy")}><Icon name="copy" size={15} /></button>}
-          {j.status === "queued" && <button className="btn sm ghost" onClick={() => jobAction(j, "cancel")}>Cancel</button>}
+          {canStop(j) && <button className="btn sm ghost" onClick={() => jobAction(j, "cancel")}>{j.status === "queued" ? "Cancel" : "Stop"}</button>}
           {!isActive(j) && <button className="ibtn danger" title="Delete" onClick={() => jobAction(j, "delete")}><Icon name="trash" size={15} /></button>}
         </div>
         {done && <div className="qas"><QuickActions j={j} /></div>}

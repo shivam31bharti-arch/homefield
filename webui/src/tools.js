@@ -30,7 +30,8 @@ export const NAV = [
   { id: "upscale", label: "Upscale", route: "upscale", items: ["upscale"] },
   { id: "assets", label: "Assets", route: "assets" },
 ];
-export const groupOf = (route) => NAV.find((g) => g.id === route || (g.items || []).includes(route))?.id || "explore";
+// Pages outside the nav groups (Models) highlight nothing.
+export const groupOf = (route) => NAV.find((g) => g.id === route || (g.items || []).includes(route))?.id || null;
 export const NEW_BADGE = new Set(["motion", "lipsync"]);
 
 export const SLOT_LABEL = {
