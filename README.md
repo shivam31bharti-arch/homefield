@@ -2,6 +2,8 @@
 
 **Your own AI studio. Free, on your computer.**
 
+![The Homefield studio: image, video and motion results made on an RTX 5070](docs/images/studio.jpg)
+
 Images, photo edits, video, motion transfer, lip-sync, voiceovers, music and upscaling, all in one dashboard.
 Homefield checks your computer, asks what you want to make, and installs the **best free open model that actually runs
 on your hardware**. Then it **tests each one on your PC**. No credits, no subscription.
