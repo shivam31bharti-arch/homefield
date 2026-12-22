@@ -129,7 +129,7 @@ Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` t
 |---|---|
 | **Image** | Z-Image Turbo, FLUX.3 Klein, Krea 2, Ming Image 0.2, MiniMax-H3-Image |
 | **Edit** | FLUX.3 Klein, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, H3-Image (incl. Character Swap) |
-| **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound), Wan 2.2 5B (+ FastWan, 4 steps) |
+| **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound), Wan 2.2 5B (+ FastWan, 4 steps), Wan 2.1 Fun Camera (pick a camera move: pan, zoom, rotate) |
 | **Motion** | Wan Animate 2, SCAIL-2 character replacement, Wan 2.2 Fun Control (8 GB / Kaggle) |
 | **Lip Sync** | LTX-2.3 talking avatar, InfiniteTalk (two speakers) |
 | **Voice** | VoxCPM2 (30 languages incl. Hindi, cloning, voice design), Kokoro (any CPU) |
@@ -161,12 +161,15 @@ minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
 - ComfyUI is installed with ComfyUI's official [comfy-cli](https://github.com/Comfy-Org/comfy-cli) at a pinned,
   tested version, and each model runs its official workflow template (pinned copies in `catalog/templates/`) with
   your prompt, images and settings filled in.
-- The studio is a small local web app (FastAPI + plain JavaScript) that only listens on your own computer.
+- The studio is a small local web app (FastAPI + a React dashboard) that only listens on your own computer.
+- Prompt presets (product ad, thumbnail, anime, camera moves…) live in [`catalog/presets.yaml`](catalog/presets.yaml)
+  and fill the prompt with one click.
 - Keys live in `.env` on your computer and are only sent to their own service.
 
 ## Known limits
 - **Video on your own PC needs an NVIDIA card with 8 GB or more.** On 8-12 GB cards the big video models borrow
-  system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds.
+  system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds. On cards under 16 GB, Wan Animate 2
+  runs at 368×640 (its default 482×854 runs out of memory on 12 GB).
 - **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). AMD and Intel
   graphics cards are not tested yet.
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
@@ -181,6 +184,8 @@ Found a bug? [Open an issue](../../issues/new/choose) and paste the output of `u
 
 ## Credits
 ComfyUI and comfy-cli (Comfy Org, GPL-3.0, installed as separate tools), the model makers listed above,
-kokoro-onnx, VoxCPM, mflux, and the research by the open-source community.
+kokoro-onnx, VoxCPM, mflux, and the research by the open-source community. The idea of one-click prompt presets
+and camera-move prompts comes from [Freefield](https://github.com/neuregex/freefield) and Fuobe (both MIT);
+Homefield's preset texts are its own.
 
 MIT licence for Homefield's own code. Models keep their own licences.

@@ -64,7 +64,7 @@ export function StoreProvider({ children }) {
           setJobs((m) => new Map(m).set(msg.job.id, msg.job));
           if (before && before.status !== "done" && msg.job.status === "done") toast(`${msg.job.model_name}: done`, "good");
           if (before && before.status !== "failed" && msg.job.status === "failed")
-            toast(`${msg.job.model_name} failed: ${msg.job.error || ""}`.slice(0, 300), "bad");
+            toast(`${msg.job.model_name} failed: ${(msg.job.error || "").split(" Details: ")[0]}`.slice(0, 300), "bad");
         } else if (msg.type === "deleted") {
           setJobs((m) => { const n = new Map(m); n.delete(msg.id); return n; });
         }

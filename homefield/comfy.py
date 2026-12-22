@@ -34,8 +34,11 @@ PORT = int(os.environ.get("HOMEFIELD_COMFY_PORT", "8188"))
 HOST = "127.0.0.1"
 
 # comfy-cli must not see Homefield's own Python env (it would install ComfyUI into it): give it a clean environment.
+# Kaggle sets UV_SYSTEM_PYTHON: uv then installs ComfyUI's packages (torch…) into the system Python instead of
+# ComfyUI's own .venv, and ComfyUI exits at start ("ComfyUI stopped while starting (exit 1)"). Drop those too.
 ENV = {k: v for k, v in os.environ.items()
-       if k not in ("VIRTUAL_ENV", "CONDA_PREFIX", "CONDA_DEFAULT_ENV", "PYTHONHOME", "PYTHONPATH", "UV_PROJECT_ENVIRONMENT")}
+       if k not in ("VIRTUAL_ENV", "CONDA_PREFIX", "CONDA_DEFAULT_ENV", "PYTHONHOME", "PYTHONPATH", "UV_PROJECT_ENVIRONMENT",
+                    "UV_SYSTEM_PYTHON", "UV_PIP_SYSTEM_PYTHON", "UV_BREAK_SYSTEM_PACKAGES", "PIP_TARGET", "PIP_PREFIX")}
 ENV.update({"DO_NOT_TRACK": "1", "COMFY_NO_TELEMETRY": "1", "PYTHONIOENCODING": "utf-8"})
 if platform.system() == "Linux":
     # Linux system Pythons (Kaggle, Debian/Ubuntu) often lack `venv`/ensurepip, which comfy-cli needs.
@@ -119,6 +122,14 @@ def launch_args() -> list[str]:
     return args
 
 
+def _log_tail(path: Path, lines: int = 25) -> str:
+    try:
+        text = path.read_bytes()[-20000:].decode("utf-8", errors="replace")
+    except OSError:
+        return "(no log)"
+    return "\n".join(text.splitlines()[-lines:])
+
+
 def start(wait: int = 180) -> bool:
     """Start ComfyUI in the background if it is not running. Returns True when ready."""
     if is_running():
@@ -137,7 +148,9 @@ def start(wait: int = 180) -> bool:
     t0 = time.time()
     while time.time() - t0 < wait:
         if proc.poll() is not None:
-            raise RuntimeError(f"ComfyUI stopped while starting (exit {proc.returncode}). See state/comfyui.log")
+            log.close()
+            raise RuntimeError(f"ComfyUI stopped while starting (exit {proc.returncode}). Last lines of state/comfyui.log:\n"
+                               + _log_tail(STATE / "comfyui.log"))
         if is_running():
             return True
         time.sleep(2)
@@ -290,6 +303,16 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
     for key in ("image", "image2", "video", "audio", "audio2"):
         if files.get(key):
             put(key, files[key])
+    # any other input the mode lists (e.g. `camera` for Fun Camera), only if it is one of the mode's choices
+    handled = {"prompt", "negative", "lyrics", "pose_prompt", "target", "multiplier", "seed", "aspect", "megapixels",
+               "width", "height", "duration", "frames", "image", "image2", "video", "audio", "audio2"}
+    for key in ins:
+        if key in handled or params.get(key) in (None, ""):
+            continue
+        allowed = [c["value"] if isinstance(c, dict) else c for c in (mode.get("choices") or {}).get(key, [])]
+        if allowed and params[key] not in allowed:
+            continue
+        put(key, params[key])
     return slots, ui_edits
 
 
@@ -388,11 +411,34 @@ def _explain_error(ev, stderr: str) -> str:
     return text
 
 
+def audio_seconds(path: Path) -> float | None:
+    """Length of an audio file: WAV with the standard library, anything else with ffprobe if it is installed."""
+    import wave
+    try:
+        with wave.open(str(path)) as w:
+            return w.getnframes() / float(w.getframerate())
+    except (wave.Error, EOFError, OSError):
+        pass
+    probe = shutil.which("ffprobe")
+    if probe:
+        try:
+            out = subprocess.run([probe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                                 capture_output=True, text=True, timeout=30).stdout.strip()
+            return float(out)
+        except (ValueError, subprocess.SubprocessError, OSError):
+            return None
+    return None
+
+
 def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path], job_dir: Path,
             on_event: Callable[[dict], None] | None = None) -> list[Path]:
     """Full local job: stage inputs, prepare the workflow, run it, collect outputs into job_dir."""
     model = catalog.model(model_id)
     mode = catalog.effective_mode(model, mode_name)
+    if "duration" in mode.get("inputs", {}) and params.get("duration") in (None, "") and files.get("audio"):
+        secs = audio_seconds(Path(files["audio"]))     # lip sync: the video is as long as the voice clip
+        if secs:
+            params = {**params, "duration": max(1, math.ceil(secs))}
     start()
     job_id = job_dir.name
     staged = {k: stage_input(Path(v), job_id, k) for k, v in files.items() if v}
