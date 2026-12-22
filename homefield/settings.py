@@ -8,6 +8,7 @@ the service they belong to. Supported keys:
   FAL_KEY             fal.ai key (optional paid models)
   GEMINI_API_KEY      Google Gemini API key (optional paid models)
   HOMEFIELD_COUNTRY   2-letter country code (licence checks only)
+  HOMEFIELD_COMFY_PORT  local ComfyUI port (optional; by default 8188, or the next free one if another program has it)
 """
 from __future__ import annotations
 
@@ -60,7 +61,7 @@ def set_values(values: dict[str, str]) -> None:
         if not re.fullmatch(r"[A-Za-z0-9_\-\.:@]*", v or ""):
             raise ValueError(f"{k} has characters that don't look like a key")
         pattern = re.compile(rf"^\s*{re.escape(k)}\s*=")
-        idx = next((i for i, l in enumerate(lines) if pattern.match(l)), None)
+        idx = next((i for i, line in enumerate(lines) if pattern.match(line)), None)
         if v:
             if idx is None:
                 lines.append(f"{k}={v}")

@@ -159,8 +159,9 @@ def cmd_kaggle(a):
 
 
 def main(argv=None):
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    reconf = getattr(sys.stdout, "reconfigure", None)
+    if reconf:
+        reconf(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(prog="homefield", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 

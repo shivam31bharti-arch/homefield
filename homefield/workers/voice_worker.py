@@ -1,3 +1,5 @@
+# pyright: reportMissingImports=false
+# (runs in its own environment: the voice engine venv or the Mac image engine, not Homefield's)
 """Voice worker. Runs inside engines/voice (its own Python env), called by Homefield.
 
   python voice_worker.py kokoro  --models DIR --text "..." --voice af_heart --speed 1.0 --out out.wav

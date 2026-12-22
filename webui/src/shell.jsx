@@ -1,5 +1,5 @@
 // Top navigation, toasts, and the modal host (settings + result viewer).
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
 import { api, fmtSecs, shortGpu, timeAgo } from "./api";
@@ -38,7 +38,7 @@ function MachineChip() {
   const plan = state.plan || {};
   return (
     <>
-      <button ref={pop.ref} className="machine" onClick={pop.toggle} title={eng.running ? "Engine running" : "Engine not running"}>
+      <button className="machine" onClick={pop.toggle} title={eng.running ? "Engine running" : "Engine not running"}>
         <span className={`dot ${dot}`} />{m.runtime === "cpu" ? "No GPU · Kaggle" : shortGpu(m.name)}
       </button>
       <Popover pop={pop} width={330} align="end" prefer="down">
@@ -160,15 +160,15 @@ function Viewer({ id, list }) {
   const ids = useMemo(() => (list && list.length ? list : [id]).filter((x) => jobs.has(x)), [list, id, jobs]);
   const j = jobs.get(cur);
   const idx = ids.indexOf(cur);
-  useEffect(() => { setOut(0); }, [cur]);
+  const go = useCallback((x) => { setCur(x); setOut(0); }, []);   // a new result starts at its first output
   useEffect(() => {
     const key = (e) => {
-      if (e.key === "ArrowRight" && idx < ids.length - 1) setCur(ids[idx + 1]);
-      if (e.key === "ArrowLeft" && idx > 0) setCur(ids[idx - 1]);
+      if (e.key === "ArrowRight" && idx < ids.length - 1) go(ids[idx + 1]);
+      if (e.key === "ArrowLeft" && idx > 0) go(ids[idx - 1]);
     };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [idx, ids]);
+  }, [idx, ids, go]);
   if (!j) return null;
   const o = (j.outputs || [])[out] || j.outputs?.[0];
   return (
@@ -177,8 +177,8 @@ function Viewer({ id, list }) {
         <div className="v-media" onClick={(e) => e.stopPropagation()}>
           {!o ? <JobMedia j={j} /> : o.kind === "image" ? <img src={o.url} alt="" /> : o.kind === "video" ? <video src={o.url} controls autoPlay loop playsInline /> : <audio src={o.url} controls autoPlay />}
         </div>
-        {idx > 0 && <button className="v-nav l" onClick={(e) => { e.stopPropagation(); setCur(ids[idx - 1]); }}><Icon name="chevL" size={22} /></button>}
-        {idx < ids.length - 1 && <button className="v-nav r" onClick={(e) => { e.stopPropagation(); setCur(ids[idx + 1]); }}><Icon name="chev" size={22} /></button>}
+        {idx > 0 && <button className="v-nav l" onClick={(e) => { e.stopPropagation(); go(ids[idx - 1]); }}><Icon name="chevL" size={22} /></button>}
+        {idx < ids.length - 1 && <button className="v-nav r" onClick={(e) => { e.stopPropagation(); go(ids[idx + 1]); }}><Icon name="chev" size={22} /></button>}
       </div>
       <aside className="v-side">
         <div className="v-top">

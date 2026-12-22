@@ -120,7 +120,8 @@ Start with `uv run homefield doctor`. Also read `state/comfyui.log` (last 200 li
   model file is missing or was deleted: `uv run homefield download <model-id>` (background; the model id is in the
   error and in the job's `job.json` → `model`). It only fetches the missing files. Then re-run the job.
 - **"Not enough disk space"** → free up space or pick fewer/lighter models; Homefield stops before filling the disk.
-- **ComfyUI won't start / port 8188 busy** → another ComfyUI is running. Close it, or set `HOMEFIELD_COMFY_PORT=8189` in `.env`.
+- **ComfyUI won't start / port 8188 busy** → another ComfyUI is running. Homefield normally moves to the next free
+  port by itself; if `.env` pins a busy port with `HOMEFIELD_COMFY_PORT`, close the other ComfyUI. Don't edit Homefield's code for this.
 - **git not found** during install → re-run the bootstrap script (it installs Git).
 - **Windows: git/uv "not recognized" right after installing** → use the full path or `scripts/hf.ps1`.
 - **Path too long** → `git config --global core.longpaths true`; move the folder to `C:\AI`. Enabling Windows

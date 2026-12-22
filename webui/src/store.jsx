@@ -1,5 +1,5 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { needsConsent, slotLabel, SLOT_KEYS, TOOLS, TOOL } from "./tools";
 
@@ -36,9 +36,11 @@ export function StoreProvider({ children }) {
   const [modal, setModal] = useState(null);
   const [route, setRoute] = useState(parseRoute);
   const jobsRef = useRef(jobs);
-  jobsRef.current = jobs;
   const stateRef = useRef(state);
-  stateRef.current = state;
+  useLayoutEffect(() => {   // latest values for the SSE handler, updated after each render (not during it)
+    jobsRef.current = jobs;
+    stateRef.current = state;
+  });
 
   // ---------------------------------------------------------------- toasts
   const toast = useCallback((msg, kind = "") => {

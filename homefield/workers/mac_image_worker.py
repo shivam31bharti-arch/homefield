@@ -1,3 +1,5 @@
+# pyright: reportMissingImports=false
+# (runs in its own environment: the voice engine venv or the Mac image engine, not Homefield's)
 """Apple Silicon image worker (MLX via mflux). Runs inside engines/mlx.
 
   python mac_image_worker.py --prompt "..." --width 768 --height 768 --seed 42 --steps 9 --quantize 4 --out out.png

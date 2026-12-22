@@ -131,7 +131,7 @@ def build_notebook(jobs: list[dict], files: dict[str, dict[str, Path]], inline: 
             spec["files"][k] = f"__INPUTS__/{name}"
         job_specs.append(spec)
 
-    setup = f'''import base64, io, json, os, subprocess, sys, zipfile, pathlib
+    setup = '''import base64, io, json, os, subprocess, sys, zipfile, pathlib
 SCRATCH = pathlib.Path("/kaggle/temp") if pathlib.Path("/kaggle/temp").exists() else pathlib.Path("/tmp/homefield")
 CODE = SCRATCH / "code"; INPUTS = SCRATCH / "inputs"
 CODE.mkdir(parents=True, exist_ok=True); INPUTS.mkdir(parents=True, exist_ok=True)
