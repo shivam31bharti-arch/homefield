@@ -9,6 +9,7 @@ __pycache__/
 *.part
 .env.txt
 .env.*
+kaggle.json
 override.txt
 requirements.compiled
 
