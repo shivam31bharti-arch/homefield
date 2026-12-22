@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import shutil
 
-from . import DATA, ENGINES, ROOT, STATE, catalog, comfy, settings
+from . import DATA, ENGINES, ROOT, STATE, catalog, comfy, detect, settings
 from .engine import VOICE_VENV, say
 
 
@@ -17,7 +17,7 @@ def checks() -> list[dict]:
     from . import __version__
     from .engine import COMFYUI_VERSION
     add("Homefield", True, f"version {__version__}, ComfyUI pinned to {COMFYUI_VERSION}")
-    prof = catalog.read_state("profile")
+    prof = detect.fix_old_notes(catalog.read_state("profile"))
     add("PC check", bool(prof), f"{(prof or {}).get('runtime', '?')} tier {(prof or {}).get('tier', '?')}" if prof else "not run",
         "homefield detect")
     if prof:

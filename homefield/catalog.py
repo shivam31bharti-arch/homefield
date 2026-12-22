@@ -86,23 +86,6 @@ def _overlay(mode: dict, over: dict) -> None:
         mode["fixed"] = {**mode.get("fixed", {}), **over["fixed"]}
 
 
-def kaggle_modes(m: dict) -> list[str]:
-    """Modes of a model that are on the Kaggle menu (model `kaggle: true` and mode not `kaggle: false`)."""
-    if not m.get("kaggle"):
-        return []
-    return [k for k, v in m["modes"].items() if v.get("kaggle", True) is not False]
-
-
-def templates_of(m: dict) -> list[str]:
-    out = set()
-    for mode in m["modes"].values():
-        if mode.get("template"):
-            out.add(mode["template"])
-        if isinstance(mode.get("on_kaggle"), dict) and mode["on_kaggle"].get("template"):
-            out.add(mode["on_kaggle"]["template"])
-    return sorted(out)
-
-
 def read_state(name: str, default: Any = None) -> Any:
     p = STATE / f"{name}.json"
     if not p.exists():

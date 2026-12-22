@@ -1,7 +1,7 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { estimateCost, money, needsConsent, providerName, slotLabel, SLOT_KEYS, TOOLS, TOOL } from "./tools";
+import { estimateCost, money, needsConsent, providerName, slotLabel, SLOT_KEYS, TOOLS } from "./tools";
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
@@ -312,5 +312,3 @@ export function StoreProvider({ children }) {
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
-
-export const toolLabel = (t) => TOOL[t]?.name || t;

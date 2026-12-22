@@ -68,8 +68,7 @@ def _machine():
         from .. import detect, ROOT
         prof = detect.build_profile(ROOT)
         catalog.write_state("profile", prof)
-    if any(detect_mod.OLD_CPU_NOTE in n for n in prof.get("notes", [])):   # saved by an older version: wrong claim
-        prof["notes"] = [n.replace(detect_mod.OLD_CPU_NOTE, detect_mod.CPU_NOTE) for n in prof["notes"]]
+    detect_mod.fix_old_notes(prof)   # profiles saved by an older version carry a wrong CPU note
     return prof, recommend.Machine.from_profile(prof)
 
 

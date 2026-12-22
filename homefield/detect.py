@@ -34,6 +34,13 @@ CPU_NOTE = "Voice and the small upscalers run on this computer; images, video an
 OLD_CPU_NOTE = "Images and voice can run on the CPU; video goes to Kaggle."   # profiles saved before 22 Dec 2026
 
 
+def fix_old_notes(prof: dict | None) -> dict | None:
+    """Replace the wrong CPU note that profiles saved before 22 Dec 2026 still carry (used by the studio and doctor)."""
+    if prof and any(OLD_CPU_NOTE in n for n in prof.get("notes", [])):
+        prof["notes"] = [n.replace(OLD_CPU_NOTE, CPU_NOTE) for n in prof["notes"]]
+    return prof
+
+
 def run(cmd: list[str], timeout: int = 20) -> str:
     """Run a command and return stdout ('' on any failure)."""
     try:
