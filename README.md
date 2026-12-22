@@ -23,9 +23,9 @@ Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labe
 3. Paste **all** of this (every line) and press Enter:
 
 ```
-Install Homefield, the free open-source AI studio from https://github.com/OWNER/REPO, on this computer for me. Use only that GitHub repo; don't install any other app with a similar name. I am not technical, so explain each step in one simple line.
+Install Homefield, the free open-source AI studio from https://github.com/shivam31bharti-arch/homefield, on this computer for me. Use only that GitHub repo; don't install any other app with a similar name. I am not technical, so explain each step in one simple line.
 1. Check that git works with: git --version. If it is missing, install it (Windows: winget install --id Git.Git -e --source winget; Mac: xcode-select --install). Tell me exactly what to click, wait for me, then use git's full path if needed.
-2. Run: git clone --depth 1 https://github.com/OWNER/REPO.git homefield
+2. Run: git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield
 3. Move this session into the homefield folder. If you can't, tell me to type /cd homefield and then /setup.
 4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool. Never ask me to paste API keys, tokens or passwords in this chat.
 5. If anything fails, find the cause, fix it yourself and try again. If my computer is too weak, set up the free Kaggle path.
@@ -41,7 +41,7 @@ bigger models download the first time you use them.
 <details><summary>Longer starter prompt (more robust, for slow models)</summary>
 
 ```
-You are setting up "Homefield" (the free open-source AI studio from https://github.com/OWNER/REPO) for a non-technical person. Use only that GitHub repo; don't install any other app with a similar name. Keep every message short and simple.
+You are setting up "Homefield" (the free open-source AI studio from https://github.com/shivam31bharti-arch/homefield) for a non-technical person. Use only that GitHub repo; don't install any other app with a similar name. Keep every message short and simple.
 
 GET THE CODE
 - Run one command per tool call. On Windows the shell is Windows PowerShell: never use && or ||, never add 2>&1, never use iex/Invoke-Expression. On Mac use the normal shell.
@@ -51,7 +51,7 @@ GET THE CODE
     If winget is missing or fails, tell me to install Git from https://git-scm.com/download/win and say "done".
   - Mac, if missing: run xcode-select --install, tell me to click "Install" and wait until I say it finished (5-15 minutes).
 - If a folder named homefield already exists here, run: git -C homefield pull
-  Otherwise run: git clone --depth 1 https://github.com/OWNER/REPO.git homefield
+  Otherwise run: git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield
 - Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Type /cd homefield, press Enter, then type /setup".
 
 SET UP
@@ -75,7 +75,7 @@ Other commands in OpenCode: `/fix` (something broke), `/kaggle` (connect free GP
 <details><summary>Manual install (without OpenCode)</summary>
 
 ```bash
-git clone --depth 1 https://github.com/OWNER/REPO.git homefield && cd homefield
+git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield && cd homefield
 # Windows (PowerShell):  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
 # macOS / Linux:         sh scripts/bootstrap.sh
 uv run homefield recommend --use-cases photo,video_real,voice --country IN --priority balanced

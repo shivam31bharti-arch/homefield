@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Common problems and fixes
-    url: https://github.com/OWNER/REPO/blob/main/docs/FAQ.md
+    url: https://github.com/shivam31bharti-arch/homefield/blob/main/docs/FAQ.md
     about: Many setup problems are answered here. Inside OpenCode you can also type /fix.
