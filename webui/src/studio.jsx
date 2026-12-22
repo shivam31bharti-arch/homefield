@@ -6,6 +6,7 @@ import { useStore } from "./store";
 import { ASPECTS, HOW, HOW_HEAD, needsConsent, QUALITY, SLOT_KEYS, TOOL } from "./tools";
 import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModelArt, ModelBadges, ModelPicker,
          Popover, readiness, Seg, Slot, usePop } from "./components";
+import { CAST, fanArt, MotionStrip } from "./showcase";
 
 const modeLabel = (m) => (m.label === "Tts" ? "Text to speech" : m.label);
 
@@ -116,24 +117,15 @@ function SizeSlider({ cols, setCols }) {
   );
 }
 
-// Four tilted cards: the newest pictures you made, or tool art when there are none yet.
+// Four tilted cards from the showcase.
 function Fan({ tool }) {
-  const { jobList } = useStore();
-  const shots = jobList.filter((j) => j.status === "done" && j.outputs?.[0]?.kind === "image").slice(0, 4).map((j) => j.outputs[0].url);
-  const art = ["image", tool, "video", "voice"];
-  return (
-    <div className="fan">
-      {[0, 1, 2, 3].map((i) => (shots[i]
-        ? <span key={i} className={`f${i + 1}`}><img src={shots[i]} alt="" /></span>
-        : <span key={i} className={`f${i + 1} art t-${art[i]}`}><Icon name={TOOL[art[i]]?.icon || "sparkle"} size={34} /></span>))}
-    </div>
-  );
+  return <div className="fan">{fanArt(tool).map((u, i) => <span key={u} className={`f${i + 1}`}><img src={u} alt="" /></span>)}</div>;
 }
 
 export function EmptyHero({ tool, o, compact }) {
   return (
     <div className={`empty-hero ${compact ? "compact" : ""}`}>
-      <Fan tool={tool} />
+      {tool === "motion" && CAST.length ? <MotionStrip /> : <Fan tool={tool} />}
       <h1>Start creating with<em>{o?.name || TOOL[tool].name}</em></h1>
       <p>{TOOL[tool].desc} Made on your own computer, free.</p>
     </div>
@@ -281,7 +273,7 @@ function PresetCard({ tool }) {
   return (
     <>
       <button className={`preset t-${tool}`} onClick={pick.toggle}>
-        <span className="preset-art"><Icon name={TOOL[tool].icon} size={64} /></span>
+        <span className="preset-art"><img src={fanArt(tool)[0]} alt="" /></span>
         <span className="preset-top"><span className="kicker">Model</span><span className="change">Change<Icon name="chev" size={13} /></span></span>
         <span className="preset-name">{o.name}</span>
         <span className="badges"><ModelBadges o={o} backend={s.backend} compact /></span>
@@ -420,15 +412,17 @@ function HowItWorks({ tool }) {
   const { resolve } = useStore();
   const { o } = resolve(tool);
   const [head, titles] = HOW_HEAD[tool];
+  const art = fanArt(tool);
   return (
     <div className="how">
       <span className="how-pill"><Icon name="info" size={14} />How it works</span>
       <h1>{head}</h1>
       <p>{TOOL[tool].desc} Free, on your own computer.</p>
+      {tool === "motion" && <MotionStrip />}
       <div className="how-steps">
         {HOW[tool].map((t, i) => (
           <div key={i} className={`how-step t-${tool}`}>
-            <div className="how-art"><span className="glass-icon"><Icon name={i === 2 ? "sparkle" : i === 1 ? HOW_ICON[tool] : HOW_FIRST[tool]} size={34} /></span></div>
+            <div className="how-art"><img src={art[(i + 1) % 4]} alt="" loading="lazy" /><span className="glass-icon"><Icon name={i === 2 ? "sparkle" : i === 1 ? HOW_ICON[tool] : HOW_FIRST[tool]} size={34} /></span></div>
             <span className="how-n">{i + 1}</span><h2>{titles[i]}</h2><p>{t}</p></div>
         ))}
       </div>

@@ -193,4 +193,7 @@ and camera-move prompts comes from [Freefield](https://github.com/neuregex/freef
 Homefield's preset texts are its own. The studio UI is built with React and Vite and uses the Inter, Inter Tight and
 Space Grotesk fonts (SIL Open Font Licence, via Fontsource).
 
+The sample pictures and clips on the studio's home page are AI-generated with Homefield's own local models
+(Z-Image Turbo and Wan 2.2, both Apache-2.0). The people in them are not real.
+
 MIT licence for Homefield's own code. Models keep their own licences.
