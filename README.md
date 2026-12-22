@@ -188,6 +188,7 @@ Found a bug? [Open an issue](../../issues/new/choose) and paste the output of `u
 ComfyUI and comfy-cli (Comfy Org, GPL-3.0, installed as separate tools), the model makers listed above,
 kokoro-onnx, VoxCPM, mflux, and the research by the open-source community. The idea of one-click prompt presets
 and camera-move prompts comes from [Freefield](https://github.com/neuregex/freefield) and Fuobe (both MIT);
-Homefield's preset texts are its own.
+Homefield's preset texts are its own. The studio UI is built with React and Vite and uses the Inter, Inter Tight and
+Space Grotesk fonts (SIL Open Font Licence, via Fontsource).
 
 MIT licence for Homefield's own code. Models keep their own licences.
