@@ -172,6 +172,8 @@ minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
   runs at 368×640 (its default 482×854 runs out of memory on 12 GB).
 - **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). AMD and Intel
   graphics cards are not tested yet.
+- **Lip sync** (LTX-2.3) works best with a head-and-shoulders photo looking at the camera. With a full-body photo the
+  face is small and the lips barely move. A 7-second clip takes about 2 minutes on an RTX 5070.
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
 - **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
   a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.

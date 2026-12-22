@@ -156,8 +156,11 @@ def install_voice(runtime: str, want_voxcpm: bool) -> None:
     vpy = ensure_venv(VOICE_VENV)
     run([uv(), "pip", "install", "--python", str(vpy), "--quiet", "kokoro-onnx", "numpy", "soundfile"])
     if want_voxcpm:
-        # uv picks the right PyTorch build (CUDA/ROCm/CPU/Metal) for this machine.
-        run([uv(), "pip", "install", "--python", str(vpy), "--quiet", "--torch-backend", "auto", "voxcpm", "soundfile"])
+        # uv picks the right PyTorch build (CUDA/ROCm/CPU/Metal) for this machine. Versions are pinned to the tested
+        # set: on 22 Dec 2026 a fresh install got a newer PyTorch and VoxCPM failed at import with
+        # "module 'torch.jit' has no attribute 'script'" (it worked with torch 2.14.1).
+        run([uv(), "pip", "install", "--python", str(vpy), "--quiet", "--torch-backend", "auto",
+             "voxcpm==2.0.3", "torch==2.14.1", "soundfile"])
 
 
 def mac_prefetch_mflux(m: dict) -> None:

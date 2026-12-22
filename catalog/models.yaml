@@ -572,8 +572,15 @@ models:
         outputs: [341]
         inputs: {prompt: "340.value", image: "269.image", audio: "276.audio", width: "340.value_1", height: "340.value_2",
                  duration: "340.value_4", seed: ["340.noise_seed"]}
+        # Prompt enhancer off (C9, 22 Dec 2026): with it on, LTX's text encoder rewrote the prompt and the clip drifted
+        # into a new scene (a phone call, a café) in 3 of 4 runs, even with a prompt that described the photo.
+        fixed: {"340.value_5": false}
         size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32}
-        prompt_hint: "Describe the scene and how the person moves while talking."
+        # 22 Dec 2026: with the enhancer off the person and background stay, but the lips only move when the prompt
+        # says so ("the mouth opening and closing as they speak"): this text is added to every lip-sync prompt.
+        # Don't write "photo" here: "the person in the photo" made LTX draw a small inset photo in the corner.
+        prompt_suffix: "The person is talking to the camera: their lips move with every word, the mouth opening and closing as they speak, with small natural head nods. One continuous shot of the same person with the same clothes and background from start to end. Static camera. No scene cuts."
+        prompt_hint: "Describe the person and the background in the photo, then how they move while talking."
 
   - id: infinitetalk
     name: InfiniteTalk (two speakers)
