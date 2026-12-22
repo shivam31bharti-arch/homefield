@@ -71,14 +71,18 @@ def last_failed_job(add) -> None:
     """Show the newest studio job that failed and wasn't fixed by a later run of the same model.
     The agent needs this: OpenCode's file search skips data/ (it is git-ignored), so it can't find job.json itself."""
     worked: set[tuple] = set()
+    tested = catalog.read_state("tested") or {}   # `homefield test` (what /fix runs) writes no job.json, only this
     for jf in sorted((DATA / "jobs").glob("2*/job.json"), reverse=True)[:40]:   # job ids start with the date
         try:
             j = json.loads(jf.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         key = (j.get("model"), j.get("mode"))
+        test = (tested.get(key[0]) or {}).get(key[1]) or {}
         if j.get("status") == "done":
             worked.add(key)
+        elif test.get("ok") and test.get("at", 0) > j.get("created", 0):
+            worked.add(key)   # a passing test after this failure means it was fixed
         elif j.get("status") == "failed" and key not in worked:
             err = (j.get("error") or "").split(" Details: ")[0]
             add("Last failed job", False, f"{j.get('id')} ({j.get('model')}, {j.get('mode')}, {j.get('backend')}): {err[:300]}",
