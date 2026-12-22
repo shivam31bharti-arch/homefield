@@ -78,6 +78,8 @@ class JobManager:
         self.loop: asyncio.AbstractEventLoop | None = None
         self.lanes: dict[str, asyncio.Queue] = {}
         self.cancelled: set[str] = set()
+        # asyncio keeps only weak references to tasks: hold every queue worker and running job task here
+        self.tasks: set[asyncio.Task] = set()
         self._lock = threading.Lock()
         self._load()
 
@@ -262,7 +264,7 @@ class JobManager:
             if concurrency == 1:
                 await handle(jid)
             else:
-                asyncio.create_task(handle(jid))
+                self._keep(asyncio.create_task(handle(jid)))
 
     async def _kaggle_worker(self):
         q = self.lanes["kaggle"]
@@ -304,10 +306,15 @@ class JobManager:
             for j in jobs:
                 self.update(j["id"], status="failed", message="Failed", error=str(e)[:2000])
 
+    def _keep(self, task: asyncio.Task) -> asyncio.Task:
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+        return task
+
     def start(self, loop: asyncio.AbstractEventLoop):
         self.loop = loop
         for lane in ("local", "kaggle", "paid"):
             self.lanes[lane] = asyncio.Queue()
-        loop.create_task(self._lane_worker("local", 1))
-        loop.create_task(self._lane_worker("paid", 3))
-        loop.create_task(self._kaggle_worker())
+        self._keep(loop.create_task(self._lane_worker("local", 1)))
+        self._keep(loop.create_task(self._lane_worker("paid", 3)))
+        self._keep(loop.create_task(self._kaggle_worker()))

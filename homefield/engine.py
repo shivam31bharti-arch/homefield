@@ -512,8 +512,18 @@ def validate_catalog(verbose: bool = True) -> bool:
             elif not ids[mid].get("kaggle"):
                 print(f"  ✗ kaggle_menu.{uc}: {mid} is not marked kaggle: true")
                 ok = False
+    if verbose and ok:
+        print("  ✓ kaggle_menu: every pick exists and is marked kaggle: true")
+    if not comfy.is_installed():
+        print("ComfyUI is not installed yet, so the template slots can't be checked. Run: homefield install")
+        return False
     was_running = comfy.is_running()
-    if not comfy.start():
+    try:
+        started = comfy.start()
+    except RuntimeError as e:   # e.g. another ComfyUI already holds the port
+        print(f"ComfyUI could not start, so the template slots can't be checked: {e}")
+        return False
+    if not started:
         print("ComfyUI is not running; cannot validate.")
         return False
     cache: dict[str, set] = {}
