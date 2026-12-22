@@ -114,6 +114,8 @@ Start with `uv run homefield doctor`. Also read `state/comfyui.log` (last 200 li
 - **Out of memory** → use Draft quality, a shorter clip, close other apps (games, browsers with many tabs), or pick the
   lighter model the studio suggests. On 8-12 GB cards, video models offload to RAM: 32 GB RAM is recommended.
 - **401/403 when downloading** → gated model: licence not accepted or HF token missing (step 7 of Setup).
+  "Your Hugging Face token works, but this account hasn't accepted the licence" → only step 7(b): the user opens
+  the model page while logged in and presses the agree button (access is instant), then re-run the download.
 - **"A model file is missing" / "value not in list" / "is unavailable: the server reports 0 installed options"** → a
   model file is missing or was deleted: `uv run homefield download <model-id>` (background; the model id is in the
   error and in the job's `job.json` → `model`). It only fetches the missing files. Then re-run the job.
