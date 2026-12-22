@@ -72,6 +72,7 @@ export function TopNav() {
         <MachineChip />
         <a className={`navbtn ${route === "models" ? "on" : ""}`} href="#/models" title="Models"><Icon name="layers" size={17} /><span>Models</span></a>
         <button className="navbtn icon" onClick={() => setModal({ type: "settings" })} title="Settings"><Icon name="gear" size={17} /></button>
+        <a className="btn accent nav-cta" href="#/image">Create</a>
       </div>
     </header>
   );

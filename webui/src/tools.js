@@ -53,6 +53,18 @@ export const QUALITY = [["draft", "Draft", "Fastest"], ["standard", "Standard", 
 // Motion, lip-sync and swaps put a real person's face or body in a new result: ask for consent first.
 export const needsConsent = (tool, modeId) => ["motion", "lipsync"].includes(tool) || ["swap", "replace"].includes(modeId);
 
+// "How it works" headline and the short title of each step.
+export const HOW_HEAD = {
+  image: ["Make an image in three steps", ["Describe it", "Pick size and quality", "Generate"]],
+  edit: ["Edit a photo in three steps", ["Add your photo", "Say what changes", "Generate"]],
+  video: ["Make your video in three steps", ["Describe the shot", "Add frames if you like", "Generate"]],
+  motion: ["Copy any move in three steps", ["Add your character", "Add the moves", "Generate"]],
+  lipsync: ["Make a photo talk", ["Add a photo", "Add a voice", "Generate"]],
+  voice: ["Turn text into speech", ["Type the text", "Pick a voice", "Generate"]],
+  music: ["Make a song from words", ["Describe the style", "Add lyrics", "Generate"]],
+  upscale: ["Make it sharper", ["Add a file", "Pick the size", "Generate"]],
+};
+
 export const HOW = {
   image: ["Type what you want to see. Name the subject, the place, the light and the style.",
           "Pick a size and a quality. Draft is fastest; High is sharpest.",

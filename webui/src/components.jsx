@@ -129,7 +129,7 @@ export function ModelPicker({ tool, pop, prefer = "auto", align = "start" }) {
                   <span className="pick-name">{o.name}{o.by && <small>by {o.by}</small>}</span>
                   <span className="pick-blurb">{o.blurb}{disabled && o.why_not ? ` · ${o.why_not}` : ""}</span>
                   <span className="badges">
-                    <ModelBadges o={o} backend={o.backend === "local" && !o.fits ? "kaggle" : "local"} compact />
+                    <ModelBadges o={o} backend={o.backend === "local" && !o.fits && o.kaggle ? "kaggle" : "local"} compact />
                     {o.backend === "local" && <span className="badge ghost">quality {"●".repeat(o.quality)}<i>{"●".repeat(5 - o.quality)}</i></span>}
                     {o.backend === "local" && <span className="badge ghost">speed {"●".repeat(o.speed)}<i>{"●".repeat(5 - o.speed)}</i></span>}
                   </span>
