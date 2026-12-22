@@ -5,7 +5,7 @@
   homefield catalog [--validate]        list models / check the catalog
   homefield install                     install ComfyUI (the engine) for this PC
   homefield link-models                 reuse the models of a ComfyUI you already have
-  homefield download --quick            first image + voice model + upscaler (~15-25 GB)
+  homefield download --quick            first image + voice model + upscaler (~21-26 GB)
   homefield download [model ...]        download models (default: the plan's local models)
   homefield test [model ...]            run a short test generation per model -> state/tested.json
   homefield start                       start the studio (opens http://127.0.0.1:7860)

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, timeAgo } from "./api";
-import { ACCEPT, slotLabel, TOOL } from "./tools";
+import { ACCEPT, estimateCost, money, providerName, slotLabel, TOOL, voiceLabel } from "./tools";
 
 // ------------------------------------------------------------------ popover
 export function usePop() {
@@ -88,12 +88,16 @@ export function Seg({ value, options, onPick, small }) {
 // ------------------------------------------------------------------ model badges + picker
 export function ModelBadges({ o, backend, compact }) {
   const out = [];
-  if (o.backend !== "local") out.push(<span key="p" className="badge paid">{o.backend} · {o.price}</span>);
-  else {
+  if (o.backend !== "local") {
+    out.push(<span key="p" className="badge paid">{providerName(o.backend)} · {o.price}</span>);
+    if (o.beta) out.push(<span key="b" className="badge warn" title="Not yet tested with a real key">beta</span>);
+  } else {
     if (backend === "kaggle") out.push(<span key="k" className="badge kaggle">Kaggle · free</span>);
+    if (backend === "kaggle" && o.kaggle_beta) out.push(<span key="kb" className="badge warn" title="Expected to work on Kaggle, not measured yet">beta</span>);
     const ok = o.tested && Object.values(o.tested).find((t) => t.ok);
     if (ok) out.push(<span key="t" className="badge good"><Icon name="check" size={11} />tested{ok.secs ? ` · ${fmtSecs(ok.secs)}` : ""}</span>);
     else if (o.installed) out.push(<span key="i" className="badge good">installed</span>);
+    else if (backend !== "kaggle" && !o.fits && !o.kaggle) out.push(<span key="d" className="badge bad" title={o.why_not || ""}>needs a GPU</span>);
     else if (backend !== "kaggle") out.push(<span key="d" className="badge">{o.needs.disk} GB download</span>);
     if (!compact) out.push(<span key="l" className="badge">{o.license}</span>);
     if (o.audio) out.push(<span key="a" className="badge"><Icon name="volume" size={11} />sound</span>);
@@ -119,7 +123,7 @@ export function ModelPicker({ tool, pop, prefer = "auto", align = "start" }) {
   ].filter(([, l]) => l.length);
   return (
     <Popover pop={pop} width={460} prefer={prefer} align={align} className="picker">
-      <div className="pop-title">Choose a model<span>Every free model runs an official, tested ComfyUI workflow.</span></div>
+      <div className="pop-title">Choose a model<span>Free models run official ComfyUI workflows. Beta = not measured yet.</span></div>
       {groups.map(([title, list]) => (
         <div key={title}>
           <div className="pick-group">{title}</div>
@@ -190,6 +194,8 @@ export function Slot({ tool, k, modeId, variant = "card" }) {
 // ------------------------------------------------------------------ generate button
 // What the big button should do right now: download the model, connect a key, or generate.
 export function readiness(state, s, o) {
+  // A free model that can't run here (too big) and has no Kaggle path: say so, never offer its download.
+  if (o.backend === "local" && !o.fits && !(s.backend === "kaggle" && o.kaggle)) return "unavailable";
   if (o.backend === "local" && s.backend === "local" && !o.installed)
     return (state.downloads || {})[o.id]?.status === "running" ? "downloading" : "download";
   if ((o.backend === "fal" && !state.paid.fal) || (o.backend === "gemini" && !state.paid.gemini) || (s.backend === "kaggle" && !state.kaggle.configured)) return "key";
@@ -202,6 +208,14 @@ export function GenerateButton({ tool, variant = "block" }) {
   const { s, o } = resolve(tool);
   const cls = `gen ${variant}`;
   const ready = readiness(state, s, o);
+  if (ready === "unavailable") {
+    return (
+      <button className={`${cls} off`} disabled title={o.why_not || "Too big for this computer"}>
+        <span className="gen-main"><Icon name="cpu" size={16} />Needs a GPU</span>
+        <span className="gen-sub">or change model to a paid one</span>
+      </button>
+    );
+  }
   if (ready === "download" || ready === "downloading") {
     const d = (state.downloads || {})[o.id];
     if (ready === "downloading") {
@@ -230,7 +244,9 @@ export function GenerateButton({ tool, variant = "block" }) {
       </button>
     );
   }
-  const cost = o.backend !== "local" ? o.price : s.backend === "kaggle" ? "Free · Kaggle GPU" : "Free · this PC";
+  const est = estimateCost(o, s.params, s.params.count);
+  const cost = o.backend !== "local" ? (est != null ? `≈ ${money(est)} · beta` : `${o.price} · beta`)
+    : s.backend === "kaggle" ? "Free · Kaggle GPU" : "Free · this PC";
   return (
     <button className={cls} disabled={busy} onClick={async () => { setBusy(true); await generate(tool); setTimeout(() => setBusy(false), 700); }}>
       <span className="gen-main">Generate<Icon name="sparkle" size={16} /></span>
@@ -351,7 +367,7 @@ export function SettingChips({ j }) {
   const p = j.params || {};
   const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale
   const items = [visual && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
-                 p.voice, p.multiplier && `${p.multiplier}× frames`, j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : j.backend,
+                 voiceLabel(p.voice), p.multiplier && `${p.multiplier}× frames`, j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : j.backend,
                  j.took && fmtSecs(j.took)].filter(Boolean);
   return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
 }

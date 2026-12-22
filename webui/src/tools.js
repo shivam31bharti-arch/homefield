@@ -86,3 +86,42 @@ export const HOW = {
   upscale: ["Add an image or a video.", "Pick 2× or 4× (or Smoother for more frames per second).",
             "Press Generate. Upscaling is the last step that makes AI results look clean."],
 };
+
+// ------------------------------------------------------------------ honest labels (where it runs, what it costs)
+const PROVIDER = { fal: "fal.ai", gemini: "Gemini" };
+export const providerName = (b) => PROVIDER[b] || b;
+
+// One line under a tool's headline: where this job runs and whether it costs money. Never "free" for paid models.
+export function whereLine(s, o) {
+  if (!o) return "";
+  if (o.backend !== "local") return `Paid: ${o.price} with your ${providerName(o.backend)} key (beta).`;
+  if (s?.backend === "kaggle") return `Runs free on your Kaggle account${o.kaggle_beta ? " (beta on Kaggle)" : ""}.`;
+  if (!o.fits) {
+    return o.kaggle ? "Too big for this computer: it runs free on Kaggle."
+      : `Needs a graphics card${o.needs?.vram ? ` with ${o.needs.vram} GB` : ""}. Not on Kaggle yet; paid models (beta) work with your own key.`;
+  }
+  return "Made on this computer, free.";
+}
+
+// Estimated total for a paid job, from prices like "$0.20 / second (1080p)", "$0.10 / clip", "≈$0.04 / image" or
+// "$0.04–0.08 / second" (the top of a range). null when the price isn't per second, clip or image.
+export function estimateCost(o, params = {}, count = 1) {
+  if (!o || o.backend === "local") return null;
+  const m = /\$([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*\/\s*(second|clip|image)\b/i.exec(o.price || "");
+  if (!m) return null;
+  const rate = parseFloat(m[2] || m[1]);
+  // Per-second prices only add up when the job has a set length (video); lip sync follows its audio, so no guess.
+  const seconds = m[3].toLowerCase() === "second" ? Number(params.duration) : 1;
+  if (!seconds) return null;
+  return rate * seconds * Math.max(1, Number(count) || 1);
+}
+export const money = (x) => `$${x < 0.1 ? x.toFixed(3) : x.toFixed(2)}`;
+
+// Kokoro voice ids ("af_heart") as people read them ("Heart · US English, female"). Other voices pass through.
+const KOKORO_LANG = { a: "US English", b: "UK English", e: "Spanish", f: "French", h: "Hindi", i: "Italian",
+                      j: "Japanese", p: "Portuguese", z: "Chinese" };
+export function voiceLabel(v) {
+  const m = /^([a-z])([fm])_([a-z0-9]+)$/i.exec(v || "");
+  if (!m) return v;
+  return `${m[3].charAt(0).toUpperCase()}${m[3].slice(1)} · ${KOKORO_LANG[m[1].toLowerCase()] || m[1].toUpperCase()}, ${m[2].toLowerCase() === "f" ? "female" : "male"}`;
+}

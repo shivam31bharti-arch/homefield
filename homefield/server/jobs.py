@@ -7,8 +7,10 @@ Jobs are saved as data/jobs/<id>/job.json so the gallery survives restarts.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import math
+import os
 import re
 import secrets
 import threading
@@ -94,9 +96,18 @@ class JobManager:
             self.jobs[j["id"]] = j
 
     def _save(self, j: dict):
-        d = JOBS_DIR / j["id"]
-        d.mkdir(parents=True, exist_ok=True)
-        (d / "job.json").write_text(json.dumps(j, indent=1), encoding="utf-8")
+        """Best-effort, atomic save. A failed write (full disk, file locked) must never stop a job or the queue,
+        and a half-written job.json must never replace a good one."""
+        try:
+            d = JOBS_DIR / j["id"]
+            d.mkdir(parents=True, exist_ok=True)
+            tmp = d / f".job.{threading.get_ident()}.{time.monotonic_ns()}.tmp"
+            tmp.write_text(json.dumps(j, indent=1), encoding="utf-8")
+            os.replace(tmp, d / "job.json")
+        except OSError as e:
+            print(f"  (could not save job {j.get('id')}: {e})", flush=True)
+            with contextlib.suppress(OSError, UnboundLocalError):
+                tmp.unlink(missing_ok=True)
 
     def list(self, limit: int = 200) -> list[dict]:
         return sorted(list(self.jobs.values()), key=lambda j: j["created"], reverse=True)[:limit]
@@ -112,7 +123,9 @@ class JobManager:
 
     def update(self, jid: str, **fields):
         with self._lock:
-            j = self.jobs[jid]
+            j = self.jobs.get(jid)
+            if j is None:          # deleted meanwhile: nothing to update
+                return
             if fields.get("progress") is None:
                 fields.pop("progress", None)
             j.update(fields)
@@ -202,15 +215,17 @@ class JobManager:
             catalog.write_state("tested", tested)
 
     def _run_one(self, jid: str):
-        j = self.jobs[jid]
+        j = self.jobs.get(jid)
+        if j is None:              # deleted while it waited in the queue
+            return
         t0 = time.time()
-        self.update(jid, status="running", progress=0.01, message="Starting…", started=t0)
         job_dir = JOBS_DIR / jid
 
         def report(progress, message):
             if jid not in self.cancelled:
                 self.update(jid, progress=progress, message=message)
         try:
+            self.update(jid, status="running", progress=0.01, message="Starting…", started=t0)
             files = self._files(j)
             if j["backend"] == "local":
                 paths = local_p.run(j, files, job_dir, report)
@@ -236,7 +251,12 @@ class JobManager:
             async with sem:
                 if jid in self.cancelled:
                     return
-                await asyncio.to_thread(self._run_one, jid)
+                try:
+                    await asyncio.to_thread(self._run_one, jid)
+                except Exception as e:  # noqa: BLE001 - one bad job must never stop the queue
+                    traceback.print_exc()
+                    with contextlib.suppress(Exception):
+                        self.update(jid, status="failed", message="Failed", error=str(e)[:2000])
         while True:
             jid = await q.get()
             if concurrency == 1:
@@ -252,13 +272,21 @@ class JobManager:
             batch = [first]
             while not q.empty() and len(batch) < 8:
                 batch.append(q.get_nowait())
-            batch = [b for b in batch if b not in self.cancelled]
+            batch = [b for b in batch if b not in self.cancelled and b in self.jobs]
             if batch:
-                await asyncio.to_thread(self._run_kaggle, batch)
+                try:
+                    await asyncio.to_thread(self._run_kaggle, batch)
+                except Exception as e:  # noqa: BLE001 - keep the Kaggle queue alive
+                    traceback.print_exc()
+                    for jid in batch:
+                        with contextlib.suppress(Exception):
+                            self.update(jid, status="failed", message="Failed", error=str(e)[:2000])
 
     def _run_kaggle(self, ids: list[str]):
         t0 = time.time()
-        jobs = [self.jobs[i] for i in ids]
+        jobs = [self.jobs[i] for i in ids if i in self.jobs]
+        if not jobs:
+            return
         for j in jobs:
             self.update(j["id"], status="running", progress=0.01, message="Preparing Kaggle run…", started=t0)
         try:

@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__, catalog, comfy, engine, recommend, settings
+from .. import detect as detect_mod
 from . import guard
 from .jobs import JOBS_DIR, UPLOADS, JobManager, check_spec, kind_of
 from .providers import kaggle as kaggle_p
@@ -26,6 +27,7 @@ WEB = Path(__file__).resolve().parent.parent / "web"
 app = FastAPI(title="Homefield", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 jobs = JobManager()
 downloads: dict[str, dict] = {}
+_download_lock = threading.Lock()
 MAX_UPLOAD_MB = 500
 app.add_middleware(guard.Guard, max_body=(MAX_UPLOAD_MB + 1) * 1024 * 1024)
 
@@ -66,7 +68,28 @@ def _machine():
         from .. import detect, ROOT
         prof = detect.build_profile(ROOT)
         catalog.write_state("profile", prof)
+    if any(detect_mod.OLD_CPU_NOTE in n for n in prof.get("notes", [])):   # saved by an older version: wrong claim
+        prof["notes"] = [n.replace(detect_mod.OLD_CPU_NOTE, detect_mod.CPU_NOTE) for n in prof["notes"]]
     return prof, recommend.Machine.from_profile(prof)
+
+
+_comfy_seen = {"at": 0.0, "up": False}
+
+
+def _comfy_up() -> bool:
+    """Is our ComfyUI answering? Cheap enough for the 4-second state poll: nothing to ask when it isn't installed,
+    a 0.3 s socket probe before any HTTP call (on Windows a closed port otherwise costs 2+ s), cached for 3 s."""
+    if not comfy.is_installed():
+        return False
+    now = time.time()
+    if now - _comfy_seen["at"] < 3:
+        return _comfy_seen["up"]
+    import socket
+    with socket.socket() as s:
+        s.settimeout(0.3)
+        port_open = s.connect_ex((comfy.HOST, comfy.PORT)) == 0
+    _comfy_seen.update(at=now, up=port_open and comfy.is_running())
+    return _comfy_seen["up"]
 
 
 # --------------------------------------------------------------------------- state & catalog
@@ -79,7 +102,7 @@ def state():
         "version": __version__,
         "machine": {"name": machine.name, "runtime": machine.runtime, "vram_gb": machine.vram, "ram_gb": machine.ram,
                     "tier": prof.get("tier"), "notes": prof.get("notes", [])},
-        "engine": {"installed": comfy.is_installed(), "running": comfy.is_running()},
+        "engine": {"installed": comfy.is_installed(), "running": _comfy_up()},
         "plan": plan,
         "installed": catalog.read_state("installed", {}) or {},
         "tested": catalog.read_state("tested", {}) or {},
@@ -117,6 +140,8 @@ def get_catalog():
     tested = catalog.read_state("tested", {}) or {}
     country = settings.get("HOMEFIELD_COUNTRY") or (plan.get("answers") or {}).get("country")
     recommended = {p["model"]: p["where"] for p in plan.get("picks", []) if p.get("model")}
+    # The first model of each Kaggle-menu list is that use case's Kaggle pick (e.g. FastWan for video).
+    kaggle_picks = {ids[0] for ids in (cat.get("kaggle_menu") or {}).values() if ids}
     tools = {}
     for tid, tool in cat["tools"].items():
         opts = []
@@ -134,12 +159,16 @@ def get_catalog():
                          "quality": m["quality"], "speed": m["speed"], "audio": m.get("audio"),
                          "needs": m["needs"], "fits": ok, "tight": tight, "why_not": why,
                          "kaggle": bool(m.get("kaggle")), "installed": m["id"] in installed,
+                         "kaggle_pick": m["id"] in kaggle_picks,
+                         "kaggle_beta": bool(m.get("kaggle")) and m.get("kaggle_status") != "ok",
+                         "not_default": bool(m.get("not_default")),
                          "tested": tested.get(m["id"], {}), "recommended": recommended.get(m["id"]),
                          "modes": modes, "gated": m.get("gated")})
         for provider, menu in paid_p.menu().items():
             for it in menu.get(tid, []):
                 opts.append({"id": it["id"], "name": it["name"], "blurb": f"{provider} · {it['price']}",
                              "backend": provider, "price": it["price"], "tier": it["tier"], "fits": True,
+                             "beta": True,    # paid models are untested with real keys (catalog/paid.yaml)
                              "license": "Paid API", "modes": [{"id": "default", "label": "Generate",
                                                                "inputs": _paid_inputs(tid, provider, it),
                                                                "durations": [4, 5, 8, 10] if tid == "video" else None}]})
@@ -304,10 +333,16 @@ def download_model(model_id: str):
 
     def work():
         try:
-            with contextlib.redirect_stdout(Tee()):
-                if not comfy.is_installed() and not catalog.model(model_id).get("engine"):
-                    engine.install()
-                problems = engine.download_models([model_id])
+            if not _download_lock.acquire(blocking=False):
+                # One download at a time: two at once would install the engine twice and write the same shared
+                # model files (several models share text encoders) into the same .part file.
+                downloads[model_id]["log"] = ["Waiting for the other download to finish…"]
+                _download_lock.acquire()
+            try:
+                with contextlib.redirect_stdout(Tee()):
+                    problems = engine.download_models([model_id])   # installs the model's engine first if needed
+            finally:
+                _download_lock.release()
             downloads[model_id]["status"] = "failed" if problems else "done"
             if problems:
                 downloads[model_id]["error"] = problems.get(model_id)

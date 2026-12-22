@@ -32,16 +32,20 @@ function NavGroup({ g, active }) {
 }
 
 function MachineChip() {
-  const { state, startEngine, go } = useStore();
+  const { state, startEngine, go, setModal } = useStore();
   const pop = usePop();
   const m = state.machine;
   const eng = state.engine;
-  const dot = eng.running ? "ok" : eng.installed ? "warn" : "";
+  const cpu = m.runtime === "cpu";
+  const kaggleOn = state.kaggle.configured;
+  // No GPU: Kaggle is where most jobs run, so the chip shows whether it's connected.
+  const dot = cpu ? (kaggleOn ? "ok" : "warn") : eng.running ? "ok" : eng.installed ? "warn" : "";
+  const title = cpu ? (kaggleOn ? "Kaggle connected" : "Kaggle not connected") : eng.running ? "Engine running" : "Engine not running";
   const plan = state.plan || {};
   return (
     <>
-      <button className="machine" onClick={pop.toggle} title={eng.running ? "Engine running" : "Engine not running"}>
-        <span className={`dot ${dot}`} />{m.runtime === "cpu" ? "No GPU · Kaggle" : shortGpu(m.name)}
+      <button className="machine" onClick={pop.toggle} title={title}>
+        <span className={`dot ${dot}`} />{cpu ? (kaggleOn ? "No GPU · Kaggle" : "No GPU · Kaggle not connected") : shortGpu(m.name)}
       </button>
       <Popover pop={pop} width={330} align="end" prefer="down">
         <div className="mc-head">
@@ -54,6 +58,7 @@ function MachineChip() {
         {(plan.picks || []).length > 0 && <div className="mc-row"><span>Your plan</span><b>{plan.picks.filter((p) => p.model).length} models</b></div>}
         <div className="mc-actions">
           {!eng.running && eng.installed && <button className="btn sm" onClick={() => { startEngine(); pop.close(); }}><Icon name="bolt" size={14} />Start engine</button>}
+          {!kaggleOn && <button className="btn sm" onClick={() => { setModal({ type: "settings" }); pop.close(); }}><Icon name="key" size={14} />Connect Kaggle</button>}
           <button className="btn sm ghost" onClick={() => { go("models"); pop.close(); }}><Icon name="layers" size={14} />Models</button>
         </div>
       </Popover>

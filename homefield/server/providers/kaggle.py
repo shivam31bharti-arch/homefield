@@ -11,6 +11,7 @@ import base64
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -209,22 +210,54 @@ def _upload_inputs(user: str, jobs: list[dict], files: dict[str, dict[str, Path]
     if r.returncode != 0:
         raise RuntimeError("Uploading your files to Kaggle failed: " + (r.stderr or r.stdout)[-600:])
     for _ in range(90):   # up to ~15 min; usually under a minute
-        s = (_run(["datasets", "status", ds], timeout=60).stdout or "").strip().lower()
-        if "ready" in s:
+        try:
+            rs = _run(["datasets", "status", ds], timeout=60)
+        except (subprocess.TimeoutExpired, OSError):
+            time.sleep(10)
+            continue
+        lines = [ln.strip().lower() for ln in (rs.stdout or "").splitlines() if ln.strip()]
+        s = lines[-1] if lines else ""                # the CLI may print a version warning first
+        if rs.returncode == 0 and s == "ready":
             return ds
-        if "error" in s:
-            raise RuntimeError(f"Kaggle could not process your uploaded files (dataset {ds}): {s[:200]}")
+        if rs.returncode == 0 and s == "error":     # Kaggle's own status word, not a CLI/network error
+            raise RuntimeError(f"Kaggle could not process your uploaded files (dataset {ds}).")
         time.sleep(10)
     raise RuntimeError("Kaggle is still processing your uploaded files after 15 minutes. Try again later.")
 
 
+_STATUS_RE = re.compile(r'has status "([^"]+)"', re.I)
+_FAILURE_RE = re.compile(r'failure message:\s*"?(.*?)"?\s*$', re.I | re.M)
+
+
+def poll_detail(kernel: str) -> tuple[str, str]:
+    """(status, failure message). Reads only Kaggle's own status line. Anything else (no network, rate limit,
+    a timeout, a CLI error) is "unknown": the kernel may well still be running, so the caller keeps waiting."""
+    try:
+        r = _run(["kernels", "status", kernel], timeout=60)
+    except (subprocess.TimeoutExpired, OSError):
+        return "unknown", ""
+    if r.returncode != 0:
+        return "unknown", ""
+    m = _STATUS_RE.search(r.stdout or "")
+    if not m:
+        return "unknown", ""
+    raw = m.group(1).split(".")[-1].lower()          # "KernelWorkerStatus.COMPLETE" or "complete"
+    fail = _FAILURE_RE.search(r.stdout or "")
+    if raw == "complete":
+        return "complete", ""
+    if raw == "error":
+        return "error", (fail.group(1).strip() if fail else "")
+    if raw.startswith("cancel"):
+        return "cancel", ""
+    if raw == "running":
+        return "running", ""
+    if raw in ("queued", "new_script"):
+        return "queued", ""
+    return "unknown", ""
+
+
 def poll(kernel: str) -> str:
-    r = _run(["kernels", "status", kernel], timeout=60)
-    text = (r.stdout + r.stderr).lower()
-    for s in ("complete", "error", "cancel", "running", "queued"):
-        if s in text:
-            return s
-    return "unknown"
+    return poll_detail(kernel)[0]
 
 
 def fetch(kernel: str, folder: Path) -> dict:
@@ -249,12 +282,14 @@ def run_batch(jobs: list[dict], files: dict[str, dict[str, Path]], job_dirs: dic
     # uploading inputs and `kernels push` take a few minutes, so say what we are waiting for
     info = push(jobs, files, on_step=step)
     last = ""
+    failure = ""
     while True:
         time.sleep(30)
-        st = poll(info["kernel"])
+        st, failure = poll_detail(info["kernel"])
         mins = int((time.time() - t0) / 60)
         msg = {"queued": f"Waiting for a free Kaggle GPU ({mins} min)…",
                "running": f"Running on Kaggle's T4 GPU ({mins} min). First run installs ComfyUI and downloads models.",
+               "unknown": f"Can't reach Kaggle right now; still checking ({mins} min). Keep this PC awake.",
                }.get(st, f"Kaggle status: {st} ({mins} min)")
         if msg != last:
             for j in jobs:
@@ -274,7 +309,9 @@ def run_batch(jobs: list[dict], files: dict[str, dict[str, Path]], job_dirs: dic
     for j in jobs:
         r = (results.get("jobs") or {}).get(j["id"])
         if not r:
-            out[j["id"]] = f"Kaggle run ended ({st}) without a result. Open kaggle.com → Your Work → {KERNEL_SLUG} → Logs."
+            why = f" Kaggle says: {failure[:300]}" if failure else ""
+            out[j["id"]] = (f"Kaggle run ended ({st}) without a result.{why} "
+                            f"Open kaggle.com → Your Work → {KERNEL_SLUG} → Logs.")
             continue
         if not r.get("ok"):
             out[j["id"]] = r.get("error", "failed on Kaggle")

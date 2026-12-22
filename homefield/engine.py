@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -22,6 +23,8 @@ COMFY_CLI_VERSION = "1.32.0"
 # The ComfyUI release this Homefield version was tested with (catalog/templates/ match it).
 # Only `homefield install --force` / `/update-homefield` change it. HOMEFIELD_COMFY_VERSION overrides it.
 COMFYUI_VERSION = os.environ.get("HOMEFIELD_COMFY_VERSION", "0.49.3")
+# One engine install at a time in this process (the studio can start several downloads at once).
+INSTALL_LOCK = threading.RLock()
 VOICE_VENV = ENGINES / "voice"
 MLX_VENV = ENGINES / "mlx"
 VOICE_MODELS = ENGINES / "voice-models"
@@ -101,6 +104,11 @@ def plan_needs_comfy(plan: dict) -> bool:
 
 
 def install(cuda: str | None = None, force: bool = False, voice: bool = True, with_comfy: bool | None = None) -> None:
+    with INSTALL_LOCK:      # two installs into the same folders at once would break each other
+        _install(cuda=cuda, force=force, voice=voice, with_comfy=with_comfy)
+
+
+def _install(cuda: str | None = None, force: bool = False, voice: bool = True, with_comfy: bool | None = None) -> None:
     prof = profile()
     runtime = prof["runtime"]
     plan = catalog.read_state("plan", {}) or {}
@@ -162,13 +170,44 @@ def install_voice(runtime: str, want_voxcpm: bool) -> None:
              "voxcpm==2.0.3", "torch==2.14.1", "soundfile"])
 
 
+def _venv_can_import(py: Path, module: str) -> bool:
+    if not py.exists():
+        return False
+    return subprocess.run([str(py), "-c", f"import {module}"], capture_output=True, env=comfy.ENV).returncode == 0
+
+
+def ensure_engine_for(m: dict, prof: dict) -> None:
+    """Install the engine this model runs on if it's missing. The studio's Download button can fetch any model,
+    not only the ones in the setup plan, so the engine is decided by the model, not by the plan."""
+    runtime = prof["runtime"]
+    mac_engine = (m.get("mac") or {}).get("engine") if runtime == "mps" else None
+    eng = mac_engine or m.get("engine")
+    vpy = comfy._venv_bin(VOICE_VENV, "python")
+    with INSTALL_LOCK:
+        if eng == "kokoro":
+            if not _venv_can_import(vpy, "kokoro_onnx"):
+                say("  Installing the voice engine first (one time, 1-3 min)…")
+                install_voice(runtime, want_voxcpm=False)
+        elif eng == "voxcpm":
+            if not _venv_can_import(vpy, "voxcpm"):
+                say("  Installing the VoxCPM2 voice engine first (one time, a few minutes)…")
+                install_voice(runtime, want_voxcpm=True)
+        elif eng == "mflux":
+            if not _venv_can_import(comfy._venv_bin(MLX_VENV, "python"), "mflux"):
+                say("  Installing the Mac image engine first (one time)…")
+                mpy = ensure_venv(MLX_VENV)
+                run([uv(), "pip", "install", "--python", str(mpy), "--quiet", "mflux"])
+        elif not comfy.is_installed():
+            say("  Installing the engine (ComfyUI) first (one time, 5-15 min)…")
+            install(with_comfy=True, voice=False)
+
+
 def mac_prefetch_mflux(m: dict) -> None:
     """Mac: download the MLX image model now (with progress), into engines/hf-cache, not on the first Generate."""
     from . import local_engines
     py = comfy._venv_bin(MLX_VENV, "python")
     if not py.exists():
-        say("  The Mac image engine isn't installed yet: run homefield install first.")
-        return
+        raise RuntimeError("The Mac image engine isn't installed yet. Run: homefield install")
     check_disk(ENGINES / "hf-cache" / "x", int(float((m.get("mac") or {}).get("disk", 6)) * 1e9), m["name"])
     say(f"  Downloading {m['name']} for Apple Silicon (about {(m.get('mac') or {}).get('disk', 6)} GB, once)…")
     last = [0.0]
@@ -372,7 +411,7 @@ def model_disk_gb(model_id: str) -> float:
 
 def quick_pack(plan: dict | None = None) -> list[str]:
     """The first models to download: one image model, one voice model and the image clarity layer, so the
-    viewer gets a first result in ~15-20 minutes. Everything else downloads when first used."""
+    viewer gets a first result in ~30-60 minutes. Everything else downloads when first used."""
     plan = plan if plan is not None else (catalog.read_state("plan", {}) or {})
     assert plan is not None
     local = [p for p in plan.get("picks", []) if p.get("where") == "local" and p.get("model")]
@@ -407,6 +446,7 @@ def download_models(model_ids: list[str], hf_token: str | None = None, modes: di
         m = catalog.model(mid)
         say(f"\n== {m['name']} (about {model_disk_gb(mid):g} GB) ==")
         try:
+            ensure_engine_for(m, prof)
             if m.get("engine") == "kokoro" or (prof["runtime"] == "mps" and (m.get("mac") or {}).get("engine") == "kokoro"):
                 for name, u in KOKORO_FILES.items():
                     download_file(u, VOICE_MODELS / "kokoro" / name, name)
