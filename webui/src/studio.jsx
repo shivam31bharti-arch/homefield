@@ -422,7 +422,7 @@ function HowItWorks({ tool }) {
       <div className="how-steps">
         {HOW[tool].map((t, i) => (
           <div key={i} className={`how-step t-${tool}`}>
-            <div className="how-art"><img src={art[(i + 1) % 4]} alt="" loading="lazy" /><span className="glass-icon"><Icon name={i === 2 ? "sparkle" : i === 1 ? HOW_ICON[tool] : HOW_FIRST[tool]} size={34} /></span></div>
+            <div className="how-art"><img src={art[i]} alt="" loading="lazy" /><span className="glass-icon"><Icon name={i === 2 ? "sparkle" : i === 1 ? HOW_ICON[tool] : HOW_FIRST[tool]} size={22} /></span></div>
             <span className="how-n">{i + 1}</span><h2>{titles[i]}</h2><p>{t}</p></div>
         ))}
       </div>
