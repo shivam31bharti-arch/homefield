@@ -305,6 +305,11 @@ def download_file(url: str, dest: Path, label: str = "") -> None:
             with httpx.stream("GET", url, headers=h, follow_redirects=True, timeout=httpx.Timeout(60, read=120)) as r:
                 if r.status_code in (401, 403):
                     repo = url.split("huggingface.co/")[-1].split("/resolve")[0] if "huggingface.co" in url else url
+                    if r.status_code == 403 and h.get("Authorization"):   # token works; this account hasn't agreed yet
+                        raise PermissionError(
+                            f"'{label or dest.name}' is gated. Your Hugging Face token works, but this account hasn't "
+                            f"accepted the licence yet: open https://huggingface.co/{repo} while logged in, press the "
+                            "agree button, then try again.")
                     raise PermissionError(
                         f"'{label or dest.name}' is gated. 1) Log in at https://huggingface.co and accept the licence at "
                         f"https://huggingface.co/{repo}  2) Create a read token at https://huggingface.co/settings/tokens "
