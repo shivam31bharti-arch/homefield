@@ -1,5 +1,5 @@
 // Explore (home), Assets (everything you made) and Models (what runs on this PC).
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, shortGpu } from "./api";
@@ -7,26 +7,40 @@ import { NEW_BADGE, TOOL, TOOLS } from "./tools";
 import { Masonry, ModelArt } from "./components";
 
 // ------------------------------------------------------------------ explore
-// Newest image/video per tool, used as card art (tool art when there is none yet).
+// Newest images/videos per tool, used as card art (tool art when there is none yet).
 function useLatest() {
   const { jobList } = useStore();
   return useMemo(() => {
     const m = {};
     for (const j of jobList) {
       const o = j.outputs?.[0];
-      if (j.status === "done" && o && !m[j.tool] && (o.kind === "image" || o.kind === "video")) m[j.tool] = o;
+      if (j.status === "done" && o && (o.kind === "image" || o.kind === "video")) (m[j.tool] ||= []).push(o);
     }
     return m;
   }, [jobList]);
+}
+
+// Plays only while it is on screen, so a page full of clips doesn't eat memory and CPU during a job.
+function LoopVideo({ src }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.25 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [src]);
+  return <video ref={ref} src={src} muted loop playsInline preload="metadata" />;
 }
 
 function Art({ out, tool, className = "ex-art" }) {
   return (
     <div className={`${className} t-${tool}`}>
       {out?.kind === "image" ? <img src={out.url} alt="" loading="lazy" />
-        : out?.kind === "video" ? <video src={out.url} muted loop autoPlay playsInline preload="metadata" />
+        : out?.kind === "video" ? <LoopVideo src={out.url} />
         : <span className="glass-icon"><Icon name={TOOL[tool].icon} size={44} /></span>}
       {NEW_BADGE.has(tool) && <span className="new">New</span>}
+      <span className="go-chip"><Icon name="arrowR" size={15} /></span>
     </div>
   );
 }
@@ -40,7 +54,7 @@ function FeatureRow() {
     <div className="feat-row">
       {FEATURES.map(([t, a, b]) => (
         <a key={t} href={`#/${t}`} className="feat">
-          <Art out={latest[t]} tool={t} className="feat-art" />
+          <Art out={latest[t]?.[0]} tool={t} className="feat-art" />
           <span className="feat-cap">{a}: <span>{b}</span></span>
         </a>
       ))}
@@ -90,7 +104,7 @@ function ToolGrid() {
     <div className="ex-grid">
       {TOOLS.map((t) => (
         <a key={t} href={`#/${t}`} className="ex-card">
-          <Art out={latest[t]} tool={t} />
+          <Art out={latest[t]?.[1] || latest[t]?.[0]} tool={t} />
           <b>{TOOL[t].name}</b>
           <small>{TOOL[t].desc}</small>
         </a>
@@ -174,7 +188,7 @@ export function Assets() {
         <div className="pill-tabs">{KIND_FILTERS.map(([k, l]) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{l}</button>)}</div>
         <div className="head-right">
           <label className="search"><Icon name="search" size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search prompts" /></label>
-          <label className="size-slider"><Icon name="grid" size={15} /><input type="range" min={2} max={7} value={9 - cols} onChange={(e) => setCols(9 - Number(e.target.value))} /></label>
+          <label className="size-slider"><Icon name="grid" size={15} /><input type="range" aria-label="Thumbnail size" min={2} max={7} value={9 - cols} onChange={(e) => setCols(9 - Number(e.target.value))} /></label>
         </div>
       </div>
       {list.length ? <Masonry jobs={list} cols={cols} /> : <div className="callout"><Icon name="folder" size={18} /><span>{q || kind !== "all" ? "Nothing matches." : "No creations yet."}</span></div>}

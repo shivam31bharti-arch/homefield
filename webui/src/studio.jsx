@@ -66,8 +66,28 @@ function PresetChips({ tool, compact }) {
       x.params.prompt = applyPreset(x.params.prompt, pr, same);
     }
   });
+  // back to the user's own words: drop the added sentence, or unwrap the template
+  const clear = (g) => patchSel(tool, (x) => {
+    const on = list.find((pr) => (pr.group || "look") === g && isOn(pr));
+    if (on?.append) x.params.prompt = prompt.trim().slice(0, -on.append.length).trim();
+    else if (on) { x.params.prompt = x.preset.raw; x.preset = null; }
+  });
+  if (!compact) return (
+    <div className="preset-picks">
+      {groups.map((g) => {
+        const inGroup = list.filter((pr) => (pr.group || "look") === g);
+        const on = inGroup.find(isOn);
+        const name = g === "camera" ? "Camera move" : tool === "music" ? "Style" : "Preset";
+        return (
+          <ChoiceChip key={g} icon={g === "camera" ? "film" : "wand"} label={name} value={on?.id || ""} lit={!!on} prefer="auto" width={240}
+                      options={[{ value: "", label: "None", short: name }, ...inGroup.map((pr) => ({ value: pr.id, label: pr.name }))]}
+                      onPick={(v) => (v ? pick(inGroup.find((pr) => pr.id === v)) : clear(g))} />
+        );
+      })}
+    </div>
+  );
   return (
-    <div className={`presets ${compact ? "compact" : ""}`}>
+    <div className="presets compact">
       {groups.map((g) => (
         <div key={g} className="preset-row">
           <span className="preset-label">{g === "camera" ? "Camera" : tool === "music" ? "Style" : "Presets"}</span>
@@ -91,7 +111,7 @@ function SizeSlider({ cols, setCols }) {
   return (
     <label className="size-slider" title="Thumbnail size">
       <Icon name="grid" size={15} />
-      <input type="range" min={2} max={7} step={1} value={9 - cols} onChange={(e) => setCols(9 - Number(e.target.value))} />
+      <input type="range" aria-label="Thumbnail size" min={2} max={7} step={1} value={9 - cols} onChange={(e) => setCols(9 - Number(e.target.value))} />
     </label>
   );
 }
@@ -124,9 +144,9 @@ export function EmptyHero({ tool, o, compact }) {
 function Stepper({ value, min = 1, max = 4, onChange }) {
   return (
     <div className="stepper" title="How many">
-      <button onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min}><Icon name="minus" size={14} /></button>
+      <button onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label="Fewer"><Icon name="minus" size={14} /></button>
       <span>{value}/{max}</span>
-      <button onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max}><Icon name="plus" size={14} /></button>
+      <button onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label="More"><Icon name="plus" size={14} /></button>
     </div>
   );
 }
@@ -362,23 +382,14 @@ function SidePanel({ tool }) {
 
         {(showAspect || showLen || showQuality || inputs.has("multiplier")) && (
           <div className="fgroup settings-grid">
-            {showLen && (
-              <div><Label>Length</Label>
-                <div className="chips">{durations.map((d) => (
-                  <button key={d} className={`chip ${Number(p.duration) === d ? "on" : ""}`} onClick={() => set("duration", d)}>
-                    <Icon name="clock" size={13} />{d >= 60 ? `${d / 60} min` : `${d}s`}</button>))}</div>
-              </div>
-            )}
-            {showAspect && (
-              <div><Label>Aspect ratio</Label>
-                <div className="chips">{ASPECTS.map((a) => (
-                  <button key={a} className={`chip ${p.aspect === a ? "on" : ""}`} onClick={() => set("aspect", a)}>
-                    <span className="ar" style={{ aspectRatio: a.replace(":", " / ") }} />{a}</button>))}</div>
-              </div>
-            )}
-            {showQuality && (
-              <div><Label>Quality</Label>
-                <Seg value={p.quality} onPick={(v) => set("quality", v)} options={QUALITY.map(([v, l]) => ({ value: v, label: l }))} />
+            {(showLen || showAspect || showQuality) && (
+              <div className="set-row">
+                {showLen && <ChoiceChip icon="clock" label="Length" value={p.duration} width={170} prefer="auto"
+                                        options={durations.map((d) => ({ value: d, label: d >= 60 ? `${d / 60} min` : `${d}s` }))} onPick={(v) => set("duration", v)} />}
+                {showAspect && <ChoiceChip icon="ratio" label="Aspect ratio" value={p.aspect} width={170} prefer="auto"
+                                           options={ASPECTS.map((a) => ({ value: a, label: a }))} onPick={(v) => set("aspect", v)} />}
+                {showQuality && <ChoiceChip icon="gem" label="Quality" value={p.quality} width={220} prefer="auto"
+                                            options={QUALITY.map(([v, l, sub]) => ({ value: v, label: l, sub }))} onPick={(v) => set("quality", v)} />}
               </div>
             )}
             {inputs.has("multiplier") && (
@@ -401,6 +412,10 @@ function SidePanel({ tool }) {
   );
 }
 
+// step 1 and step 2 pictures; step 3 is always Generate
+const HOW_FIRST = { image: "image", edit: "upload", video: "film", motion: "image", lipsync: "image", voice: "copy", music: "music", upscale: "upload" };
+const HOW_ICON = { image: "ratio", edit: "wand", video: "image", motion: "run", lipsync: "mic", voice: "mic", music: "wave", upscale: "gem" };
+
 function HowItWorks({ tool }) {
   const { resolve } = useStore();
   const { o } = resolve(tool);
@@ -412,7 +427,9 @@ function HowItWorks({ tool }) {
       <p>{TOOL[tool].desc} Free, on your own computer.</p>
       <div className="how-steps">
         {HOW[tool].map((t, i) => (
-          <div key={i} className="how-step"><span className="how-n">0{i + 1}</span><h2>{titles[i]}</h2><p>{t}</p></div>
+          <div key={i} className={`how-step t-${tool}`}>
+            <div className="how-art"><span className="glass-icon"><Icon name={i === 2 ? "sparkle" : i === 1 ? HOW_ICON[tool] : HOW_FIRST[tool]} size={34} /></span></div>
+            <span className="how-n">{i + 1}</span><h2>{titles[i]}</h2><p>{t}</p></div>
         ))}
       </div>
       <div className="how-model">

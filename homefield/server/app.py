@@ -16,21 +16,32 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__, catalog, comfy, engine, recommend, settings
-from .jobs import JOBS_DIR, UPLOADS, JobManager, kind_of
+from . import guard
+from .jobs import JOBS_DIR, UPLOADS, JobManager, check_spec, kind_of
 from .providers import kaggle as kaggle_p
 from .providers import paid as paid_p
 
 WEB = Path(__file__).resolve().parent.parent / "web"
-app = FastAPI(title="Homefield", version=__version__)
+# no /docs page: it loads scripts from a CDN, which the Content-Security-Policy blocks
+app = FastAPI(title="Homefield", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 jobs = JobManager()
 downloads: dict[str, dict] = {}
 MAX_UPLOAD_MB = 500
+app.add_middleware(guard.Guard, max_body=(MAX_UPLOAD_MB + 1) * 1024 * 1024)
+
+
+def _quiet_disconnects(loop: asyncio.AbstractEventLoop, context: dict):
+    """Windows prints a long traceback each time a browser closes a video or a tab early. It is harmless, so skip it."""
+    if not isinstance(context.get("exception"), (ConnectionResetError, ConnectionAbortedError)):
+        loop.default_exception_handler(context)
 
 
 @app.on_event("startup")
 async def _startup():
     settings.load_env()
-    jobs.start(asyncio.get_running_loop())
+    loop = asyncio.get_running_loop()
+    loop.set_exception_handler(_quiet_disconnects)
+    jobs.start(loop)
     prof = catalog.read_state("profile", {}) or {}
     small_mac = prof.get("runtime") == "mps" and int(prof.get("tier") or 0) <= 1
     if comfy.is_installed() and not small_mac:   # 8 GB Macs: start ComfyUI only when a job needs it
@@ -156,33 +167,46 @@ async def upload(file: UploadFile = File(...)):
                 dest.unlink(missing_ok=True)
                 raise HTTPException(400, f"File is larger than {MAX_UPLOAD_MB} MB.")
             f.write(chunk)
+    if not size:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(400, "This file is empty.")
     return {"id": fid, "name": file.filename, "kind": kind, "url": f"/uploads/{fid}{suffix}"}
 
 
 @app.get("/uploads/{name}")
 def get_upload(name: str):
-    p = (UPLOADS / name).resolve()
-    if p.parent != UPLOADS.resolve() or not p.exists():
-        raise HTTPException(404)
-    return FileResponse(p)
+    return _media(guard.file_in(UPLOADS, name))
+
+
+def _media(p: Path) -> FileResponse:
+    # Pictures, video and audio open in the page; anything else (job.json, an unknown type) only downloads
+    return FileResponse(p, filename=p.name if kind_of(p) == "file" else None)
 
 
 # --------------------------------------------------------------------------- jobs
 
 @app.post("/api/jobs")
 async def create_job(request: Request):
-    spec = await request.json()
-    count = max(1, min(int(spec.pop("count", 1) or 1), 8))
+    spec = await guard.json_object(request)
     try:
+        count = spec.pop("count", 1) or 1
+        if not isinstance(count, (int, float)):
+            raise ValueError("'count' must be a number.")
+        count = max(1, min(int(count), 8))
+        check_spec(spec)
         created = []
         for _ in range(count):
             s = json.loads(json.dumps(spec))
-            if count > 1 and s.get("params", {}).get("seed") in (None, "", -1):
-                s.setdefault("params", {})["seed"] = None
+            if count > 1 and (s.get("params") or {}).get("seed") in (None, "", -1):
+                s["params"] = {**(s.get("params") or {}), "seed": None}
             created.append(jobs.create(s))
         return {"jobs": created}
-    except (ValueError, KeyError) as e:
-        raise HTTPException(400, str(e)) from e
+    except (ValueError, KeyError, TypeError) as e:
+        raise _bad_request(e) from e
+
+
+def _bad_request(e: Exception) -> HTTPException:
+    return HTTPException(400, str(e.args[0] if isinstance(e, KeyError) and e.args else e))   # str(KeyError) adds quotes
 
 
 @app.get("/api/jobs")
@@ -201,7 +225,12 @@ def retry_job(jid: str):
     j = jobs.jobs.get(jid)
     if not j:
         raise HTTPException(404)
-    new = jobs.create({k: j[k] for k in ("tool", "model", "mode", "backend", "params", "files")})
+    try:
+        spec = {k: j.get(k) for k in ("tool", "model", "mode", "backend", "params", "files")}
+        check_spec(spec)
+        new = jobs.create(spec)
+    except (ValueError, KeyError, TypeError) as e:
+        raise _bad_request(e) from e
     return {"jobs": [new]}
 
 
@@ -213,10 +242,12 @@ def delete_job(jid: str):
 
 @app.get("/files/{jid}/{name}")
 def job_file(jid: str, name: str):
-    p = (JOBS_DIR / jid / name).resolve()
-    if p.parent != (JOBS_DIR / jid).resolve() or not p.exists():
-        raise HTTPException(404)
-    return FileResponse(p)
+    return _media(guard.file_in(JOBS_DIR, jid, name))
+
+
+def closing() -> bool:
+    server = getattr(app.state, "server", None)
+    return bool(server and server.should_exit)
 
 
 @app.get("/api/events")
@@ -227,14 +258,16 @@ async def events(request: Request):
     async def gen():
         try:
             yield "event: hello\ndata: {}\n\n"
-            while True:
-                if await request.is_disconnected():
-                    break
+            idle = 0
+            while not (closing() or await request.is_disconnected()):   # end the stream on Ctrl+C, or closing hangs
                 try:
-                    msg = await asyncio.wait_for(q.get(), timeout=15)
+                    msg = await asyncio.wait_for(q.get(), timeout=1)
+                    idle = 0
                     yield f"data: {msg}\n\n"
                 except asyncio.TimeoutError:
-                    yield ": ping\n\n"
+                    idle += 1
+                    if idle % 15 == 0:
+                        yield ": ping\n\n"
         finally:
             jobs.subscribers.discard(q)
     return StreamingResponse(gen(), media_type="text/event-stream")
@@ -244,7 +277,9 @@ async def events(request: Request):
 
 @app.post("/api/settings")
 async def save_settings(request: Request):
-    body = await request.json()
+    body = await guard.json_object(request)
+    if not all(v is None or isinstance(v, str) for v in body.values()):
+        raise HTTPException(400, "Settings must be text.")
     try:
         settings.set_values({k: (v or "").strip() for k, v in body.items()})
     except ValueError as e:
@@ -254,7 +289,8 @@ async def save_settings(request: Request):
 
 @app.post("/api/models/{model_id}/download")
 def download_model(model_id: str):
-    catalog.model(model_id)
+    if model_id not in catalog.load()["by_id"]:
+        raise HTTPException(404, f"Unknown model '{model_id}'.")
     if downloads.get(model_id, {}).get("status") == "running":
         return downloads[model_id]
     downloads[model_id] = {"status": "running", "log": [], "started": time.time()}
@@ -314,6 +350,7 @@ def serve(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True):
     import sys
 
     import uvicorn
+    guard.ALLOWED_HOSTS.add(host.lower())
     with socket.socket() as s:
         busy = s.connect_ex((host, port)) == 0
     if busy:
@@ -332,4 +369,7 @@ def serve(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True):
     if open_browser:
         threading.Timer(1.5, lambda: webbrowser.open(f"http://{host}:{port}")).start()
     print(f"\n  Homefield studio: http://{host}:{port}\n  (keep this window open; press Ctrl+C to stop)\n")
-    uvicorn.run(app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=3)
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=3))
+    app.state.server = server
+    with contextlib.suppress(KeyboardInterrupt):    # Ctrl+C is the normal way to stop: no traceback
+        server.run()

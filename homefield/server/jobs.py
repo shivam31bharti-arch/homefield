@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
+import re
 import secrets
 import threading
 import time
@@ -32,6 +34,41 @@ def kind_of(p: Path | str) -> str:
     return KIND.get(Path(p).suffix.lower(), "file")
 
 
+FILE_REF = re.compile(r"[0-9a-f]{16}|job:[0-9a-f-]{8,40}:\d{1,3}")   # an upload id, or output n of an earlier job
+MAX_TEXT = 20_000
+LIMITS = {"duration": (0.1, 600), "multiplier": (1, 16), "speed": (0.1, 10), "seed": (-1, 2**64 - 1)}
+
+
+def check_spec(spec: dict) -> None:
+    """Refuse a job request with wrong types or impossible values now, instead of a job that fails or gets stuck later."""
+    for key in ("model", "mode", "backend", "tool"):
+        if not isinstance(spec.get(key), str) and (key == "model" or spec.get(key) is not None):
+            raise ValueError(f"'{key}' must be text.")
+    params, files = spec.get("params") or {}, spec.get("files") or {}
+    if not isinstance(params, dict) or not isinstance(files, dict):
+        raise ValueError("'params' and 'files' must be objects.")
+    for k, v in params.items():
+        if isinstance(v, str) and len(v) > MAX_TEXT:
+            raise ValueError(f"'{k}' is too long ({len(v):,} characters; the limit is {MAX_TEXT:,}).")
+        if not (v is None or isinstance(v, (str, int, float))) or k in ("prompt", "aspect", "quality") and not isinstance(v, (str, type(None))):
+            raise ValueError(f"'{k}' has the wrong type.")
+        if isinstance(v, (int, float)) and not (math.isfinite(v) and abs(v) < 2**64):
+            raise ValueError(f"'{k}' is out of range.")
+        if k in LIMITS and v not in (None, ""):
+            lo, hi = LIMITS[k]
+            try:
+                n = int(v) if k == "seed" else float(v)
+            except (ValueError, OverflowError):
+                raise ValueError(f"'{k}' must be a number.") from None
+            if not lo <= n <= hi:
+                raise ValueError(f"'{k}' must be between {lo} and {hi}.")
+    if params.get("aspect") and not re.fullmatch(r"[1-9]\d?:[1-9]\d?", params["aspect"]):
+        raise ValueError("'aspect' must look like 16:9.")
+    for k, ref in files.items():
+        if ref and not (isinstance(ref, str) and FILE_REF.fullmatch(ref)):
+            raise ValueError(f"Uploaded file for '{k}' is missing; upload it again.")
+
+
 class JobManager:
     def __init__(self):
         self.jobs: dict[str, dict] = {}
@@ -46,8 +83,10 @@ class JobManager:
     def _load(self):
         for f in JOBS_DIR.glob("*/job.json"):
             try:
-                j = json.loads(f.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
+                j = json.loads(f.read_text(encoding="utf-8"), parse_constant=lambda _: None)   # NaN would break /api/jobs
+            except (ValueError, OSError):
+                continue
+            if not isinstance(j, dict) or j.get("id") != f.parent.name or "created" not in j:
                 continue
             if j.get("status") in ("queued", "running"):
                 j["status"] = "failed"
@@ -60,7 +99,7 @@ class JobManager:
         (d / "job.json").write_text(json.dumps(j, indent=1), encoding="utf-8")
 
     def list(self, limit: int = 200) -> list[dict]:
-        return sorted(self.jobs.values(), key=lambda j: j["created"], reverse=True)[:limit]
+        return sorted(list(self.jobs.values()), key=lambda j: j["created"], reverse=True)[:limit]
 
     # ------------------------------------------------------------------ events
     def _publish(self, j: dict):
@@ -91,7 +130,9 @@ class JobManager:
                 raise ValueError(f"{m['name']} has no mode '{mode}'")
             name = m["name"]
         else:
-            _, _, item = paid_p.find(model_id)
+            provider, _, item = paid_p.find(model_id)
+            if backend != provider:
+                raise ValueError(f"{item['name']} does not run on '{backend}'.")
             mode = spec.get("mode") or "default"
             name = item["name"]
         params = spec.get("params") or {}
@@ -137,6 +178,8 @@ class JobManager:
         for k, fid in (j.get("files") or {}).items():
             if not fid:
                 continue
+            if not FILE_REF.fullmatch(str(fid)):      # it goes into a glob below: "../x" would leave the uploads folder
+                raise ValueError(f"Uploaded file for '{k}' is missing; upload it again.")
             matches = list(UPLOADS.glob(f"{fid}.*"))
             if not matches:
                 # allow re-using an earlier output: "job:<id>:<n>"
