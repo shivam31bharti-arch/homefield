@@ -5,7 +5,7 @@ import { useStore } from "./store";
 import { fmtSecs, shortGpu } from "./api";
 import { NEW_BADGE, TOOL, TOOLS } from "./tools";
 import { Masonry, ModelArt } from "./components";
-import { ArtMedia, FEATURE_ART, Inspiration, MotionShow, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
+import { ArtMedia, FEATURE_ART, Inspiration, MotionShow, SAMPLE_NOTE, SAMPLES, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
 
 // ------------------------------------------------------------------ explore
 function Art({ art, tool, className = "ex-art" }) {
@@ -135,7 +135,7 @@ export function Explore() {
       <div className="sec-head"><h2>Get inspired</h2><span className="dim">Made with Homefield's own models. Click one to use its prompt.</span></div>
       <Inspiration />
       <div className="sec-head"><h2>Your creations</h2>{recent.length > 0 && <a href="#/assets">Open Assets<Icon name="chev" size={14} /></a>}</div>
-      {recent.length ? <Masonry jobs={recent} wall /> : <div className="callout"><Icon name="sparkle" size={18} /><span>Nothing here yet. Pick a tool above and make your first image, video or voice.</span></div>}
+      {recent.length ? <Masonry jobs={recent} wall /> : <><Masonry jobs={[SAMPLES.voice]} wall /><p className="sample-note">{SAMPLE_NOTE}</p></>}
       <WideRow />
       <Footer />
     </div>
@@ -150,7 +150,9 @@ export function Assets() {
   const [kind, setKind] = useState("all");
   const [q, setQ] = useState("");
   const [cols, setCols] = useState(5);
-  const list = jobList.filter((j) => j.status !== "cancelled")
+  const mine = jobList.filter((j) => j.status !== "cancelled");
+  const showSamples = mine.length === 0;
+  const list = (showSamples ? Object.values(SAMPLES) : mine)
     .filter((j) => kind === "all" || (j.outputs?.[0]?.kind || (["video", "motion", "lipsync"].includes(j.tool) ? "video" : ["voice", "music"].includes(j.tool) ? "audio" : "image")) === kind)
     .filter((j) => !q || `${j.params?.prompt || ""} ${j.model_name}`.toLowerCase().includes(q.toLowerCase()));
   return (
@@ -166,6 +168,7 @@ export function Assets() {
         </div>
       </div>
       {list.length ? <Masonry jobs={list} cols={cols} /> : <div className="callout"><Icon name="folder" size={18} /><span>{q || kind !== "all" ? "Nothing matches." : "No creations yet."}</span></div>}
+      {showSamples && list.length > 0 && <p className="sample-note">{SAMPLE_NOTE.replace("Sample", "Samples")}</p>}
     </div>
   );
 }

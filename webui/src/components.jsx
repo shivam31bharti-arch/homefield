@@ -339,24 +339,25 @@ export function ResultTile({ j, list }) {
   const ratio = out?.kind === "audio" ? "16 / 10" : j.status === "done" ? undefined : aspectCss(j.params?.aspect || (["video", "motion", "lipsync"].includes(j.tool) ? "16:9" : "1:1"));
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
   return (
-    <div className={`tile ${done ? "done" : j.status}`} style={{ aspectRatio: ratio }}
-         onClick={() => done && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
+    <div className={`tile ${done ? "done" : j.status} ${out?.kind === "audio" ? "audio" : ""}`} style={{ aspectRatio: ratio }}
+         onClick={() => done && !j.sample && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
       <JobMedia j={j} />
       {/* keyboard access: Enter bubbles up to the tile's own click */}
-      {done && out.kind !== "audio" && <button className="tile-open" aria-label={`Open ${j.params?.prompt?.slice(0, 60) || j.model_name}`} />}
-      {out?.kind === "video" && done && <span className="tile-kind"><Icon name="play" size={11} /></span>}
+      {done && !j.sample && out.kind !== "audio" && <button className="tile-open" aria-label={`Open ${j.params?.prompt?.slice(0, 60) || j.model_name}`} />}
+      {j.sample ? <span className="tile-kind sample">Sample</span>
+        : out?.kind === "video" && done && <span className="tile-kind"><Icon name="play" size={11} /></span>}
       {(j.outputs || []).length > 1 && <span className="tile-count">{j.outputs.length}</span>}
       <div className="tile-over">
         <div className="tile-top">
           {done && <a className="ibtn" href={out.url} download onClick={(e) => e.stopPropagation()} title="Download"><Icon name="down" size={15} /></a>}
           {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={stop(() => jobAction(j, "copy"))}><Icon name="copy" size={15} /></button>}
-          {!isActive(j) && <button className="ibtn" title="Rerun" onClick={stop(() => jobAction(j, "retry"))}><Icon name="redo" size={15} /></button>}
+          {!j.sample && !isActive(j) && <button className="ibtn" title="Rerun" onClick={stop(() => jobAction(j, "retry"))}><Icon name="redo" size={15} /></button>}
           {canStop(j) && <button className="ibtn" title={j.status === "queued" ? "Cancel" : "Stop"} onClick={stop(() => jobAction(j, "cancel"))}><Icon name="x" size={15} /></button>}
-          {!isActive(j) && <button className="ibtn" title="Delete" onClick={stop(() => jobAction(j, "delete"))}><Icon name="trash" size={15} /></button>}
+          {!j.sample && !isActive(j) && <button className="ibtn" title="Delete" onClick={stop(() => jobAction(j, "delete"))}><Icon name="trash" size={15} /></button>}
         </div>
         <div className="tile-bottom">
           {j.params?.prompt && <p>{j.params.prompt}</p>}
-          <div className="qas"><QuickActions j={j} /></div>
+          {!j.sample && <div className="qas"><QuickActions j={j} /></div>}
         </div>
       </div>
     </div>
@@ -367,7 +368,7 @@ export function SettingChips({ j }) {
   const p = j.params || {};
   const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale
   const items = [visual && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
-                 voiceLabel(p.voice), p.multiplier && `${p.multiplier}× frames`, j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : j.backend,
+                 voiceLabel(p.voice), p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : j.backend),
                  j.took && fmtSecs(j.took)].filter(Boolean);
   return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
 }
@@ -384,26 +385,26 @@ export function FeedCard({ j, list }) {
   const ratio = isAudio || failed || (done && j.tool === "upscale") ? undefined   // an upscale keeps the shape of its file
      : aspectCss(j.params?.aspect || "16:9");
   return (
-    <article className={`fcard ${failed ? "failed" : ""}`}>
+    <article className={`fcard ${failed ? "failed" : ""} ${isAudio ? "audio" : ""}`}>
       <div className={`fmedia ${isAudio ? "audio" : ""}`} style={{ aspectRatio: ratio }}
-           onClick={() => done && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
+           onClick={() => done && !j.sample && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
         {done && out.kind === "video" ? <video src={out.url} controls loop playsInline preload="metadata" onClick={(e) => e.stopPropagation()} />
           : <JobMedia j={j} fit="contain" />}
       </div>
       <aside className="fside">
-        <div className="fhead"><span className="fmodel">{j.model_name}</span><span className="fwhen">{timeAgo(j.created)}</span></div>
+        <div className="fhead"><span className="fmodel">{j.model_name}</span>{j.sample ? <span className="badge acc">Sample</span> : <span className="fwhen">{timeAgo(j.created)}</span>}</div>
         {j.params?.prompt ? <p className="fprompt">{j.params.prompt}</p> : <p className="fprompt dim">No prompt</p>}
         {thumbs.length > 0 && <div className="frefs">{thumbs.map((p, i) => <Media key={i} p={p} />)}</div>}
         <SettingChips j={j} />
         <div className="factions">
           {done && <a className="btn sm" href={out.url} download><Icon name="down" size={14} />Save</a>}
-          {!isActive(j) && <button className="btn sm" onClick={() => jobAction(j, "retry")}><Icon name="redo" size={14} />Rerun</button>}
-          <button className="btn sm ghost" onClick={() => jobAction(j, "reuse")} title="Load these settings into the panel"><Icon name="layers" size={14} />Reuse</button>
+          {!j.sample && !isActive(j) && <button className="btn sm" onClick={() => jobAction(j, "retry")}><Icon name="redo" size={14} />Rerun</button>}
+          {!j.sample && <button className="btn sm ghost" onClick={() => jobAction(j, "reuse")} title="Load these settings into the panel"><Icon name="layers" size={14} />Reuse</button>}
           {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={() => jobAction(j, "copy")}><Icon name="copy" size={15} /></button>}
           {canStop(j) && <button className="btn sm ghost" onClick={() => jobAction(j, "cancel")}>{j.status === "queued" ? "Cancel" : "Stop"}</button>}
-          {!isActive(j) && <button className="ibtn danger" title="Delete" onClick={() => jobAction(j, "delete")}><Icon name="trash" size={15} /></button>}
+          {!j.sample && !isActive(j) && <button className="ibtn danger" title="Delete" onClick={() => jobAction(j, "delete")}><Icon name="trash" size={15} /></button>}
         </div>
-        {done && <div className="qas"><QuickActions j={j} /></div>}
+        {done && !j.sample && <div className="qas"><QuickActions j={j} /></div>}
       </aside>
     </article>
   );

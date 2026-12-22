@@ -6,7 +6,7 @@ import { useStore } from "./store";
 import { ASPECTS, HOW, HOW_HEAD, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
 import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModelArt, ModelBadges, ModelPicker,
          Popover, readiness, Seg, Slot, usePop } from "./components";
-import { CAST, fanArt, MotionStrip } from "./showcase";
+import { CAST, fanArt, MotionStrip, SAMPLE_NOTE, SAMPLES } from "./showcase";
 
 const modeLabel = (m) => (m.label === "Tts" ? "Text to speech" : m.label);
 
@@ -473,7 +473,12 @@ export function PanelStudio({ tool }) {
           )}
         </div>
         {tab === "how" ? <HowItWorks tool={tool} />
-          : !list.length ? <EmptyHero tool={tool} o={r.o} compact />
+          : !list.length ? (
+            <>
+              <EmptyHero tool={tool} o={r.o} compact />
+              {SAMPLES[tool] && <div className="feed-list"><FeedCard j={SAMPLES[tool]} list={[]} /><p className="sample-note">{SAMPLE_NOTE}</p></div>}
+            </>
+          )
           : view === "list" ? <div className="feed-list">{list.map((j) => <FeedCard key={j.id} j={j} list={ids} />)}</div>
           : <Masonry jobs={list} cols={cols} />}
       </section>

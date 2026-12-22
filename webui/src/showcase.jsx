@@ -1,5 +1,5 @@
 // The pictures and clips that come with Homefield, so the studio never opens on empty boxes.
-// All of them were made with Homefield's own local models (Z-Image Turbo and Wan 2.2, both Apache-2.0).
+// All of them were made with Homefield's own local models (Z-Image Turbo, Wan 2.2 and Kokoro, all Apache-2.0).
 // Files: webui/public/showcase -> /static/showcase.
 import { useEffect, useRef } from "react";
 import { Icon } from "./icons";
@@ -41,6 +41,21 @@ export const WALL = [
   { tool: "image", art: img("shoe"), size: "w2", name: "Liquid chrome",
     prompt: "Hero product shot, a translucent running shoe floating in mid-air, liquid chrome splashing around it, magenta and electric blue rim lights, pure black background, commercial photography" },
 ];
+
+// Default results, shown until the user has made something of their own (Explore's "Your creations", a tool's
+// History, Assets). Each is marked "Sample": it can be played, copied and downloaded, never rerun or deleted.
+// All made with Homefield's own models; the voice was made by Kokoro on a laptop with no graphics card in 5.5 s.
+const sample = (tool, kind, file, model_name, prompt, params = {}, extra = {}) =>
+  ({ id: `sample-${tool}`, sample: true, status: "done", tool, model_name, backend: "local", created: 0,
+     params: { prompt, ...params }, outputs: [{ name: file, kind, url: at(file) }], ...extra });
+export const SAMPLES = {
+  voice: sample("voice", "audio", "sample-voice.mp3", "Kokoro (CPU)",
+                "Hi! I am a sample voice from Homefield. I was made on a laptop with no graphics card, in a few seconds, for free.",
+                { voice: "af_heart" }, { took: 5.5 }),
+  image: sample("image", "image", "fashion.webp", "Z-Image Turbo", WALL.find((w) => w.name === "Cobalt editorial").prompt, { aspect: "4:3" }),
+  video: sample("video", "video", "dragon.mp4", "Wan 2.2", WALL.find((w) => w.name === "Ice dragon").prompt, { aspect: "16:9" }),
+};
+export const SAMPLE_NOTE = "Sample made with Homefield's own models. Your own results appear here.";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
