@@ -269,7 +269,10 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
         for addr in (target if isinstance(target, list) else [target]):
             slots[addr] = value
 
-    put("prompt", params.get("prompt"))
+    prompt = params.get("prompt")
+    if mode.get("prompt_suffix"):   # e.g. keep LTX image-to-video in one shot (it cuts away when the prompt is vague)
+        prompt = f"{(prompt or '').strip().rstrip('.')}. {mode['prompt_suffix']}".lstrip(". ")
+    put("prompt", prompt)
     put("negative", params.get("negative"))
     put("lyrics", params.get("lyrics"))
     put("pose_prompt", params.get("pose_prompt") or params.get("prompt"))
@@ -406,8 +409,15 @@ def _explain_error(ev, stderr: str) -> str:
     if "out of memory" in low or "outofmemory" in low or "allocation on device" in low:
         return ("The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, "
                 "or pick a lighter model. Details: " + text[:400])
-    if "value not in list" in low or "not found" in low and "safetensors" in low:
-        return "A model file is missing. Run: homefield download <model>. Details: " + text[:400]
+    # ComfyUI 0.49 says "'x.safetensors' is unavailable: the server reports 0 installed options" (code
+    # no_options_available) for a missing model file; older versions said "Value not in list".
+    if ("value not in list" in low or "no_options_available" in low or "installed options" in low
+            or ("not found" in low and "safetensors" in low)):
+        import re
+        m = re.search(r"'([^'\\]+\.(?:safetensors|pt|pth|ckpt|gguf|bin))'", text)
+        name = f" ({m.group(1)})" if m else ""
+        return (f"A model file is missing{name}. Type /fix in OpenCode to download it again "
+                "(or run: uv run homefield download <model>). Details: " + text[:400])
     return text
 
 
@@ -443,7 +453,10 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
     job_id = job_dir.name
     staged = {k: stage_input(Path(v), job_id, k) for k, v in files.items() if v}
     wf = prepare_workflow(model, mode_name, params, staged, job_dir)
-    outs = run_workflow(wf, mode.get("outputs"), on_event)
+    try:
+        outs = run_workflow(wf, mode.get("outputs"), on_event)
+    except RuntimeError as e:   # name the model in "homefield download <model>" so /fix and the user know what to run
+        raise RuntimeError(str(e).replace("download <model>", f"download {model_id}")) from None
     final = []
     for i, p in enumerate(outs):
         dest = job_dir / f"output_{i}{p.suffix}"

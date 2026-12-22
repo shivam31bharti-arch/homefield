@@ -95,8 +95,9 @@ that run well on a T4): Z-Image Turbo, Krea 2 Turbo, FLUX.2 Klein 4B edits, Wan 
 Control motion, VoxCPM2/Kokoro voice, ACE-Step 1.5 music, Stable Audio 3 sound effects, SeedVR2 3B and RIFE/FILM.
 1. Ask the user to create/sign in to a Kaggle account and **verify their phone** (kaggle.com → Settings → Phone verification).
    ID/face verification is only needed for TPUs, which Homefield doesn't use.
-2. kaggle.com → Settings → API → **Create New Token**. Start the studio in the background (`uv run homefield start`),
-   then tell the user: open http://127.0.0.1:7860 → gear icon (Settings) → paste the token and their Kaggle username.
+2. kaggle.com → Settings → API → **Create New Token**: Kaggle shows the token on screen once (a long
+   code); the user copies it. If the studio isn't running, start it in the background (`uv run homefield start`), then tell
+   the user: open http://127.0.0.1:7860 → gear icon (Settings) → paste the token and their Kaggle username.
    Alternative: "Create Legacy API Key" downloads `kaggle.json`; ask the user to move it to `~/.kaggle/kaggle.json`.
    Never read it.
 3. Check: `uv run homefield kaggle status`. It should show their username and quota.
@@ -113,7 +114,9 @@ Start with `uv run homefield doctor`. Also read `state/comfyui.log` (last 200 li
 - **Out of memory** → use Draft quality, a shorter clip, close other apps (games, browsers with many tabs), or pick the
   lighter model the studio suggests. On 8-12 GB cards, video models offload to RAM: 32 GB RAM is recommended.
 - **401/403 when downloading** → gated model: licence not accepted or HF token missing (step 7 of Setup).
-- **"value not in list" / missing .safetensors** → a model file is missing: `uv run homefield download <model-id>`.
+- **"A model file is missing" / "value not in list" / "is unavailable: the server reports 0 installed options"** → a
+  model file is missing or was deleted: `uv run homefield download <model-id>` (background; the model id is in the
+  error and in the job's `job.json` → `model`). It only fetches the missing files. Then re-run the job.
 - **"Not enough disk space"** → free up space or pick fewer/lighter models; Homefield stops before filling the disk.
 - **ComfyUI won't start / port 8188 busy** → another ComfyUI is running. Close it, or set `HOMEFIELD_COMFY_PORT=8189` in `.env`.
 - **git not found** during install → re-run the bootstrap script (it installs Git).

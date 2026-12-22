@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import shutil
 
-from . import ENGINES, STATE, catalog, comfy, settings
+from . import DATA, ENGINES, ROOT, STATE, catalog, comfy, settings
 from .engine import VOICE_VENV, say
 
 
@@ -21,7 +21,10 @@ def checks() -> list[dict]:
     add("PC check", bool(prof), f"{(prof or {}).get('runtime', '?')} tier {(prof or {}).get('tier', '?')}" if prof else "not run",
         "homefield detect")
     if prof:
-        free = (prof.get("disk") or {}).get("free_gb") or 0
+        try:   # measure now: the PC check's number is from before the downloads (22 Dec: it said 248 GB, real 41 GB)
+            free = round(shutil.disk_usage(ENGINES if ENGINES.exists() else ROOT).free / 1024 ** 3, 1)
+        except OSError:
+            free = (prof.get("disk") or {}).get("free_gb") or 0
         add("Free disk", free > 30, f"{free} GB free", "Free up space; video models need 20-60 GB each.")
         for n in prof.get("notes", []):
             add("Note", True, n)
@@ -52,6 +55,7 @@ def checks() -> list[dict]:
         else:   # not a problem: models download when first used (studio Download button)
             add(f"Model {mid}", None, "not downloaded yet (downloads when you first use it)",
                 f"homefield download {mid}, then homefield test {mid}")
+    last_failed_job(add)
     keys = settings.masked()
     gated = (plan or {}).get("gated_repos") or []
     if gated:
@@ -61,6 +65,25 @@ def checks() -> list[dict]:
         add("Kaggle token", keys["KAGGLE_API_TOKEN"]["set"], "set" if keys["KAGGLE_API_TOKEN"]["set"] else "missing",
             "kaggle.com → Settings → API → Create New Token, then /kaggle")
     return out
+
+
+def last_failed_job(add) -> None:
+    """Show the newest studio job that failed and wasn't fixed by a later run of the same model.
+    The agent needs this: OpenCode's file search skips data/ (it is git-ignored), so it can't find job.json itself."""
+    worked: set[tuple] = set()
+    for jf in sorted((DATA / "jobs").glob("2*/job.json"), reverse=True)[:40]:   # job ids start with the date
+        try:
+            j = json.loads(jf.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        key = (j.get("model"), j.get("mode"))
+        if j.get("status") == "done":
+            worked.add(key)
+        elif j.get("status") == "failed" and key not in worked:
+            err = (j.get("error") or "").split(" Details: ")[0]
+            add("Last failed job", False, f"{j.get('id')} ({j.get('model')}, {j.get('mode')}, {j.get('backend')}): {err[:300]}",
+                f"Full error: data/jobs/{j.get('id')}/job.json. Fix the cause, then press Rerun on the card.")
+            return
 
 
 def run(json_out: bool = False) -> None:
