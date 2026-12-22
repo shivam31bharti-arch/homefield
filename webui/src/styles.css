@@ -260,7 +260,7 @@ main { padding-top: var(--nav-h); }
 .qa:hover { background: var(--acc-grad); color: var(--acc-ink); }
 
 .state { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; color: var(--muted); }
-.fmedia .state, .v-media .state { position: relative; min-height: 220px; }
+.fmedia .state, .v-media .state { position: relative; min-height: 220px; width: 100%; height: 100%; }
 .state b { color: var(--soft); font-size: 13.5px; }
 .state small { font-size: 12px; max-width: 100%; overflow-wrap: anywhere; }
 .state.failed { color: var(--bad); background: rgba(248, 113, 113, 0.04); }
@@ -530,6 +530,7 @@ main { padding-top: var(--nav-h); }
 .kag-out { margin-bottom: 14px; font-size: 13px; color: var(--muted); }
 .kag-out pre { font: 12px/1.5 var(--mono); background: #0b0b0d; border: 1px solid var(--line); border-radius: 12px; padding: 12px; max-height: 220px; overflow: auto; margin: 0; white-space: pre-wrap; }
 .kag-out .bad { color: var(--bad); }
+.kag-out .good { color: var(--good, #4ade80); font-weight: 600; }
 .overlay.ov-viewer { padding: 0; display: block; background: rgba(4, 4, 6, 0.93); }
 .viewer { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: 100vh; width: 100vw; }
 .v-stage { position: relative; display: grid; place-items: center; padding: 32px; min-width: 0; }

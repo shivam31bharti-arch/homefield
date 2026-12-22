@@ -93,6 +93,19 @@ const KEYS = [
   ["HOMEFIELD_COUNTRY", "Country (2 letters)", "Only used to hide models whose licence excludes your country (e.g. MiniMax H3 in US/EU/UK/KR).", "text"],
 ];
 
+// "Connected as ana · 29.9 of 30 free GPU hours left this week (resets 26 Dec)" instead of the raw status JSON.
+function KaggleSummary({ d }) {
+  if (!d?.configured) return <span className="bad">Not connected yet. Add your Kaggle API token and username above, then Save.</span>;
+  const m = /GPU\s+([\d.]+)h\s+([\d.]+)h\s+([\d.]+)h\s+(\S+)/.exec(d.quota || "");
+  const resets = m && !isNaN(Date.parse(m[4])) ? ` (resets ${new Date(m[4]).toLocaleDateString(undefined, { day: "numeric", month: "short" })})` : "";
+  return (
+    <span className="good">
+      Connected{d.username ? ` as ${d.username}` : ""}
+      {m ? ` · ${(+m[2]).toFixed(1)} of ${+m[3]} free GPU hours left this week${resets}` : ""}
+    </span>
+  );
+}
+
 function Settings() {
   const { state, saveSettings, toast, setModal } = useStore();
   const [vals, setVals] = useState({});
@@ -129,7 +142,7 @@ function Settings() {
         ))}
       </div>
       {kag && <div className="kag-out">{kag.busy ? "Checking…" : kag.error ? <span className="bad">{kag.error}</span>
-        : <pre>{JSON.stringify(kag.data, null, 1)}</pre>}</div>}
+        : <KaggleSummary d={kag.data} />}</div>}
       <div className="sheet-foot">
         <button className="btn ghost" onClick={check}><Icon name="cloud" size={15} />Check Kaggle</button>
         <button className="btn accent" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button>

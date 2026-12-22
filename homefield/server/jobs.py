@@ -14,7 +14,7 @@ import time
 import traceback
 from pathlib import Path
 
-from .. import DATA, catalog, safety
+from .. import DATA, catalog, comfy, safety
 from .providers import kaggle as kaggle_p
 from .providers import local as local_p
 from .providers import paid as paid_p
@@ -109,9 +109,17 @@ class JobManager:
         return j
 
     def cancel(self, jid: str):
-        if jid in self.jobs and self.jobs[jid]["status"] == "queued":
+        j = self.jobs.get(jid)
+        if not j:
+            return
+        if j["status"] == "queued":
             self.cancelled.add(jid)
             self.update(jid, status="cancelled", message="Cancelled")
+        elif j["status"] == "running" and j["backend"] == "local" and catalog.model(j["model"]).get("engine") not in ("kokoro", "voxcpm"):
+            # A ComfyUI job: interrupt it. _run_one sees the id in self.cancelled and keeps "Stopped" instead of "failed".
+            self.cancelled.add(jid)
+            comfy.interrupt()
+            self.update(jid, status="cancelled", message="Stopped")
 
     def delete(self, jid: str):
         import shutil
@@ -157,7 +165,8 @@ class JobManager:
         job_dir = JOBS_DIR / jid
 
         def report(progress, message):
-            self.update(jid, progress=progress, message=message)
+            if jid not in self.cancelled:
+                self.update(jid, progress=progress, message=message)
         try:
             files = self._files(j)
             if j["backend"] == "local":
@@ -165,10 +174,14 @@ class JobManager:
             else:
                 provider, _, _ = paid_p.find(j["model"])
                 paths = (paid_p.run_fal if provider == "fal" else paid_p.run_gemini)(j, files, job_dir, report)
+            if jid in self.cancelled:
+                return
             if not paths:
                 raise RuntimeError("The model finished but produced no file.")
             self._finish(j, paths, t0)
         except Exception as e:
+            if jid in self.cancelled:      # stopped by the user: the interrupt makes the run fail, that's expected
+                return
             traceback.print_exc()
             self.update(jid, status="failed", message="Failed", error=str(e)[:2000], took=round(time.time() - t0, 1))
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from functools import lru_cache
 from typing import Any
 
@@ -93,5 +94,16 @@ def read_state(name: str, default: Any = None) -> Any:
 
 
 def write_state(name: str, value: Any) -> None:
+    # Write a temp file and swap it in, so a reader in another process never sees a half-written file.
     STATE.mkdir(exist_ok=True)
-    (STATE / f"{name}.json").write_text(json.dumps(value, indent=2), encoding="utf-8")
+    target = STATE / f"{name}.json"
+    tmp = STATE / f".{name}.{os.getpid()}.tmp"
+    tmp.write_text(json.dumps(value, indent=2), encoding="utf-8")
+    for attempt in range(20):
+        try:
+            os.replace(tmp, target)
+            return
+        except PermissionError:          # Windows: another process has the file open for a moment
+            time.sleep(0.05 * (attempt + 1))
+    tmp.unlink(missing_ok=True)
+    target.write_text(json.dumps(value, indent=2), encoding="utf-8")
