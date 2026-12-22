@@ -1,5 +1,6 @@
 // The pictures and clips that come with Homefield, so the studio never opens on empty boxes.
-// All of them were made with Homefield's own local models (Z-Image Turbo, Wan 2.2 and Kokoro, all Apache-2.0).
+// Made with Homefield's own local models (Z-Image Turbo, Wan 2.2 and Kokoro, all Apache-2.0), except horse.mp4 on the
+// Create Video card: made with Higgsfield (first frame Nano Banana 3, video Seedance 2.6), 22 Dec 2026.
 // Files: webui/public/showcase -> /static/showcase.
 import { useEffect, useRef } from "react";
 import { Icon } from "./icons";
@@ -10,12 +11,12 @@ const img = (name) => ({ kind: "image", url: at(`${name}.webp`) });
 const clip = (name) => ({ kind: "video", url: at(`${name}.mp4`), poster: at(`${name}-poster.webp`) });
 
 // The big cards at the top of Explore
-export const FEATURE_ART = { image: img("bike"), video: clip("astronaut"), motion: img("motion-robot") };
+export const FEATURE_ART = { image: img("bike"), video: clip("horse"), motion: img("motion-robot") };
 // One picture per tool, for the tool cards and the "How it works" steps
 export const TOOL_ART = { image: img("fashion"), edit: img("goldface"), video: clip("dragon"), motion: img("motion-robot"),
                           lipsync: img("anchor"), voice: img("voice"), music: img("music"), upscale: img("house") };
 export const FAN_ART = { image: ["astronaut", "fashion", "anime", "robot"], edit: ["goldface", "fashion", "rain", "robot"],
-                         video: ["astronaut", "bike", "whale", "dragon"], motion: ["motion-robot", "astronaut", "robot", "bike"],
+                         video: ["horse", "bike", "whale", "dragon"], motion: ["motion-robot", "astronaut", "robot", "bike"],
                          lipsync: ["goldface", "anchor", "rain", "fashion"], voice: ["voice", "anchor", "music", "rain"],
                          music: ["music", "voice", "anime", "bike"], upscale: ["house", "whale", "shoe", "dragon"] };
 export const fanArt = (tool) => (FAN_ART[tool] || FAN_ART.image).map((n) => at(`${n}.webp`));
