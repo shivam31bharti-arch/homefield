@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/inter-tight";
+import "@fontsource-variable/space-grotesk";
 import "./styles.css";
 import { StoreProvider, useStore } from "./store";
 import { ModalHost, Toasts, TopNav } from "./shell";

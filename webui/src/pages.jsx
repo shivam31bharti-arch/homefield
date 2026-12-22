@@ -1,5 +1,5 @@
 // Explore (home), Assets (everything you made) and Models (what runs on this PC).
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, shortGpu } from "./api";
@@ -7,92 +7,10 @@ import { NEW_BADGE, TOOL, TOOLS } from "./tools";
 import { Masonry, ModelArt } from "./components";
 
 // ------------------------------------------------------------------ explore
-function Hero() {
-  const { state, jobList, go, setModal } = useStore();
-  const m = state.machine;
-  const picks = (state.plan?.picks || []).filter((p) => p.model);
-  const shots = jobList.filter((j) => j.status === "done" && j.outputs?.[0]?.kind === "image").slice(0, 4).map((j) => j.outputs[0].url);
-  const slides = [
-    { k: "Free & open source", t: "Your own AI studio", a: "Free, on your PC",
-      p: `Images, video, voice, music, motion and upscaling with the best open models that fit ${shortGpu(m.name) || "your computer"}. No credits. No watermark.`,
-      cta: ["Start creating", () => go(picks[0]?.tool || "image")], cta2: ["See my models", () => go("models")], art: "a1" },
-    { k: "Motion control", t: "Copy any move", a: "With your character",
-      p: "Add a photo and a video. Your character copies the dance, the walk or the gesture, frame by frame.",
-      cta: ["Try Motion Control", () => go("motion")], art: "a2" },
-    { k: "Video", t: "Text or image", a: "To video with sound",
-      p: "Wan 2.2 with FastWan in 4 steps, LTX and more. Start and end frames, 16:9 or 9:16.",
-      cta: ["Create a video", () => go("video")], art: "a3" },
-    { k: "Weak PC?", t: "Free cloud GPUs", a: "Through Kaggle",
-      p: "About 30 free GPU hours a week. Homefield sends the job to your own Kaggle account and brings the result back.",
-      cta: [state.kaggle.configured ? "Kaggle is connected" : "Connect Kaggle", () => setModal({ type: "settings" })], art: "a4" },
-  ];
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused) return;
-    const t = setTimeout(() => setI((x) => (x + 1) % slides.length), 7000);
-    return () => clearTimeout(t);
-  }, [i, paused, slides.length]);
-  return (
-    <section className="hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      {slides.map((s, n) => (
-        <div key={n} className={`slide ${s.art} ${n === i ? "on" : ""}`}>
-          <div className="slide-bg">
-            {shots[n] ? <img src={shots[n]} alt="" /> : <><span className="orb o1" /><span className="orb o2" /><span className="orb o3" /></>}
-            <div className="glass-float"><span /><span /><span /></div>
-          </div>
-          <div className="slide-body">
-            <span className="kicker-pill">{s.k}</span>
-            <h1>{s.t}<em>{s.a}</em></h1>
-            <p>{s.p}</p>
-            <div className="slide-ctas">
-              <button className="btn accent lg" onClick={s.cta[1]}>{s.cta[0]}<Icon name="arrowR" size={16} /></button>
-              {s.cta2 && <button className="btn glass lg" onClick={s.cta2[1]}>{s.cta2[0]}</button>}
-            </div>
-          </div>
-        </div>
-      ))}
-      <div className="dots">{slides.map((_, n) => <button key={n} className={n === i ? "on" : ""} onClick={() => setI(n)} aria-label={`Slide ${n + 1}`}><i /></button>)}</div>
-    </section>
-  );
-}
-
-function PickCards() {
-  const { state, toolOptions, chooseModel, go } = useStore();
-  const seen = new Set();
-  const picks = (state.plan?.picks || []).filter((p) => p.model && !seen.has(p.model + p.tool) && seen.add(p.model + p.tool));
-  if (!picks.length) {
-    return (
-      <div className="callout">
-        <Icon name="info" size={18} />
-        <span>No plan yet. Run <b>/setup</b> in OpenCode (or <code>uv run homefield recommend</code>) to get model picks for this PC.</span>
-      </div>
-    );
-  }
-  const open = (p) => {
-    const o = toolOptions(p.tool).find((x) => x.id === p.model);
-    if (o) chooseModel(p.tool, o);
-    go(p.tool);
-  };
-  return (
-    <div className="pick-cards">
-      {picks.slice(0, 9).map((p) => (
-        <button key={p.model + p.tool} className="pcard" onClick={() => open(p)}>
-          <div className="pcard-top">
-            <ModelArt tool={p.tool} size={40} />
-            <span className={`badge ${p.where === "local" ? "good" : p.where === "kaggle" ? "kaggle" : "paid"}`}>{p.where === "local" ? "This PC" : p.where}</span>
-          </div>
-          <b>{p.name}</b>
-          <small>{p.why || p.label}</small>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function ToolCards() {
+// Newest image/video per tool, used as card art (tool art when there is none yet).
+function useLatest() {
   const { jobList } = useStore();
-  const latest = useMemo(() => {
+  return useMemo(() => {
     const m = {};
     for (const j of jobList) {
       const o = j.outputs?.[0];
@@ -100,19 +18,106 @@ function ToolCards() {
     }
     return m;
   }, [jobList]);
+}
+
+function Art({ out, tool, className = "ex-art" }) {
   return (
-    <div className="tool-cards">
-      {TOOLS.map((t) => (
-        <a key={t} href={`#/${t}`} className={`tcard t-${t}`}>
-          <div className="tcard-art">
-            {latest[t]?.kind === "image" ? <img src={latest[t].url} alt="" loading="lazy" />
-              : latest[t]?.kind === "video" ? <video src={latest[t].url} muted loop autoPlay playsInline preload="metadata" />
-              : <span className="tcard-icon"><Icon name={TOOL[t].icon} size={44} /></span>}
-            {NEW_BADGE.has(t) && <span className="new">New</span>}
-          </div>
-          <div className="tcard-body"><b>{TOOL[t].name}</b><small>{TOOL[t].desc}</small></div>
+    <div className={`${className} t-${tool}`}>
+      {out?.kind === "image" ? <img src={out.url} alt="" loading="lazy" />
+        : out?.kind === "video" ? <video src={out.url} muted loop autoPlay playsInline preload="metadata" />
+        : <span className="glass-icon"><Icon name={TOOL[tool].icon} size={44} /></span>}
+      {NEW_BADGE.has(tool) && <span className="new">New</span>}
+    </div>
+  );
+}
+
+const FEATURES = [["image", "Create image", "turn words into pictures"], ["video", "Create video", "text or image to video"],
+                  ["motion", "Motion control", "copy any move"]];
+
+function FeatureRow() {
+  const latest = useLatest();
+  return (
+    <div className="feat-row">
+      {FEATURES.map(([t, a, b]) => (
+        <a key={t} href={`#/${t}`} className="feat">
+          <Art out={latest[t]} tool={t} className="feat-art" />
+          <span className="feat-cap">{a}: <span>{b}</span></span>
         </a>
       ))}
+    </div>
+  );
+}
+
+function PromoRow() {
+  const { state, toolOptions, chooseModel, go } = useStore();
+  const m = state.machine;
+  const seen = new Set();
+  const picks = (state.plan?.picks || []).filter((p) => p.model && !seen.has(p.model + p.tool) && seen.add(p.model + p.tool));
+  const open = (p) => {
+    const o = toolOptions(p.tool).find((x) => x.id === p.model);
+    if (o) chooseModel(p.tool, o);
+    go(p.tool);
+  };
+  const tiles = picks.length
+    ? picks.slice(0, 6).map((p) => ({ key: p.model + p.tool, tool: p.tool, name: p.name, sub: p.why || p.label,
+        badge: p.where === "local" ? ["good", "This PC"] : p.where === "kaggle" ? ["kaggle", "Kaggle"] : ["paid", p.where], onClick: () => open(p) }))
+    : TOOLS.slice(0, 6).map((t) => ({ key: t, tool: t, name: TOOL[t].name, sub: TOOL[t].desc, badge: NEW_BADGE.has(t) ? ["acc", "New"] : null, onClick: () => go(t) }));
+  return (
+    <div className="promo-row">
+      <div className="promo">
+        <span className="promo-pill">Free &amp; open source</span>
+        <h2>Your own AI studio<em>on your own PC</em></h2>
+        <p>Images, video, voice, music, motion and upscaling with the best open models that fit {shortGpu(m.name) || "your computer"}. No credits. No watermark.</p>
+        <button className="btn accent" onClick={() => go(picks[0]?.tool || "image")}>Start creating<Icon name="arrowR" size={15} /></button>
+      </div>
+      <div className="tiles">
+        {tiles.map((t) => (
+          <button key={t.key} className="mtile" onClick={t.onClick}>
+            <ModelArt tool={t.tool} size={34} />
+            {t.badge && <span className={`badge ${t.badge[0]}`}>{t.badge[1]}</span>}
+            <b>{t.name}</b>
+            <small>{t.sub}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ToolGrid() {
+  const latest = useLatest();
+  return (
+    <div className="ex-grid">
+      {TOOLS.map((t) => (
+        <a key={t} href={`#/${t}`} className="ex-card">
+          <Art out={latest[t]} tool={t} />
+          <b>{TOOL[t].name}</b>
+          <small>{TOOL[t].desc}</small>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function WideRow() {
+  const { state, go, setModal } = useStore();
+  return (
+    <div className="wide-row">
+      <div className="wide">
+        <span className="glass-icon"><Icon name="cloud" size={64} /></span>
+        <div className="wide-k">Weak PC? <span>About 30 h a week</span><span>Free</span></div>
+        <h2>Free cloud GPUs</h2>
+        <p>No strong graphics card? Homefield sends the job to your own Kaggle account and brings the result back here.</p>
+        <button className="btn white lg" onClick={() => setModal({ type: "settings" })}>
+          <Icon name={state.kaggle.configured ? "check" : "cloud"} size={16} />{state.kaggle.configured ? "Kaggle is connected" : "Connect Kaggle"}</button>
+      </div>
+      <div className="wide alt">
+        <span className="glass-icon"><Icon name="sparkle" size={52} /></span>
+        <div className="wide-k">The clarity layer</div>
+        <h2>Upscale anything</h2>
+        <p>Sharper, bigger and smoother images and videos.</p>
+        <button className="btn white lg" onClick={() => go("upscale")}><Icon name="play" size={15} />Open Upscale</button>
+      </div>
     </div>
   );
 }
@@ -137,13 +142,13 @@ export function Explore() {
   const recent = jobList.filter((j) => j.status !== "cancelled" && j.status !== "failed").slice(0, 24);
   return (
     <div className="page explore">
-      <Hero />
-      <div className="sec-head"><h2>Picked for this computer</h2><a href="#/models">All models<Icon name="chev" size={14} /></a></div>
-      <PickCards />
-      <div className="sec-head"><h2>Create anything</h2></div>
-      <ToolCards />
+      <FeatureRow />
+      <PromoRow />
+      <div className="sec-head"><h2>Create anything</h2><a href="#/models">All models<Icon name="chev" size={14} /></a></div>
+      <ToolGrid />
       <div className="sec-head"><h2>Your creations</h2>{recent.length > 0 && <a href="#/assets">Open Assets<Icon name="chev" size={14} /></a>}</div>
       {recent.length ? <Masonry jobs={recent} wall /> : <div className="callout"><Icon name="sparkle" size={18} /><span>Nothing here yet. Pick a tool above and make your first image, video or voice.</span></div>}
+      <WideRow />
       <Footer />
     </div>
   );

@@ -61,11 +61,11 @@ export function Logo({ size = 30 }) {
   return (
     <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" className="logo">
       <defs>
-        <linearGradient id="hfg" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#FFD166" /><stop offset="1" stopColor="#FF7A3D" /></linearGradient>
+        <linearGradient id="hfg" x1="0" x2="1" y1="0" y2="1"><stop stopColor="#E2FF5C" /><stop offset="1" stopColor="#C2F00A" /></linearGradient>
       </defs>
       <rect width="32" height="32" rx="9" fill="url(#hfg)" />
-      <path d="M8 16.6 16 10l8 6.6V24H8z" fill="none" stroke="#1a1206" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M16 14.6l1.2 2.5 2.5 1.2-2.5 1.2-1.2 2.5-1.2-2.5-2.5-1.2 2.5-1.2z" fill="#1a1206" />
+      <path d="M8 16.6 16 10l8 6.6V24H8z" fill="none" stroke="#131517" strokeWidth="2.4" strokeLinejoin="round" />
+      <path d="M16 14.6l1.2 2.5 2.5 1.2-2.5 1.2-1.2 2.5-1.2-2.5-2.5-1.2 2.5-1.2z" fill="#131517" />
     </svg>
   );
 }

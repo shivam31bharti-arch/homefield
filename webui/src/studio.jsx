@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { useStore } from "./store";
-import { ASPECTS, HOW, needsConsent, QUALITY, SLOT_KEYS, TOOL } from "./tools";
+import { ASPECTS, HOW, HOW_HEAD, needsConsent, QUALITY, SLOT_KEYS, TOOL } from "./tools";
 import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModelArt, ModelBadges, ModelPicker,
          Popover, readiness, Seg, Slot, usePop } from "./components";
 
@@ -96,12 +96,24 @@ function SizeSlider({ cols, setCols }) {
   );
 }
 
+// Four tilted cards: the newest pictures you made, or tool art when there are none yet.
+function Fan({ tool }) {
+  const { jobList } = useStore();
+  const shots = jobList.filter((j) => j.status === "done" && j.outputs?.[0]?.kind === "image").slice(0, 4).map((j) => j.outputs[0].url);
+  const art = ["image", tool, "video", "voice"];
+  return (
+    <div className="fan">
+      {[0, 1, 2, 3].map((i) => (shots[i]
+        ? <span key={i} className={`f${i + 1}`}><img src={shots[i]} alt="" /></span>
+        : <span key={i} className={`f${i + 1} art t-${art[i]}`}><Icon name={TOOL[art[i]]?.icon || "sparkle"} size={34} /></span>))}
+    </div>
+  );
+}
+
 export function EmptyHero({ tool, o, compact }) {
   return (
     <div className={`empty-hero ${compact ? "compact" : ""}`}>
-      <div className="glass-stack">
-        <span className="g1" /><span className="g2" /><span className="g3"><Icon name={TOOL[tool].icon} size={34} /></span><span className="g4" />
-      </div>
+      <Fan tool={tool} />
       <h1>Start creating with<em>{o?.name || TOOL[tool].name}</em></h1>
       <p>{TOOL[tool].desc} Made on your own computer, free.</p>
     </div>
@@ -391,11 +403,15 @@ function SidePanel({ tool }) {
 function HowItWorks({ tool }) {
   const { resolve } = useStore();
   const { o } = resolve(tool);
+  const [head, titles] = HOW_HEAD[tool];
   return (
     <div className="how">
+      <span className="how-pill"><Icon name="info" size={14} />How it works</span>
+      <h1>{head}</h1>
+      <p>{TOOL[tool].desc} Free, on your own computer.</p>
       <div className="how-steps">
         {HOW[tool].map((t, i) => (
-          <div key={i} className="how-step"><span className="how-n">{i + 1}</span><p>{t}</p></div>
+          <div key={i} className="how-step"><span className="how-n">0{i + 1}</span><h2>{titles[i]}</h2><p>{t}</p></div>
         ))}
       </div>
       <div className="how-model">
@@ -427,8 +443,8 @@ export function PanelStudio({ tool }) {
       <section className="feed">
         <div className="feed-head">
           <div className="ul-tabs">
-            <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}>History{list.length > 0 && <span>{list.length}</span>}</button>
-            <button className={tab === "how" ? "on" : ""} onClick={() => setTab("how")}>How it works</button>
+            <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}><Icon name="clock" size={15} />History{list.length > 0 && <span>{list.length}</span>}</button>
+            <button className={tab === "how" ? "on" : ""} onClick={() => setTab("how")}><Icon name="info" size={15} />How it works</button>
           </div>
           {tab === "history" && list.length > 0 && (
             <div className="head-right">
