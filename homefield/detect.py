@@ -29,6 +29,9 @@ ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
 
 GB = 1024 ** 3
+# What a PC without a usable GPU can do locally (the catalog's CPU models: Kokoro voice, FILM, Real-ESRGAN).
+CPU_NOTE = "Voice and the small upscalers run on this computer; images, video and music run on Kaggle."
+OLD_CPU_NOTE = "Images and voice can run on the CPU; video goes to Kaggle."   # profiles saved before 22 Dec 2026
 
 
 def run(cmd: list[str], timeout: int = 20) -> str:
@@ -408,7 +411,7 @@ def build_profile(disk_path: Path) -> dict:
             notes.append("macOS 15 or newer is needed for the MLX video and voice models.")
     else:
         names = ", ".join(g["name"] for g in gpus) or "none found"
-        notes.append(f"No supported GPU ({names}). Images and voice can run on the CPU; video goes to Kaggle.")
+        notes.append(f"No supported GPU ({names}). {CPU_NOTE}")
 
     if runtime in ("cuda", "rocm") and ram["total_gb"] and ram["total_gb"] < 30 and tier >= 2:
         notes.append(f"Only {ram['total_gb']:.0f} GB RAM: big video models (LTX-2.5, H3) need 32 GB. They are marked 'tight'.")

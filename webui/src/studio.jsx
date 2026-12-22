@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { useStore } from "./store";
-import { ASPECTS, HOW, HOW_HEAD, needsConsent, QUALITY, SLOT_KEYS, TOOL } from "./tools";
+import { ASPECTS, HOW, HOW_HEAD, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
 import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModelArt, ModelBadges, ModelPicker,
          Popover, readiness, Seg, Slot, usePop } from "./components";
 import { CAST, fanArt, MotionStrip } from "./showcase";
@@ -123,11 +123,15 @@ function Fan({ tool }) {
 }
 
 export function EmptyHero({ tool, o, compact }) {
+  const { resolve } = useStore();
+  const s = o ? resolve(tool)?.s : null;
+  // The chosen model's own description (it says e.g. "No sound" or "no cloning"), then where it runs and what it costs.
+  const desc = o?.backend === "local" ? o.blurb : TOOL[tool].desc;
   return (
     <div className={`empty-hero ${compact ? "compact" : ""}`}>
       {tool === "motion" && CAST.length ? <MotionStrip /> : <Fan tool={tool} />}
       <h1>Start creating with<em>{o?.name || TOOL[tool].name}</em></h1>
-      <p>{TOOL[tool].desc} Made on your own computer, free.</p>
+      <p>{desc} {whereLine(s, o)}</p>
     </div>
   );
 }
@@ -299,7 +303,7 @@ function VoicePicker({ tool }) {
   return (
     <div className="select">
       <select value={value} onChange={(e) => patchSel(tool, (x) => { x.params.voice = e.target.value; })}>
-        {list.map((v) => <option key={v} value={v}>{v}</option>)}
+        {list.map((v) => <option key={v} value={v}>{voiceLabel(v)}</option>)}
       </select>
       <Icon name="chevD" size={15} />
     </div>
@@ -410,14 +414,14 @@ const HOW_ICON = { image: "ratio", edit: "wand", video: "image", motion: "run", 
 
 function HowItWorks({ tool }) {
   const { resolve } = useStore();
-  const { o } = resolve(tool);
+  const { s, o } = resolve(tool);
   const [head, titles] = HOW_HEAD[tool];
   const art = fanArt(tool);
   return (
     <div className="how">
       <span className="how-pill"><Icon name="info" size={14} />How it works</span>
       <h1>{head}</h1>
-      <p>{TOOL[tool].desc} Free, on your own computer.</p>
+      <p>{TOOL[tool].desc} {whereLine(s, o)}</p>
       {tool === "motion" && <MotionStrip />}
       <div className="how-steps">
         {HOW[tool].map((t, i) => (
@@ -431,7 +435,7 @@ function HowItWorks({ tool }) {
         <div>
           <b>{o.name}</b>{o.by && <small> by {o.by}</small>}
           <p>{o.blurb}</p>
-          <div className="badges"><ModelBadges o={o} backend="local" /></div>
+          <div className="badges"><ModelBadges o={o} backend={s.backend} /></div>
           {o.license_detail && <small className="dim">{o.license_detail}</small>}
         </div>
       </div>

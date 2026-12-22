@@ -53,7 +53,7 @@ function PromoRow() {
       <div className="promo">
         <span className="promo-pill">Free &amp; open source</span>
         <h2>Your own AI studio <em>on your own PC</em></h2>
-        <p>Images, video, voice, music, motion and upscaling with the best open models that fit {shortGpu(m.name) || "your computer"}. No credits. No watermark.</p>
+        <p>Images, video, voice, music, motion and upscaling with the best open models that fit {m.runtime === "cpu" ? "your computer, plus free Kaggle GPUs" : shortGpu(m.name) || "your computer"}. No credits. No watermark.</p>
         <button className="btn accent" onClick={() => go(picks[0]?.tool || "image")}>Start creating<Icon name="arrowR" size={15} /></button>
       </div>
       <div className="tiles">
@@ -188,7 +188,7 @@ export function Models() {
     if (o.installed) return "installed";
     if (d?.status === "running") return "downloading";
     if (o.fits) return "available";
-    return o.kaggle ? "kaggle" : "too big";
+    return o.kaggle ? "kaggle" : state.machine.runtime === "cpu" ? "needs a GPU" : "too big";
   };
   const shown = rows.filter((r) => filter === "all" || (filter === "mine" ? ["tested", "installed", "downloading"].includes(status(r.o)) : r.tools.includes(filter)));
   const totalGb = rows.filter((r) => r.o.installed).reduce((a, r) => a + (r.o.needs.disk || 0), 0);
@@ -219,7 +219,7 @@ export function Models() {
               <div className="mcard-top">
                 <ModelArt tool={tools[0]} size={44} />
                 <div className="mcard-title"><b>{o.name}</b>{o.by && <small>by {o.by}</small>}</div>
-                <span className={`badge ${st === "tested" || st === "installed" ? "good" : st === "kaggle" ? "kaggle" : st === "too big" ? "bad" : st === "downloading" ? "acc" : ""}`}>
+                <span className={`badge ${st === "tested" || st === "installed" ? "good" : st === "kaggle" ? "kaggle" : st === "too big" || st === "needs a GPU" ? "bad" : st === "downloading" ? "acc" : ""}`}>
                   {st === "tested" ? `✓ tested${ok?.secs ? ` · ${fmtSecs(ok.secs)}` : ""}` : st}</span>
               </div>
               <p>{o.blurb}</p>

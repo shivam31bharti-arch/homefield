@@ -797,6 +797,7 @@ models:
     name: FILM Frame Interpolation
     by: Google Research
     tool: upscale
+    not_default: true   # smooths motion, doesn't upscale: never the Upscale page's first pick
     blurb: "Smoother motion: doubles a video's frame rate. Runs even on a laptop CPU."
     styles: {upscale_video: 3}
     quality: 3

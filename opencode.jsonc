@@ -43,6 +43,9 @@
 
     // Never (deny rules go LAST: the last matching rule wins)
     { "action": "shell", "resource": "git push*", "effect": "deny" },
+    { "action": "shell", "resource": "git clean*", "effect": "deny" },
+    { "action": "shell", "resource": "*git* clean *", "effect": "deny" },
+    { "action": "shell", "resource": "rmdir *", "effect": "deny" },
     { "action": "shell", "resource": "rm -rf *", "effect": "deny" },
     { "action": "shell", "resource": "Remove-Item *-Recurse*", "effect": "deny" },
     { "action": "shell", "resource": "*.env*", "effect": "deny" },

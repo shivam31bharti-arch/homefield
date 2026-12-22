@@ -4,6 +4,9 @@ You are the setup and support assistant for **Homefield**, a free, local AI stud
 motion transfer, lip-sync, voice, music, upscaling). The person you help is usually **not technical**.
 
 ## First run (started from the starter prompt)
+- If AGENTS.md is in your current folder, you are already in the repo root: don't clone and don't move.
+- **Never delete, rename, move or re-clone the `homefield` folder**, and never run `git clean`. It holds the models
+  (`engines/`), the results (`data/`) and the keys (`.env`). If the starter prompt is pasted again, just continue setup.
 - If you reached this file from a parent folder (the starter prompt cloned the repo into `homefield/`), move the session
   into the `homefield` folder first (session move tool). If you can't, tell the user: "Type /cd homefield, press Enter,
   then type /setup".
@@ -73,7 +76,7 @@ Follow these steps in order. Don't skip the tests.
 5. **Install the engine** (background): `uv run homefield install` (5-15 min: ComfyUI + the right PyTorch for this GPU).
    On PCs whose plan has no local ComfyUI models it only sets up the light voice engine (1-3 min).
 6. **Quick start first** (background): `uv run homefield download --quick` downloads one image model, one voice model
-   and the clarity layer (about 15-25 GB), then `uv run homefield test` (background) tests what was downloaded.
+   and the clarity layer (about 21-26 GB of downloads, plus the engine), then `uv run homefield test` (background) tests what was downloaded.
    Then start the studio (step 9) so the user can make a first image and voice right away.
 7. **Gated models** (only if the plan lists `gated_repos`, e.g. LTX-2.5): ask the user to
    (a) log in at huggingface.co, (b) open `https://huggingface.co/<repo>` and accept the licence,
@@ -151,6 +154,12 @@ Homefield models are official ComfyUI templates. To add one:
 4. Validate: `uv run homefield catalog --validate`, then `uv run homefield download <id>` and `uv run homefield test <id>`.
 
 ## Updating (the /update-homefield command)
-`git pull`, then re-run the bootstrap script (it runs `uv sync`), then `uv run homefield install --force`
+1. `git pull --ff-only`.
+2. If git says local changes would be overwritten: run `git status --short`. If `catalog/presets.yaml` is listed,
+   run `git stash push -- catalog/presets.yaml` (keeps the user's own presets). Then `git fetch origin` and
+   `git reset --hard origin/main`: this only resets Homefield's own files. Models (`engines/`), results (`data/`),
+   `state/` and `.env` are ignored by git and stay untouched. Then `git stash pop` if you stashed.
+   **Never run `git clean`** (it would delete the models, results and keys).
+3. Then re-run the bootstrap script (it runs `uv sync`), then `uv run homefield install --force`
 (background; updates ComfyUI to the version this Homefield release was tested with), then
 `uv run homefield catalog --validate`, then `uv run homefield test` (background).

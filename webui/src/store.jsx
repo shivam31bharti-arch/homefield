@@ -1,7 +1,7 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { needsConsent, slotLabel, SLOT_KEYS, TOOLS, TOOL } from "./tools";
+import { estimateCost, money, needsConsent, providerName, slotLabel, SLOT_KEYS, TOOLS, TOOL } from "./tools";
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
@@ -103,10 +103,17 @@ export function StoreProvider({ children }) {
   const defaultSel = useCallback((tool) => {
     const opts = toolOptions(tool);
     const plan = state?.plan || {};
-    const pick = (plan.picks || []).find((p) => p.tool === tool && p.model && opts.some((o) => o.id === p.model));
-    let o = pick ? opts.find((x) => x.id === pick.model) : null;
-    o = o || opts.find((x) => x.backend === "local" && x.fits && x.installed) || opts.find((x) => x.backend === "local" && x.fits)
-      || opts.find((x) => x.backend === "local" && x.kaggle) || opts.find((x) => x.backend !== "local") || opts[0];
+    // Models marked not_default (e.g. frame interpolation on the Upscale page) only win when nothing else does.
+    const byId = Object.fromEntries(opts.map((x) => [x.id, x]));
+    const lastIfNotDefault = (l) => [...l.filter((x) => !x.not_default), ...l.filter((x) => x.not_default)];
+    const planPicks = (plan.picks || []).filter((p) => p.tool === tool && p.model && byId[p.model]);
+    const pick = planPicks.find((p) => !byId[p.model].not_default) || planPicks[0];
+    let o = pick ? byId[pick.model] : null;
+    // Never pre-select a paid model: with no free option for this PC, show the free model that needs a GPU
+    // (the page then says so) and let the user choose a paid one on purpose.
+    const free = lastIfNotDefault(opts.filter((x) => x.backend === "local"));
+    o = o || free.find((x) => x.fits && x.installed) || free.find((x) => x.fits)
+      || free.find((x) => x.kaggle && x.kaggle_pick) || free.find((x) => x.kaggle) || free[0] || opts[0];
     if (!o) return null;
     const backend = o.backend !== "local" ? o.backend : (pick?.where === "kaggle" || !o.fits) && o.kaggle ? "kaggle" : "local";
     return { option: o.id, backend, mode: o.modes[0]?.id,
@@ -180,6 +187,11 @@ export function StoreProvider({ children }) {
     const count = params.count || 1;
     delete params.count;
     if (params.seed === "" || params.seed == null) delete params.seed;
+    if (o.backend !== "local") {     // paid: say what it costs and ask before spending the user's money
+      const est = estimateCost(o, params, count);
+      const cost = est != null ? `Estimated cost: about ${money(est)} (${o.price}${count > 1 ? `, ${count} results` : ""}).` : `Price: ${o.price}.`;
+      if (!confirm(`This runs on ${providerName(o.backend)} with your own key and is charged to your account.\n${cost}\nPaid models in Homefield are in beta.\n\nGo ahead?`)) return false;
+    }
     const body = { tool, model: o.id, mode: o.backend === "local" ? mode.id : "default",
                    backend: o.backend === "local" ? s.backend : o.backend, params, files: s.files, count };
     try {
@@ -207,6 +219,8 @@ export function StoreProvider({ children }) {
   const jobAction = useCallback(async (j, act) => {
     try {
       if (act === "retry") {
+        if (!["local", "kaggle"].includes(j.backend)
+            && !confirm(`Run this paid job again? ${providerName(j.backend)} charges your account again.`)) return;
         const r = await api(`/api/jobs/${j.id}/retry`, { method: "POST" });
         setJobs((m) => { const n = new Map(m); r.jobs.forEach((x) => n.set(x.id, x)); return n; });
         if (refs[j.id]) setRefs((x) => ({ ...x, ...Object.fromEntries(r.jobs.map((n) => [n.id, refs[j.id]])) }));

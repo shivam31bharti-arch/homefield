@@ -6,10 +6,12 @@
 
 Images, photo edits, video, motion transfer, lip-sync, voiceovers, music and upscaling, all in one dashboard.
 Homefield checks your computer, asks what you want to make, and installs the **best free open model that actually runs
-on your hardware**. Then it **tests each one on your PC**. No credits, no subscription.
+on your hardware**. Then it **tests the first ones on your PC**; the rest are checked the first time you use them.
+No credits, no subscription.
 
 No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week). Want premium models anyway?
-Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labelled with their price.
+Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labelled with their price and are in
+**beta** (not yet tested with real keys).
 
 > Homefield is an independent open-source project. It is not affiliated with any AI video company or model maker.
 > Every free model runs an **official ComfyUI workflow template**, maintained by the ComfyUI team.
@@ -27,7 +29,7 @@ Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labe
 ```
 Install Homefield, the free open-source AI studio from https://github.com/shivam31bharti-arch/homefield, on this computer for me. Use only that GitHub repo; don't install any other app with a similar name. I am not technical, so explain each step in one simple line.
 1. Check that git works with: git --version. If it is missing, install it (Windows: winget install --id Git.Git -e --source winget; Mac: xcode-select --install). Tell me exactly what to click, wait for me, then use git's full path if needed.
-2. Run: git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield
+2. If AGENTS.md is in this folder, Homefield is already here: don't clone and skip to step 4. If a homefield folder is here, run: git -C homefield pull --ff-only. Otherwise run: git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield. Never delete, rename or re-clone a homefield folder: it holds my models, results and keys.
 3. Move this session into the homefield folder. If you can't, tell me to type /cd homefield and then /setup.
 4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool. Never ask me to paste API keys, tokens or passwords in this chat.
 5. If anything fails, find the cause, fix it yourself and try again. If my computer is too weak, set up the free Kaggle path.
@@ -37,8 +39,9 @@ OpenCode downloads Homefield, checks your PC, asks what you want to make, instal
 opens the studio at **http://127.0.0.1:7860**. You type no commands. When OpenCode asks to run a Homefield command
 (`uv run homefield …`, the bootstrap script), click **Allow always**.
 
-The first image and voice are ready in about 15–20 minutes on a good connection (a quick-start pack downloads first);
-bigger models download the first time you use them.
+The first image and voice are usually ready in **30–60 minutes**: Homefield first downloads about 25–30 GB (the engine
+and a quick-start pack). Without a graphics card, the first image runs on Kaggle (free account needed; the first Kaggle
+run takes 10–20 minutes, longer when Kaggle has a queue). Bigger models download the first time you use them.
 
 <details><summary>Longer starter prompt (more robust, for slow models)</summary>
 
@@ -52,8 +55,11 @@ GET THE CODE
     Tell me to click "Yes" on the Windows prompt. Afterwards call git as "C:\Program Files\Git\cmd\git.exe" because PATH is not refreshed yet.
     If winget is missing or fails, tell me to install Git from https://git-scm.com/download/win and say "done".
   - Mac, if missing: run xcode-select --install, tell me to click "Install" and wait until I say it finished (5-15 minutes).
-- If a folder named homefield already exists here, run: git -C homefield pull
+- If AGENTS.md is in this folder, you are already inside Homefield: don't clone, don't move, go to SET UP.
+  If a folder named homefield already exists here, run: git -C homefield pull --ff-only
   Otherwise run: git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield
+  Never delete, rename or re-clone a homefield folder: it holds my models (engines/), results (data/) and keys (.env).
+  If the pull fails, follow "Updating" in homefield/AGENTS.md.
 - Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Type /cd homefield, press Enter, then type /setup".
 
 SET UP
@@ -96,8 +102,8 @@ There are other free AI studios. This is what Homefield does differently (checke
   paid ComfyUI cloud. Homefield sends jobs to your own free Kaggle account (about 30 GPU hours a week).
 - **Free means free.** The local and Kaggle models need no API key or credits. Paid models (fal.ai, Gemini) are
   optional, use your own key, and show their price before you generate.
-- **A free AI agent installs it and fixes it.** OpenCode with a free NVIDIA key runs the setup, tests every model
-  and explains errors in plain language.
+- **A free AI agent installs it and fixes it.** OpenCode with a free NVIDIA key runs the setup, tests the quick-start
+  models and explains errors in plain language.
 - **Licence-aware.** Every model card shows its licence. Models that aren't licensed in your country are hidden.
 - **Official, pinned workflows.** Each local model runs an official ComfyUI workflow template at a tested ComfyUI
   version, with no pile of custom nodes to break.
@@ -110,14 +116,15 @@ Other good projects: [Openjutsu](https://github.com/D3voz/openjutsu) (motion tra
 - **Windows 10/11, macOS (Apple Silicon) or Linux**
 - For video on your own PC: an **NVIDIA card with 8 GB+** (12 GB+ recommended) and **32 GB RAM**.
 - Any laptop works for voice, and for everything else through Kaggle.
-- Free disk space: 20 GB (quick start) to 150+ GB (all the video models).
+- Free disk space: about 40 GB for the quick start (25–30 GB of downloads plus the engine), 200–250 GB for every
+  video model.
 - [OpenCode](https://opencode.ai) (free) and a free NVIDIA API key from [build.nvidia.com](https://build.nvidia.com).
 
 ## What Homefield picks (examples)
 
 | Your computer | Images | Video | Voice | Everything else |
 |---|---|---|---|---|
-| Laptop, no graphics card | Kaggle (Z-Image Turbo) | Kaggle (Wan 2.2 5B + FastWan) | Kokoro, on your CPU | Kaggle menu or paid key |
+| Laptop, no graphics card | Kaggle (Z-Image Turbo) | Kaggle (Wan 2.2 5B + FastWan, beta) | Kokoro, on your CPU | Kaggle menu or paid key |
 | Mac M1 8 GB | Z-Image Turbo (MLX) | Kaggle | Kokoro | Kaggle menu |
 | RTX 4060 8 GB | Z-Image Turbo | Wan 2.2 5B | VoxCPM2 | FLUX.2 Klein edits, SeedVR2 upscaling |
 | RTX 5070 12 GB | Z-Image Turbo / FLUX.3 Klein | LTX-2.5, or MiniMax H3 where licensed | VoxCPM2 | Wan Animate 2 motion, LTX lip-sync, ACE music |
@@ -157,6 +164,10 @@ Homefield packs your jobs into a private Kaggle notebook (no web UI, no tunnel),
 the results. Everyone gets the same **Kaggle menu**, the models that run well on a T4. The first run takes 10–20
 minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
 
+**Kaggle is in beta beyond images:** Z-Image Turbo and Krea 2 are measured on a T4. Video (Wan 2.2 5B + FastWan),
+motion (Wan Fun Control), sound effects (Stable Audio 3) and video upscaling (RelayVSR) are expected to work but
+haven't been measured yet, so the studio marks them **beta**.
+
 ## How it works
 - `homefield detect` reads your GPU, RAM and disk. `homefield recommend` scores every model in
   [`catalog/models.yaml`](catalog/models.yaml) for your hardware, use case, country and licence needs.
@@ -179,7 +190,7 @@ minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
 - **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
   a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.
-- **Downloads are big:** about 20 GB for the quick start, 150 GB or more for every video model.
+- **Downloads are big:** about 25–30 GB for the quick start, 200–250 GB for every video model.
 - **Some models are gated or region-limited** (LTX-2.5 and FLUX.3 Klein need a Hugging Face licence click; MiniMax
   H3 is not licensed in the US, EU, UK or South Korea).
 - Results are AI-generated. Label them when you publish, and don't use someone's face or voice without their consent.

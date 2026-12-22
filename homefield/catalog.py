@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from functools import lru_cache
 from typing import Any
@@ -116,7 +117,8 @@ def write_state(name: str, value: Any) -> None:
     # Write a temp file and swap it in, so a reader in another process never sees a half-written file.
     STATE.mkdir(exist_ok=True)
     target = STATE / f"{name}.json"
-    tmp = STATE / f".{name}.{os.getpid()}.tmp"
+    # Unique per write: two threads of one process writing at once must not share a temp file.
+    tmp = STATE / f".{name}.{os.getpid()}.{threading.get_ident()}.{time.monotonic_ns()}.tmp"
     tmp.write_text(json.dumps(value, indent=2), encoding="utf-8")
     for attempt in range(20):
         try:
