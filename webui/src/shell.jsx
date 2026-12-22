@@ -11,7 +11,9 @@ function NavGroup({ g, active }) {
   const [open, setOpen] = useState(false);
   if (!g.items) return <a href={`#/${g.route}`} className={`nav-link ${active ? "on" : ""}`}>{g.label}</a>;
   return (
-    <div className="nav-group" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <div className="nav-group" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}
+         onFocus={() => setOpen(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+         onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
       <a href={`#/${g.route}`} className={`nav-link ${active ? "on" : ""}`} onClick={() => setOpen(false)}>
         {g.label}{g.items.some((t) => NEW_BADGE.has(t)) && <span className="new">New</span>}
       </a>
@@ -126,10 +128,10 @@ function Settings() {
     try { setKag({ data: await api("/api/kaggle/status") }); } catch (e) { setKag({ error: e.message }); }
   };
   return (
-    <div className="sheet settings" onClick={(e) => e.stopPropagation()}>
+    <div className="sheet settings" role="dialog" aria-modal="true" aria-label="Settings" onClick={(e) => e.stopPropagation()}>
       <div className="sheet-head">
         <div><h2>Settings</h2><p>Keys are saved in the <code>.env</code> file on this computer and only sent to their own service.</p></div>
-        <button className="ibtn" onClick={() => setModal(null)}><Icon name="x" size={16} /></button>
+        <button className="ibtn" aria-label="Close" title="Close" onClick={() => setModal(null)}><Icon name="x" size={16} /></button>
       </div>
       <div className="fields">
         {KEYS.map(([key, label, help, type]) => (
@@ -172,18 +174,18 @@ function Viewer({ id, list }) {
   if (!j) return null;
   const o = (j.outputs || [])[out] || j.outputs?.[0];
   return (
-    <div className="viewer" onClick={(e) => e.stopPropagation()}>
+    <div className="viewer" role="dialog" aria-modal="true" aria-label="Result" onClick={(e) => e.stopPropagation()}>
       <div className="v-stage" onClick={() => setModal(null)}>
         <div className="v-media" onClick={(e) => e.stopPropagation()}>
           {!o ? <JobMedia j={j} /> : o.kind === "image" ? <img src={o.url} alt="" /> : o.kind === "video" ? <video src={o.url} controls autoPlay loop playsInline /> : <audio src={o.url} controls autoPlay />}
         </div>
-        {idx > 0 && <button className="v-nav l" onClick={(e) => { e.stopPropagation(); go(ids[idx - 1]); }}><Icon name="chevL" size={22} /></button>}
-        {idx < ids.length - 1 && <button className="v-nav r" onClick={(e) => { e.stopPropagation(); go(ids[idx + 1]); }}><Icon name="chev" size={22} /></button>}
+        {idx > 0 && <button className="v-nav l" aria-label="Previous" onClick={(e) => { e.stopPropagation(); go(ids[idx - 1]); }}><Icon name="chevL" size={22} /></button>}
+        {idx < ids.length - 1 && <button className="v-nav r" aria-label="Next" onClick={(e) => { e.stopPropagation(); go(ids[idx + 1]); }}><Icon name="chev" size={22} /></button>}
       </div>
       <aside className="v-side">
         <div className="v-top">
           <div><b>{j.model_name}</b><small>{TOOL[j.tool]?.name} · {timeAgo(j.created)}</small></div>
-          <button className="ibtn" onClick={() => setModal(null)}><Icon name="x" size={16} /></button>
+          <button className="ibtn" aria-label="Close" title="Close" onClick={() => setModal(null)}><Icon name="x" size={16} /></button>
         </div>
         {j.params?.prompt && (
           <div className="v-block">

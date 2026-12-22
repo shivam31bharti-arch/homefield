@@ -51,12 +51,12 @@ export function Popover({ pop, children, width = 280, align = "start", prefer = 
 }
 
 // A chip that opens a list of choices.
-export function ChoiceChip({ icon, label, value, options, onPick, title, prefer = "up", width = 220 }) {
+export function ChoiceChip({ icon, label, value, options, onPick, title, prefer = "up", width = 220, lit }) {
   const pop = usePop();
   const cur = options.find((o) => String(o.value) === String(value));
   return (
     <>
-      <button className={`pchip ${pop.open ? "on" : ""}`} onClick={pop.toggle} title={title || label}>
+      <button className={`pchip ${pop.open ? "on" : ""} ${lit ? "lit" : ""}`} onClick={pop.toggle} title={title || label} aria-haspopup="listbox" aria-expanded={pop.open}>
         {icon && <Icon name={icon} size={15} />}<span>{cur?.short || cur?.label || label}</span>
       </button>
       <Popover pop={pop} width={width} prefer={prefer}>
@@ -252,6 +252,17 @@ export function DownloadNote({ tool }) {
 }
 
 // ------------------------------------------------------------------ results
+// "Plain advice. Details: <engine text>": show the advice, without raw links or exception names
+export function friendlyError(raw) {
+  const [advice, details = ""] = (raw || "Something went wrong.").split(" Details: ");
+  if (/^Kaggle push failed: 4\d\d/.test(advice)) return ["Kaggle didn't accept the job. Check your Kaggle token in Settings, then rerun.", advice];
+  if (/^Kaggle setup failed/.test(advice)) return ["The Kaggle worker didn't start. Rerun it; Kaggle gives a fresh machine each time.", advice];
+  if (/reports 0 installed options|not in list/.test(advice)) return ["A model file is missing. Type /fix in OpenCode to download it again, then rerun.", advice];
+  if (/^\s*[{[]/.test(advice)) return ["The engine refused this job. Rerun it, or type /fix in OpenCode.", advice];
+  const clean = advice.replace(/\s*(for url:)?\s*https?:\/\/\S+/g, "").replace(/\b\w*(Error|Exception): /g, "").trim();
+  return [clean.slice(0, 220), details || (clean === advice ? "" : advice)];
+}
+
 export const aspectCss = (a) => (a && /^\d+:\d+$/.test(a) ? a.replace(":", " / ") : "1 / 1");
 const isActive = (j) => j.status === "queued" || j.status === "running";
 // Queued jobs can always be cancelled; a running one only on this PC through ComfyUI (voice engines finish in seconds).
@@ -268,9 +279,8 @@ export function JobMedia({ j, interactive = true, fit = "cover" }) {
     return <AudioArt j={j} />;
   }
   if (j.status === "failed") {
-    // "Plain advice. Details: <engine text>": the card shows the advice; the details stay in the tooltip and job.json
-    const [advice, details] = (j.error || "Failed").split(" Details: ");
-    return <div className="state failed" title={details || ""}><Icon name="info" size={20} /><b>Didn't work</b><small>{advice.slice(0, 220)}</small></div>;
+    const [advice, details] = friendlyError(j.error);   // the details stay in the tooltip and job.json
+    return <div className="state failed" title={details}><Icon name="info" size={18} /><span><b>Didn't work</b><small>{advice}</small></span></div>;
   }
   if (j.status === "cancelled") return <div className="state"><b>{j.message === "Stopped" ? "Stopped" : "Cancelled"}</b></div>;
   const pct = Math.round((j.progress || 0) * 100);
@@ -285,7 +295,7 @@ export function JobMedia({ j, interactive = true, fit = "cover" }) {
 
 function AudioArt({ j }) {
   const out = j.outputs[0];
-  const bars = Array.from({ length: 36 }, (_, i) => 22 + Math.abs(Math.sin((i + (j.id.charCodeAt(j.id.length - 1) || 1)) * 1.7)) * 70);
+  const bars = Array.from({ length: 56 }, (_, i) => 22 + Math.abs(Math.sin((i + (j.id.charCodeAt(j.id.length - 1) || 1)) * 1.7)) * 70);
   return (
     <div className={`audio-art t-${j.tool}`} onClick={(e) => e.stopPropagation()}>
       <div className="bars">{bars.map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
@@ -316,6 +326,8 @@ export function ResultTile({ j, list }) {
     <div className={`tile ${done ? "done" : j.status}`} style={{ aspectRatio: ratio }}
          onClick={() => done && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
       <JobMedia j={j} />
+      {/* keyboard access: Enter bubbles up to the tile's own click */}
+      {done && out.kind !== "audio" && <button className="tile-open" aria-label={`Open ${j.params?.prompt?.slice(0, 60) || j.model_name}`} />}
       {out?.kind === "video" && done && <span className="tile-kind"><Icon name="play" size={11} /></span>}
       {(j.outputs || []).length > 1 && <span className="tile-count">{j.outputs.length}</span>}
       <div className="tile-over">
@@ -352,9 +364,11 @@ export function FeedCard({ j, list }) {
   const ref = refs[j.id] || {};
   const thumbs = Object.values(ref).filter((p) => p.kind === "image" || p.kind === "video");
   const isAudio = out?.kind === "audio" || (!out && ["voice", "music"].includes(j.tool));
-  const ratio = isAudio ? undefined : aspectCss(j.params?.aspect || "16:9");
+  const failed = j.status === "failed";
+  const ratio = isAudio || failed || (done && j.tool === "upscale") ? undefined   // an upscale keeps the shape of its file
+     : aspectCss(j.params?.aspect || "16:9");
   return (
-    <article className="fcard">
+    <article className={`fcard ${failed ? "failed" : ""}`}>
       <div className={`fmedia ${isAudio ? "audio" : ""}`} style={{ aspectRatio: ratio }}
            onClick={() => done && out.kind !== "audio" && setModal({ type: "viewer", id: j.id, list })}>
         {done && out.kind === "video" ? <video src={out.url} controls loop playsInline preload="metadata" onClick={(e) => e.stopPropagation()} />
