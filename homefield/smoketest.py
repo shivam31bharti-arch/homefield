@@ -45,12 +45,12 @@ def _sample_video() -> Path:
     return p
 
 
-def _resolve(value, key):
+def _resolve(value, key) -> Path:
     if value == "@sample_image":
         return _sample_image()
     if value == "@sample_video":
         return _sample_video()
-    return value
+    raise ValueError(f"Unknown test file {value!r} for {key} in catalog/models.yaml (use @sample_image or @sample_video)")
 
 
 class PeakMeter:
@@ -146,7 +146,7 @@ def run(model_ids: list[str], all_modes: bool = False) -> dict:
                     else:
                         last = [0.0]
 
-                        def on_event(ev):
+                        def on_event(ev, last=last):   # bind this job's timer (the callback runs inside run_job)
                             if ev.get("type") == "progress" and time.time() - last[0] > 10:
                                 say(f"   step {ev.get('completed')}/{ev.get('total')}")
                                 last[0] = time.time()

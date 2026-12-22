@@ -6,14 +6,13 @@ import contextlib
 import io
 import json
 import secrets
-import shutil
 import threading
 import time
 import webbrowser
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .. import __version__, catalog, comfy, engine, recommend, settings
@@ -176,14 +175,14 @@ async def create_job(request: Request):
     count = max(1, min(int(spec.pop("count", 1) or 1), 8))
     try:
         created = []
-        for i in range(count):
+        for _ in range(count):
             s = json.loads(json.dumps(spec))
             if count > 1 and s.get("params", {}).get("seed") in (None, "", -1):
                 s.setdefault("params", {})["seed"] = None
             created.append(jobs.create(s))
         return {"jobs": created}
     except (ValueError, KeyError) as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
 
 
 @app.get("/api/jobs")
@@ -249,7 +248,7 @@ async def save_settings(request: Request):
     try:
         settings.set_values({k: (v or "").strip() for k, v in body.items()})
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     return {"keys": settings.masked(), "paid": paid_p.available()}
 
 

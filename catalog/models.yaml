@@ -765,6 +765,7 @@ models:
         outputs: [9]
         inputs: {image: "1.image", seed: ["66.seed"]}
         label: "Upscale an image"
+        test: {image: "@sample_image"}
 
   - id: relayvsr
     name: RelayVSR

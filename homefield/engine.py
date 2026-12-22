@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-import platform
 import shutil
 import subprocess
 import sys
@@ -17,7 +16,7 @@ from pathlib import Path
 
 import httpx
 
-from . import ENGINES, STATE, catalog, comfy, settings
+from . import ENGINES, catalog, comfy, settings
 
 COMFY_CLI_VERSION = "1.32.0"
 # The ComfyUI release this Homefield version was tested with (catalog/templates/ match it).
@@ -61,7 +60,7 @@ def rmtree(path: Path) -> None:
         shutil.rmtree(path, onerror=onerror)
 
 
-def run(cmd: list[str], **kw) -> None:
+def run(cmd: list[str | Path], **kw) -> None:
     say("  $ " + " ".join(str(c) for c in cmd))
     r = subprocess.run([str(c) for c in cmd], env={**comfy.ENV, **kw.pop("env", {})}, **kw)
     if r.returncode != 0:
@@ -339,7 +338,7 @@ def download_file(url: str, dest: Path, label: str = "") -> None:
             raise
         except (httpx.HTTPError, OSError) as e:
             if attempt == 5:
-                raise RuntimeError(f"Download failed for {label or dest.name}: {e}")
+                raise RuntimeError(f"Download failed for {label or dest.name}: {e}") from e
             say(f"    network problem ({e}); retrying in {attempt * 5}s…")
             time.sleep(attempt * 5)
     part.replace(dest)
@@ -375,6 +374,7 @@ def quick_pack(plan: dict | None = None) -> list[str]:
     """The first models to download: one image model, one voice model and the image clarity layer, so the
     viewer gets a first result in ~15-20 minutes. Everything else downloads when first used."""
     plan = plan if plan is not None else (catalog.read_state("plan", {}) or {})
+    assert plan is not None
     local = [p for p in plan.get("picks", []) if p.get("where") == "local" and p.get("model")]
     pack: list[str] = []
 
@@ -472,6 +472,7 @@ def validate_catalog(verbose: bool = True) -> bool:
             elif not ids[mid].get("kaggle"):
                 print(f"  ✗ kaggle_menu.{uc}: {mid} is not marked kaggle: true")
                 ok = False
+    was_running = comfy.is_running()
     if not comfy.start():
         print("ComfyUI is not running; cannot validate.")
         return False
@@ -502,6 +503,8 @@ def validate_catalog(verbose: bool = True) -> bool:
             print(f"  ✗ {label} ({tpl}): missing {', '.join(missing)}")
         elif verbose:
             print(f"  ✓ {label}")
+    if not was_running:
+        comfy.stop()   # don't leave a ComfyUI we started holding memory after a check
     return ok
 
 

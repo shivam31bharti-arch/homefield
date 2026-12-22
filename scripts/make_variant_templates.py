@@ -27,7 +27,7 @@ def insert_model_lora(wf: dict, unet_id: int, next_id: int, lora_name: str, lora
     model_in = next(i for i in nxt["inputs"] if i.get("type") == "MODEL")
     old_link = model_in["link"]
     new_node_id = int(wf.get("last_node_id", max(nodes))) + 1
-    new_link_id = int(wf.get("last_link_id", max(l[0] for l in wf["links"]))) + 1
+    new_link_id = int(wf.get("last_link_id", max(link[0] for link in wf["links"]))) + 1
 
     # Re-point the old link (unet -> next) at the LoRA node, add LoRA -> next.
     for link in wf["links"]:

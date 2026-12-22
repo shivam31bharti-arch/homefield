@@ -1,6 +1,6 @@
 // The two creation layouts: the image gallery with a floating prompt bar, and the side-panel studio
 // (video, motion, lip sync, voice, music, upscale) with a history feed.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { useStore } from "./store";
 import { ASPECTS, HOW, HOW_HEAD, needsConsent, QUALITY, SLOT_KEYS, TOOL } from "./tools";
@@ -135,7 +135,7 @@ function SeedChip({ value, onChange }) {
   const pop = usePop();
   return (
     <>
-      <button ref={pop.ref} className={`pchip ${pop.open ? "on" : ""}`} onClick={pop.toggle} title="Seed">
+      <button className={`pchip ${pop.open ? "on" : ""}`} onClick={pop.toggle} title="Seed">
         <Icon name="seed" size={15} /><span>{value === "" || value == null ? "Random" : value}</span>
       </button>
       <Popover pop={pop} width={240} prefer="up">
@@ -197,7 +197,7 @@ function PromptBar({ tool }) {
             {tool === "image" && (
               <button className="pchip icon" title="Add a photo to edit it" onClick={() => file.current?.click()}><Icon name="plus" size={16} /></button>
             )}
-            <button ref={pick.ref} className={`pchip model ${pick.open ? "on" : ""}`} onClick={pick.toggle} title="Choose a model">
+            <button className={`pchip model ${pick.open ? "on" : ""}`} onClick={pick.toggle} title="Choose a model">
               <ModelArt tool={tool} size={20} /><span>{o.name}</span><Icon name="chev" size={14} className="dim" />
             </button>
             <ModelPicker tool={tool} pop={pick} prefer="up" />
@@ -260,7 +260,7 @@ function PresetCard({ tool }) {
   const { s, o } = resolve(tool);
   return (
     <>
-      <button ref={pick.ref} className={`preset t-${tool}`} onClick={pick.toggle}>
+      <button className={`preset t-${tool}`} onClick={pick.toggle}>
         <span className="preset-art"><Icon name={TOOL[tool].icon} size={64} /></span>
         <span className="preset-top"><span className="kicker">Model</span><span className="change">Change<Icon name="chev" size={13} /></span></span>
         <span className="preset-name">{o.name}</span>
@@ -279,8 +279,9 @@ function VoicePicker({ tool }) {
   const { resolve, patchSel, voices, loadVoices } = useStore();
   const { s, o } = resolve(tool);
   useEffect(() => { loadVoices(); }, [loadVoices]);
-  const list = o.backend === "gemini" ? (voices?.gemini?.length ? voices.gemini : ["Kore", "Puck", "Charon", "Aoede", "Fenrir", "Leda"])
-    : (voices?.kokoro?.length ? voices.kokoro : ["af_heart", "af_bella", "am_adam", "bf_emma", "bm_george"]);
+  const list = useMemo(() => (o.backend === "gemini"
+    ? (voices?.gemini?.length ? voices.gemini : ["Kore", "Puck", "Charon", "Aoede", "Fenrir", "Leda"])
+    : (voices?.kokoro?.length ? voices.kokoro : ["af_heart", "af_bella", "am_adam", "bf_emma", "bm_george"])), [o.backend, voices]);
   const value = s.params.voice || list[0];
   useEffect(() => { if (!s.params.voice && list[0]) patchSel(tool, (x) => { x.params.voice = list[0]; }); }, [s.params.voice, list, patchSel, tool]);
   return (

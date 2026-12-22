@@ -45,7 +45,7 @@ def run(cmd: list[str], timeout: int = 20) -> str:
 
 def os_info() -> dict:
     system = platform.system()  # Windows / Linux / Darwin
-    info = {
+    info: dict = {
         "system": {"Darwin": "macos"}.get(system, system.lower()),
         "release": platform.release(),
         "version": platform.version(),
@@ -109,9 +109,11 @@ def ram_info() -> dict:
     elif system == "Linux":
         try:
             text = Path("/proc/meminfo").read_text()
-            total = int(re.search(r"MemTotal:\s+(\d+)", text).group(1)) * 1024
-            avail = int(re.search(r"MemAvailable:\s+(\d+)", text).group(1)) * 1024
-        except (OSError, AttributeError):
+            mt = re.search(r"MemTotal:\s+(\d+)", text)
+            ma = re.search(r"MemAvailable:\s+(\d+)", text)
+            if mt and ma:
+                total, avail = int(mt.group(1)) * 1024, int(ma.group(1)) * 1024
+        except OSError:
             pass
     elif system == "Darwin":
         total = int(run(["sysctl", "-n", "hw.memsize"]).strip() or 0)
@@ -497,6 +499,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    reconf = getattr(sys.stdout, "reconfigure", None)
+    if reconf:
+        reconf(encoding="utf-8", errors="replace")
     sys.exit(main())

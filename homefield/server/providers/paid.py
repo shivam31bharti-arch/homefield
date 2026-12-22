@@ -92,13 +92,14 @@ def run_fal(job: dict, files: dict[str, Path], job_dir: Path, report) -> list[Pa
     _, tool, item = find(job["model"])
     p = job.get("params", {})
     report(0.05, "Uploading your files to fal…")
-    urls = {k: fal_client.upload_file(str(v)) for k, v in files.items() if v}
+    urls = {k: fal_client.upload_file(Path(v)) for k, v in files.items() if v}
     values = {**{k: v for k, v in p.items() if v not in (None, "")}, **urls,
               "aspect": p.get("aspect") or "16:9", "fal_image_size": FAL_IMAGE_SIZE.get(p.get("aspect") or "1:1"),
               "duration": int(float(p["duration"])) if p.get("duration") else None,
               "seed": int(p["seed"]) if p.get("seed") not in (None, "", -1) else None}
-    endpoint = item.get("endpoint_i2v") if urls.get("image") and item.get("endpoint_i2v") else item["endpoint"]
+    endpoint = str(item.get("endpoint_i2v") if urls.get("image") and item.get("endpoint_i2v") else item["endpoint"])
     args = _fill(item.get("args", {}), values)
+    assert isinstance(args, dict), "paid.yaml: args must be a mapping"
     report(0.1, "Sent to fal. Waiting in queue…")
 
     def on_update(update):
@@ -130,7 +131,7 @@ def _gemini_outputs(data, job_dir: Path, key: str) -> list[Path]:
             b64 = o.get("data")
             mime = o.get("mime_type") or o.get("mimeType") or ""
             if isinstance(b64, str) and len(b64) > 200 and (mime or o.get("type") in ("image", "video", "audio")):
-                ext = mimetypes.guess_extension(mime) or {"image": ".png", "video": ".mp4", "audio": ".wav"}.get(o.get("type"), ".bin")
+                ext = mimetypes.guess_extension(mime) or {"image": ".png", "video": ".mp4", "audio": ".wav"}.get(str(o.get("type")), ".bin")
                 p = job_dir / f"output_{len(outs)}{ext}"
                 p.write_bytes(base64.b64decode(b64))
                 outs.append(p)

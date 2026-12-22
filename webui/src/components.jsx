@@ -1,5 +1,5 @@
 // Shared building blocks: popovers, chips, model picker, upload slots, the Generate button, result tiles and cards.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { useStore } from "./store";
@@ -8,18 +8,22 @@ import { ACCEPT, slotLabel, TOOL } from "./tools";
 
 // ------------------------------------------------------------------ popover
 export function usePop() {
-  const ref = useRef(null);
+  // the button that opened the popover comes from the click event and is kept in state, so no ref is needed
+  const [anchor, setAnchor] = useState(null);
   const [open, setOpen] = useState(false);
-  return { ref, open, setOpen, toggle: () => setOpen((o) => !o), close: () => setOpen(false) };
+  const toggle = useCallback((e) => { setAnchor(e.currentTarget); setOpen((o) => !o); }, []);
+  const close = useCallback(() => setOpen(false), []);
+  return { anchor, open, setOpen, toggle, close };
 }
 
 export function Popover({ pop, children, width = 280, align = "start", prefer = "auto", className = "" }) {
+  const { open, anchor, close } = pop;
   const box = useRef(null);
   const [pos, setPos] = useState(null);
   useLayoutEffect(() => {
-    if (!pop.open || !pop.ref.current) return;
+    if (!open || !anchor) return;
     const place = () => {
-      const r = pop.ref.current.getBoundingClientRect();
+      const r = anchor.getBoundingClientRect();
       const up = prefer === "up" || (prefer === "auto" && r.top > innerHeight * 0.55);
       let left = align === "end" ? r.right - width : align === "center" ? r.left + r.width / 2 - width / 2 : r.left;
       left = Math.max(10, Math.min(left, innerWidth - width - 10));
@@ -30,16 +34,16 @@ export function Popover({ pop, children, width = 280, align = "start", prefer = 
     addEventListener("resize", place);
     addEventListener("scroll", place, true);
     return () => { removeEventListener("resize", place); removeEventListener("scroll", place, true); };
-  }, [pop.open, pop.ref, prefer, align, width]);
+  }, [open, anchor, prefer, align, width]);
   useEffect(() => {
-    if (!pop.open) return;
-    const down = (e) => { if (!box.current?.contains(e.target) && !pop.ref.current?.contains(e.target)) pop.close(); };
-    const key = (e) => { if (e.key === "Escape") pop.close(); };
+    if (!open) return;
+    const down = (e) => { if (!box.current?.contains(e.target) && !anchor?.contains(e.target)) close(); };
+    const key = (e) => { if (e.key === "Escape") close(); };
     document.addEventListener("mousedown", down);
     document.addEventListener("keydown", key);
     return () => { document.removeEventListener("mousedown", down); document.removeEventListener("keydown", key); };
-  }, [pop]);
-  if (!pop.open) return null;
+  }, [open, anchor, close]);
+  if (!open) return null;
   return createPortal(
     <div ref={box} className={`pop ${className}`} style={{ position: "fixed", width, ...(pos || { left: -9999, top: 0 }) }}>{children}</div>,
     document.body,
@@ -52,7 +56,7 @@ export function ChoiceChip({ icon, label, value, options, onPick, title, prefer 
   const cur = options.find((o) => String(o.value) === String(value));
   return (
     <>
-      <button ref={pop.ref} className={`pchip ${pop.open ? "on" : ""}`} onClick={pop.toggle} title={title || label}>
+      <button className={`pchip ${pop.open ? "on" : ""}`} onClick={pop.toggle} title={title || label}>
         {icon && <Icon name={icon} size={15} />}<span>{cur?.short || cur?.label || label}</span>
       </button>
       <Popover pop={pop} width={width} prefer={prefer}>

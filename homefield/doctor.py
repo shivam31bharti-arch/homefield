@@ -37,9 +37,10 @@ def checks() -> list[dict]:
     other = comfy.other_install() if running else None
     if other:
         add("ComfyUI running", False, f"port {comfy.PORT} is used by another ComfyUI ({other})",
-            "Close the other ComfyUI, or add HOMEFIELD_COMFY_PORT=8189 to .env.")
+            "Close the other ComfyUI, or remove HOMEFIELD_COMFY_PORT from .env so Homefield picks a free port.")
     else:
-        add("ComfyUI running", running, comfy.url() if running else "not running (starts on first job)", "")
+        # not running is normal (it starts with the first job): a neutral line, not a failure that sends people to /fix
+        add("ComfyUI running", True if running else None, comfy.url() if running else "not running (starts on first job)", "")
     if not running and (STATE / "comfyui.log").exists():
         tail = (STATE / "comfyui.log").read_text(encoding="utf-8", errors="replace")[-1500:]
         if "Error" in tail or "Traceback" in tail:

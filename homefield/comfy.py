@@ -15,6 +15,7 @@ import os
 import platform
 import random
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -23,15 +24,51 @@ from typing import Callable, Iterator
 
 import httpx
 
-from . import ENGINES, ROOT, STATE, catalog
+from . import ENGINES, ROOT, STATE, catalog, settings
+
+settings.load_env()   # .env may set HOMEFIELD_COMFY_PORT: load it before PORT is read (the CLI does not load it first)
 
 IS_WIN = platform.system() == "Windows"
 COMFY_DIR = Path(os.environ.get("HOMEFIELD_COMFY_DIR", ENGINES / "ComfyUI"))
 TOOLS_VENV = Path(os.environ.get("HOMEFIELD_TOOLS_VENV", ENGINES / "tools"))
 TEMPLATES_DIR = ENGINES / "templates"
 PINNED_TEMPLATES = ROOT / "catalog" / "templates"
-PORT = int(os.environ.get("HOMEFIELD_COMFY_PORT", "8188"))
 HOST = "127.0.0.1"
+
+
+def _port_owner(port: int) -> str:
+    """'free', 'mine' (this install's ComfyUI) or 'other' (another program, often another ComfyUI install)."""
+    with socket.socket() as s:
+        if not IS_WIN:   # Linux/Mac: a just-closed port waits in TIME_WAIT; on Windows this flag would steal the port
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind((HOST, port))
+            return "free"
+        except OSError:
+            pass
+    try:
+        paths = httpx.get(f"http://{HOST}:{port}/internal/folder_paths", timeout=3).json().get("checkpoints") or []
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return "other"
+    mine = str(COMFY_DIR.resolve()).lower()
+    return "mine" if any(str(Path(p).resolve()).lower().startswith(mine) for p in paths) else "other"
+
+
+def _pick_port() -> int:
+    """HOMEFIELD_COMFY_PORT if set. Otherwise the port our ComfyUI already runs on, else 8188, or the next free port
+    when another program (often the user's own ComfyUI) has 8188: setup then never clashes with it."""
+    if os.environ.get("HOMEFIELD_COMFY_PORT"):
+        return int(os.environ["HOMEFIELD_COMFY_PORT"])
+    last = (catalog.read_state("comfyui_pid") or {}).get("port")
+    if last and _port_owner(int(last)) == "mine":
+        return int(last)
+    for port in range(8188, 8200):
+        if _port_owner(port) in ("free", "mine"):
+            return port
+    return 8188
+
+
+PORT = _pick_port()
 
 # comfy-cli must not see Homefield's own Python env (it would install ComfyUI into it): give it a clean environment.
 # Kaggle sets UV_SYSTEM_PYTHON: uv then installs ComfyUI's packages (torch…) into the system Python instead of
@@ -183,7 +220,7 @@ def stop() -> None:
         try:
             if IS_WIN:
                 subprocess.run(["taskkill", "/PID", str(info["pid"]), "/T", "/F"], capture_output=True)
-            else:
+            elif sys.platform != "win32":
                 os.killpg(info["pid"], 15)
         except OSError:
             pass
@@ -284,7 +321,7 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
             slots[target["addr"]] = frames_for(float(value), target.get("fps", 24), target.get("rule", ""))
             return
         for addr in (target if isinstance(target, list) else [target]):
-            slots[addr] = value
+            slots[str(addr)] = value
 
     prompt = params.get("prompt")
     if mode.get("prompt_suffix"):   # e.g. keep LTX image-to-video in one shot (it cuts away when the prompt is vague)
