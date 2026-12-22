@@ -263,7 +263,11 @@ export function JobMedia({ j, interactive = true, fit = "cover" }) {
                     onMouseLeave={interactive ? (e) => e.currentTarget.pause() : undefined} />;
     return <AudioArt j={j} />;
   }
-  if (j.status === "failed") return <div className="state failed"><Icon name="info" size={20} /><b>Didn't work</b><small>{(j.error || "Failed").slice(0, 220)}</small></div>;
+  if (j.status === "failed") {
+    // "Plain advice. Details: <engine text>": the card shows the advice; the details stay in the tooltip and job.json
+    const [advice, details] = (j.error || "Failed").split(" Details: ");
+    return <div className="state failed" title={details || ""}><Icon name="info" size={20} /><b>Didn't work</b><small>{advice.slice(0, 220)}</small></div>;
+  }
   if (j.status === "cancelled") return <div className="state"><b>{j.message === "Stopped" ? "Stopped" : "Cancelled"}</b></div>;
   const pct = Math.round((j.progress || 0) * 100);
   return (

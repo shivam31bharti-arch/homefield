@@ -20,6 +20,15 @@ def load() -> dict[str, Any]:
     return cat
 
 
+def presets() -> dict[str, list[dict]]:
+    """Prompt presets per tool (catalog/presets.yaml). Read on every call so edits show up on the next page load."""
+    path = CATALOG_FILE.parent / "presets.yaml"
+    if not path.exists():
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
 def model(model_id: str) -> dict[str, Any]:
     cat = load()
     if model_id not in cat["by_id"]:
@@ -58,12 +67,22 @@ def effective_mode(m: dict, mode_name: str, kaggle: bool | None = None) -> dict:
     """A mode as it runs here. On Kaggle, the mode's `on_kaggle:` block (T4-friendly template, fixed steps...)
     replaces the matching keys."""
     mode = dict(m["modes"][mode_name])
-    if (on_kaggle() if kaggle is None else kaggle) and isinstance(mode.get("on_kaggle"), dict):
-        over = mode["on_kaggle"]
-        mode.update({k: v for k, v in over.items() if k != "fixed"})
-        if "fixed" in over:
-            mode["fixed"] = {**mode.get("fixed", {}), **over["fixed"]}
+    kag = on_kaggle() if kaggle is None else kaggle
+    if kag and isinstance(mode.get("on_kaggle"), dict):
+        _overlay(mode, mode["on_kaggle"])
+    # `small_gpu: {below: 16, fixed: {...}}`: smaller frame size etc. for cards with less VRAM (tested on 12 GB)
+    small = mode.get("small_gpu")
+    if not kag and isinstance(small, dict):
+        vram = ((read_state("profile", {}) or {}).get("primary_gpu") or {}).get("vram_gb") or 0
+        if 0 < vram < small.get("below", 16):
+            _overlay(mode, small)
     return mode
+
+
+def _overlay(mode: dict, over: dict) -> None:
+    mode.update({k: v for k, v in over.items() if k not in ("fixed", "below")})
+    if "fixed" in over:
+        mode["fixed"] = {**mode.get("fixed", {}), **over["fixed"]}
 
 
 def kaggle_modes(m: dict) -> list[str]:

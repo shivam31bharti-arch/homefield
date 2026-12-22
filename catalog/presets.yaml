@@ -1,0 +1,66 @@
+# Homefield prompt presets: chips under the prompt box.
+#
+#   template: the whole prompt; {prompt} is replaced by what the user typed (or `example` if the box is empty)
+#   append:   a sentence added to the end of the user's prompt (camera moves, looks). Picking another chip of the
+#             same `group` swaps the sentence instead of stacking them.
+#   applies_to: optional list of "model" or "model:mode" (default: every model of the tool)
+#
+# Written for Homefield (the ideas of an "apps" layer and camera-move prompts come from Freefield and Fuobe, both MIT;
+# no text was copied). Edit freely: the studio reads this file on every page load.
+
+image:
+  - {id: product-ad, name: Product ad, group: look, example: "a glass bottle of cold-pressed orange juice",
+     template: "Advertising photo of {prompt}, hero product in the centre, soft studio light, clean gradient background, crisp reflections, shallow depth of field, premium commercial look"}
+  - {id: packshot, name: Packshot on white, group: look, example: "a pair of white running shoes",
+     template: "E-commerce packshot of {prompt} on a pure white background, even soft lighting, sharp focus, true colours, no props, centred"}
+  - {id: thumbnail, name: YouTube thumbnail, group: look, example: "a shocked person looking at a laptop with the words \"FREE AI STUDIO\"",
+     template: "Bold YouTube thumbnail: {prompt}. High contrast, saturated colours, big clear subject, simple background, large readable text"}
+  - {id: portrait, name: Studio portrait, group: look, example: "a smiling woman in her thirties with curly hair",
+     template: "Professional studio portrait of {prompt}, 85mm lens, soft key light and gentle rim light, natural skin texture, neutral backdrop"}
+  - {id: cinematic, name: Cinematic still, group: look, example: "a detective walking through a rainy neon street at night",
+     template: "Cinematic film still of {prompt}, anamorphic lens, moody lighting, film grain, rich colour grade"}
+  - {id: anime, name: Anime, group: look, example: "a girl with a red scarf standing on a train platform",
+     template: "Anime illustration of {prompt}, clean line art, vibrant cel shading, detailed background, soft sky light"}
+  - {id: watercolor, name: Watercolor, group: look, example: "a fox reading a book under a tree",
+     template: "Watercolor painting of {prompt}, soft pastel washes, visible paper texture, delicate ink outlines"}
+  - {id: poster, name: Poster with text, group: look, example: "mountains at sunrise with the title \"HOMEFIELD\"",
+     template: "Flat vector poster of {prompt}, bold shapes, limited colour palette, clean typography exactly as written"}
+  - {id: food, name: Food photo, group: look, example: "a bowl of butter chicken with naan",
+     template: "Top-down food photography of {prompt}, natural window light, rustic table, steam, appetising colours"}
+
+edit:
+  - {id: studio-bg, name: Studio background, group: look, example: "",
+     template: "Keep the person or product exactly the same. Replace the background with a clean light-grey studio backdrop and soft studio light. {prompt}"}
+  - {id: outfit, name: Change outfit, group: look, example: "a navy blue suit with a white shirt",
+     template: "Keep the same person, face, pose and background. Change their clothes to {prompt}."}
+  - {id: anime-style, name: Turn into anime, group: look, example: "",
+     template: "Redraw this picture as an anime illustration with clean line art and cel shading. Keep the composition. {prompt}"}
+  - {id: daylight-night, name: Day to night, group: look, example: "",
+     template: "Make this scene at night: dark blue sky, warm lights in the windows, keep everything else the same. {prompt}"}
+  - {id: product-scene, name: Product in a scene, group: look, example: "on a marble kitchen counter next to fresh lemons",
+     template: "Keep the product exactly the same, including its label. Place it {prompt}, realistic shadows and reflections."}
+
+video:
+  # camera moves: one sentence added to the shot description (works on every video model)
+  - {id: push-in, name: Slow push-in, group: camera, append: "The camera slowly pushes in towards the subject."}
+  - {id: pull-out, name: Pull back reveal, group: camera, append: "The camera slowly pulls back to reveal the whole scene."}
+  - {id: orbit, name: Orbit, group: camera, append: "The camera orbits smoothly around the subject."}
+  - {id: pan-left, name: Pan left, group: camera, append: "The camera pans slowly to the left."}
+  - {id: pan-right, name: Pan right, group: camera, append: "The camera pans slowly to the right."}
+  - {id: crane-up, name: Crane up, group: camera, append: "The camera rises up like a crane shot, looking down at the scene."}
+  - {id: handheld, name: Handheld follow, group: camera, append: "Handheld camera following the subject, slight natural shake."}
+  - {id: drone, name: Drone fly-over, group: camera, append: "Aerial drone shot flying forward over the scene."}
+  - {id: static, name: Locked-off, group: camera, append: "Static camera on a tripod, no camera movement."}
+  # looks
+  - {id: v-cinematic, name: Cinematic, group: look, append: "Cinematic lighting, shallow depth of field, film grain."}
+  - {id: v-anime, name: Anime style, group: look, append: "Anime style animation, clean line art, vibrant colours."}
+  - {id: speak, name: Speak a line, group: look, applies_to: [ltx-2.5, h3-flex, fasth3],
+     example: "A young woman in a cafe looks at the camera and smiles",
+     template: "{prompt}. The person looks into the camera and says: \"Welcome to my channel, let's make something today.\""}
+
+music:
+  - {id: lofi, name: Lo-fi, group: look, append: "lo-fi hip hop, mellow piano, vinyl crackle, relaxed 80 bpm"}
+  - {id: bollywood, name: Bollywood pop, group: look, append: "Bollywood pop, dhol and tabla, catchy synth hook, bright vocals"}
+  - {id: trailer, name: Epic trailer, group: look, append: "epic cinematic trailer music, big drums, strings, rising tension"}
+  - {id: acoustic, name: Acoustic, group: look, append: "warm acoustic guitar, soft male vocals, folk"}
+  - {id: edm, name: EDM, group: look, append: "energetic EDM, punchy kick, big synth drop, 128 bpm"}

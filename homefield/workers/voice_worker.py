@@ -47,10 +47,18 @@ def voices(args) -> dict:
 
 def _fp16_if_no_bf16(model_dir: Path) -> None:
     """GPUs without bf16 (Kaggle T4, GTX 16xx, RTX 20xx) need VoxCPM2 in float16 (research 07 §2.9)."""
+    # Ask nvidia-smi, not torch: a torch import that fails inside this try would leave a half-loaded
+    # torch behind and break VoxCPM's own import later with a confusing error.
+    import subprocess
     try:
-        import torch
-        if not torch.cuda.is_available() or torch.cuda.is_bf16_supported():
-            return
+        out = subprocess.run(["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
+                             capture_output=True, text=True, timeout=20).stdout.split()
+        cap = float(out[0])
+    except (OSError, subprocess.SubprocessError, IndexError, ValueError):
+        return                                   # no NVIDIA GPU (Mac/CPU/AMD): leave the config alone
+    if cap >= 8.0:                               # bf16 needs compute capability 8.0+ (RTX 30xx and newer)
+        return
+    try:
         cfg_path = model_dir / "config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
         if cfg.get("dtype") not in (None, "float16"):
@@ -95,7 +103,10 @@ def main() -> int:
         res = {"kokoro": kokoro, "voxcpm": voxcpm, "voices": voices}[a.engine](a)
         res.update({"ok": True, "out": a.out, "took": round(time.time() - t0, 1)})
     except Exception as e:  # report cleanly to the caller
-        res = {"ok": False, "error": f"{type(e).__name__}: {e}"}
+        import traceback
+        # keep the last frames so a failure on Kaggle or a viewer's PC shows where it broke
+        res = {"ok": False, "error": f"{type(e).__name__}: {e}",
+               "trace": traceback.format_exc()[-1500:]}
     print(json.dumps(res), flush=True)
     return 0 if res["ok"] else 1
 

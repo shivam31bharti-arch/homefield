@@ -326,6 +326,36 @@ models:
         size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32}
         test: {prompt: "The person smiles and waves", image: "@sample_image", aspect: "16:9", quality: draft, duration: 2}
 
+  - id: wan21-fun-camera
+    name: Wan 2.1 Fun Camera 1.3B
+    by: Alibaba Wan / Alibaba PAI
+    tool: video
+    blurb: "Pick a camera move (pan, zoom, rotate) and your picture comes alive with it. Small and quick. No sound."
+    styles: {real: 2, anim: 2}
+    quality: 2
+    speed: 4
+    license: apache
+    needs: {vram: 6, vram_good: 8, ram: 16, disk: 11.5}
+    runs_on: [cuda, rocm]
+    kaggle: false
+    audio: false
+    durations: [2, 3, 5]
+    modes:
+      camera:
+        label: "Camera move (from a picture)"
+        template: video_wan2.1_fun_camera_v1.1_1.3B
+        outputs: [59]
+        bypass_nodes: [60]          # the template also saves an animated WEBP preview; we only need the MP4
+        inputs: {prompt: "6.text", image: "52.image", camera: "57.camera_pose", width: "57.width", height: "57.height",
+                 frames: {addr: "57.length", fps: 16, rule: "4n+1"}, seed: ["3.seed"]}
+        choices:
+          camera: [Static, Pan Up, Pan Down, Pan Left, Pan Right, Zoom In, Zoom Out,
+                   {value: "Anti Clockwise (ACW)", label: "Rotate left"}, {value: "ClockWise (CW)", label: "Rotate right"}]
+        size: {draft: 0.25, standard: 0.4, high: 0.4, multiple: 16}
+        prompt_hint: "Describe the scene. The camera move comes from the Camera chips, not the words."
+        test: {prompt: "A smiling cartoon person in a blue shirt, flat colours, plain background", image: "@sample_image", camera: "Zoom In",
+               aspect: "16:9", quality: draft, duration: 2}
+
   # ======================================================================= MOTION (light)
   - id: wan22-5b-control
     name: Wan 2.2 Fun Control 5B
@@ -498,6 +528,9 @@ models:
                  seed: ["261.noise_seed"]}
         prompt_hint: "Describe your character (clothes, hair). The moves come from the video."
         test: {prompt: "A person in a red hoodie", image: "@sample_image", video: "@sample_video"}
+        # 12 GB test PC: the template's 482x854 ran out of memory 3 times; 368x640 works (439 s, 11.6 GB peak)
+        small_gpu: {below: 16, fixed: {"261.resize_type.width": 368, "261.resize_type.height_1": 640,
+                                       "603.resize_type.width": 368, "603.resize_type.height_1": 640}}
 
   - id: scail-2
     name: SCAIL-2 Character Replacement

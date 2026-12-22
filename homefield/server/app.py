@@ -86,7 +86,8 @@ def _mode_info(mode_id: str, mode: dict, model: dict) -> dict:
     return {"id": mode_id, "label": mode.get("label") or {"t2i": "Text to image", "t2v": "Text to video", "i2v": "Image to video",
                                                          "edit": "Edit image", "flf2v": "First + last frame"}.get(mode_id, mode_id.replace("_", " ").title()),
             "inputs": [k for k in ins.keys()] if isinstance(ins, dict) else [],
-            "prompt_hint": mode.get("prompt_hint"), "durations": model.get("durations")}
+            "prompt_hint": mode.get("prompt_hint"), "durations": model.get("durations"),
+            "choices": mode.get("choices")}     # e.g. {camera: [{value, label}, ...]} for a pick-one input
 
 
 def _paid_inputs(tool: str, provider: str, item: dict) -> list[str]:
@@ -133,7 +134,8 @@ def get_catalog():
                                                                "inputs": _paid_inputs(tid, provider, it),
                                                                "durations": [4, 5, 8, 10] if tid == "video" else None}]})
         tools[tid] = {"label": tool["label"], "icon": tool["icon"], "options": opts}
-    return {"tools": tools, "aspects": list(cat["aspect_enum"].keys()), "use_cases": cat["use_cases"]}
+    return {"tools": tools, "aspects": list(cat["aspect_enum"].keys()), "use_cases": cat["use_cases"],
+            "presets": catalog.presets()}
 
 
 # --------------------------------------------------------------------------- uploads

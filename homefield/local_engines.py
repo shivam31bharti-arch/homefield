@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Callable
@@ -53,6 +54,9 @@ def _run_worker(python: Path, script: str, args: list[str], timeout: int = 3600,
     if not result:
         raise RuntimeError(_friendly("\n".join(tail)[-1200:] or "worker produced no output"))
     if not result.get("ok"):
+        # full detail goes to the log (studio console / Kaggle log); the card gets the short message
+        print(f"--- {script} failed. Last output lines:\n" + "\n".join(tail[-15:]) +
+              "\n--- traceback:\n" + result.get("trace", "(none)"), file=sys.stderr, flush=True)
         raise RuntimeError(_friendly(result.get("error", "worker failed")))
     return result
 

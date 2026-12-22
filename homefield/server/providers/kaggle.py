@@ -21,7 +21,9 @@ from pathlib import Path
 from ... import DATA, ROOT, catalog, settings
 
 KERNEL_SLUG = "homefield-worker"
-MAX_INLINE_MB = 20
+INPUTS_SLUG = "homefield-inputs"   # private dataset that carries photos/videos too big to put in the notebook
+INLINE_LIMIT = 400 * 1024          # Kaggle rejects notebooks over about 1 MB ("400 Bad Request"), so inline only small inputs
+MAX_INPUT_MB = 500
 CODE_PATHS = ["homefield", "catalog"]
 
 
@@ -108,21 +110,26 @@ def _code_zip(templates: set[str] | None = None) -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def build_notebook(jobs: list[dict], files: dict[str, dict[str, Path]]) -> dict:
+def _input_name(jid: str, key: str, p: Path) -> str:
+    return f"{jid}_{key}{Path(p).suffix.lower()}"
+
+
+def _input_bytes(files: dict[str, dict[str, Path]]) -> int:
+    return sum(Path(p).stat().st_size for fs in files.values() for p in fs.values())
+
+
+def build_notebook(jobs: list[dict], files: dict[str, dict[str, Path]], inline: bool = True) -> dict:
+    """inline=False: the input files come from the attached private dataset (see _upload_inputs), not the notebook."""
     inputs: dict[str, str] = {}
-    total = 0
     job_specs = []
     for j in jobs:
         spec = {"id": j["id"], "model": j["model"], "mode": j["mode"], "params": j.get("params", {}), "files": {}}
         for k, p in (files.get(j["id"]) or {}).items():
-            data = Path(p).read_bytes()
-            total += len(data)
-            name = f"{j['id']}_{k}{Path(p).suffix.lower()}"
-            inputs[name] = base64.b64encode(data).decode()
+            name = _input_name(j["id"], k, p)
+            if inline:
+                inputs[name] = base64.b64encode(Path(p).read_bytes()).decode()
             spec["files"][k] = f"__INPUTS__/{name}"
         job_specs.append(spec)
-    if total > MAX_INLINE_MB * 1024 * 1024:
-        raise RuntimeError(f"Your input files are {total / 1e6:.0f} MB; Kaggle jobs take up to {MAX_INLINE_MB} MB. Use a shorter clip or smaller image.")
 
     setup = f'''import base64, io, json, os, subprocess, sys, zipfile, pathlib
 SCRATCH = pathlib.Path("/kaggle/temp") if pathlib.Path("/kaggle/temp").exists() else pathlib.Path("/tmp/homefield")
@@ -133,7 +140,11 @@ for name, b64 in INPUT_FILES.items():
     (INPUTS / name).write_bytes(base64.b64decode(b64))
 jobs = JOBS
 for j in jobs:
-    j["files"] = {{k: v.replace("__INPUTS__", str(INPUTS)) for k, v in j["files"].items()}}
+    for k, v in j["files"].items():
+        p = pathlib.Path(v.replace("__INPUTS__", str(INPUTS)))
+        if not p.exists():   # bigger inputs arrive through the attached private dataset under /kaggle/input
+            p = next(pathlib.Path("/kaggle/input").rglob(p.name), p)
+        j["files"][k] = str(p)
 pathlib.Path("/kaggle/working/jobs.json").write_text(json.dumps(jobs))
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv", "pyyaml", "httpx", "huggingface_hub"], check=True)
 r = subprocess.run([sys.executable, "-m", "homefield.workers.kaggle_worker", "/kaggle/working/jobs.json"], cwd=CODE)
@@ -151,23 +162,60 @@ print("worker exit code", r.returncode)'''
                                          "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
 
 
-def push(jobs: list[dict], files: dict[str, dict[str, Path]]) -> dict:
+def push(jobs: list[dict], files: dict[str, dict[str, Path]], on_step=None) -> dict:
+    on_step = on_step or (lambda msg: None)
     user = username()
     if not user:
         raise RuntimeError("Kaggle username unknown. Add KAGGLE_USERNAME in Settings (your kaggle.com profile name).")
+    total = _input_bytes(files)
+    if total > MAX_INPUT_MB * 1024 * 1024:
+        raise RuntimeError(f"Your input files are {total / 1e6:.0f} MB; Kaggle jobs take up to {MAX_INPUT_MB} MB. Use a shorter clip or smaller image.")
     batch = f"batch_{int(time.time())}"
     folder = DATA / "kaggle" / batch
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "job.ipynb").write_text(json.dumps(build_notebook(jobs, files)), encoding="utf-8")
+    inline = total <= INLINE_LIMIT
+    if not inline:
+        on_step(f"Uploading your files to Kaggle ({total / 1e6:.1f} MB)…")
+    sources = [] if inline else [_upload_inputs(user, jobs, files, folder)]
+    (folder / "job.ipynb").write_text(json.dumps(build_notebook(jobs, files, inline=inline)), encoding="utf-8")
     meta = {"id": f"{user}/{KERNEL_SLUG}", "title": KERNEL_SLUG, "code_file": "job.ipynb", "language": "python",
             "kernel_type": "notebook", "is_private": "true", "enable_gpu": "true", "enable_internet": "true",
-            "machine_shape": "NvidiaTeslaT4", "dataset_sources": [], "competition_sources": [], "kernel_sources": [],
+            "machine_shape": "NvidiaTeslaT4", "dataset_sources": sources, "competition_sources": [], "kernel_sources": [],
             "model_sources": []}
     (folder / "kernel-metadata.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
-    r = _run(["kernels", "push", "-p", str(folder), "--accelerator", "NvidiaTeslaT4"], timeout=300)
+    on_step("Sending the job to Kaggle. This can take a few minutes while Kaggle finds a free GPU…")
+    # 22 Dec 2026 test: a push took about 2 minutes to return; leave room for a busy Kaggle
+    r = _run(["kernels", "push", "-p", str(folder), "--accelerator", "NvidiaTeslaT4"], timeout=900)
     if r.returncode != 0 or "error" in (r.stdout + r.stderr).lower() and "successfully" not in (r.stdout + r.stderr).lower():
         raise RuntimeError("Kaggle push failed: " + (r.stderr or r.stdout)[-800:])
     return {"batch": batch, "kernel": meta["id"], "folder": str(folder), "pushed_at": time.time()}
+
+
+def _upload_inputs(user: str, jobs: list[dict], files: dict[str, dict[str, Path]], folder: Path) -> str:
+    """Put this batch's photos/videos in the user's PRIVATE dataset <user>/homefield-inputs (a new version per batch)
+    and wait until Kaggle has processed it, so the notebook can attach it."""
+    ds = f"{user}/{INPUTS_SLUG}"
+    d = folder / "inputs"
+    d.mkdir(exist_ok=True)
+    for j in jobs:
+        for k, p in (files.get(j["id"]) or {}).items():
+            shutil.copy2(p, d / _input_name(j["id"], k, p))
+    (d / "dataset-metadata.json").write_text(json.dumps({"title": INPUTS_SLUG, "id": ds, "licenses": [{"name": "CC0-1.0"}]}),
+                                             encoding="utf-8")
+    exists = _run(["datasets", "status", ds], timeout=60)
+    known = exists.returncode == 0 and not any(w in (exists.stdout + exists.stderr).lower() for w in ("404", "not found", "error"))
+    args = ["datasets", "version", "-p", str(d), "-m", folder.name, "-r", "skip"] if known else ["datasets", "create", "-p", str(d), "-r", "skip"]
+    r = _run(args, timeout=1800)
+    if r.returncode != 0:
+        raise RuntimeError("Uploading your files to Kaggle failed: " + (r.stderr or r.stdout)[-600:])
+    for _ in range(90):   # up to ~15 min; usually under a minute
+        s = (_run(["datasets", "status", ds], timeout=60).stdout or "").strip().lower()
+        if "ready" in s:
+            return ds
+        if "error" in s:
+            raise RuntimeError(f"Kaggle could not process your uploaded files (dataset {ds}): {s[:200]}")
+        time.sleep(10)
+    raise RuntimeError("Kaggle is still processing your uploaded files after 15 minutes. Try again later.")
 
 
 def poll(kernel: str) -> str:
@@ -191,10 +239,15 @@ def fetch(kernel: str, folder: Path) -> dict:
 
 def run_batch(jobs: list[dict], files: dict[str, dict[str, Path]], job_dirs: dict[str, Path], report) -> dict[str, list[Path] | str]:
     """Push one notebook for these jobs, wait, and return {job_id: [files] or error}."""
-    for j in jobs:
-        report(j["id"], 0.02, "Packing your job for Kaggle…")
-    info = push(jobs, files)
     t0 = time.time()
+
+    def step(msg: str) -> None:
+        for j in jobs:
+            report(j["id"], 0.02, msg)
+
+    step("Packing your job for Kaggle…")
+    # uploading inputs and `kernels push` take a few minutes, so say what we are waiting for
+    info = push(jobs, files, on_step=step)
     last = ""
     while True:
         time.sleep(30)

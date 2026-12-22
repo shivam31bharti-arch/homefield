@@ -9,6 +9,78 @@ import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, M
 
 const modeLabel = (m) => (m.label === "Tts" ? "Text to speech" : m.label);
 
+// ------------------------------------------------------------------ prompt presets (catalog/presets.yaml)
+function presetsFor(cat, tool, modelId, mode) {
+  return (cat?.presets?.[tool] || []).filter((pr) =>
+    // a model with real camera controls (Fun Camera) gets those, not the "camera sentence" presets
+    !(pr.group === "camera" && mode.choices?.camera) &&
+    (!pr.applies_to || pr.applies_to.some((a) => a === modelId || a === `${modelId}:${mode.id}`)));
+}
+
+const choiceOf = (c) => (typeof c === "string" ? { value: c, label: c } : c);
+
+function CameraChips({ tool }) {
+  const { resolve, patchSel } = useStore();
+  const { s, mode } = resolve(tool);
+  const list = (mode.choices?.camera || []).map(choiceOf);
+  const value = s.params.camera || "Zoom In";
+  return (
+    <div className="fgroup"><Label>Camera move</Label>
+      <div className="chips">{list.map((c) => (
+        <button key={c.value} className={`chip ${value === c.value ? "on" : ""}`}
+                onClick={() => patchSel(tool, (x) => { x.params.camera = c.value; })}>{c.label}</button>))}</div>
+    </div>
+  );
+}
+
+// A template preset rewrites the prompt around what the user typed; an `append` preset adds one sentence and
+// replaces the sentence of another preset from the same group (one camera move at a time).
+export function applyPreset(prompt, pr, groupPresets) {
+  let base = (prompt || "").trim();
+  for (const other of groupPresets) {
+    if (other.append && base.endsWith(other.append)) base = base.slice(0, -other.append.length).trim();
+  }
+  if (pr.template) return pr.template.replace("{prompt}", base || pr.example || "").replace(/\s+\.\s*$/, ".").trim();
+  if (!base) return pr.append;
+  return `${base.replace(/[.,;]?$/, ".")} ${pr.append}`.replace(/\.\./g, ".");
+}
+
+function PresetChips({ tool, compact }) {
+  const { cat, resolve, patchSel } = useStore();
+  const { s, o, mode } = resolve(tool);
+  const list = presetsFor(cat, tool, o.id, mode);
+  if (!list.length) return null;
+  const prompt = s.params.prompt || "";
+  const groups = [...new Set(list.map((pr) => pr.group || "look"))];
+  // s.preset = {id, raw, out}: the user's own words before a template wrapped them, so a second template
+  // replaces the first instead of wrapping it again
+  const isOn = (pr) => (pr.append ? prompt.trim().endsWith(pr.append) : s.preset?.id === pr.id && prompt === s.preset.out);
+  const pick = (pr) => patchSel(tool, (x) => {
+    const same = list.filter((q) => (q.group || "look") === (pr.group || "look"));
+    if (pr.template) {
+      const raw = x.preset && x.params.prompt === x.preset.out ? x.preset.raw : (x.params.prompt || "");
+      const out = applyPreset(raw, pr, same);
+      x.params.prompt = out;
+      x.preset = { id: pr.id, raw, out };
+    } else {
+      x.params.prompt = applyPreset(x.params.prompt, pr, same);
+    }
+  });
+  return (
+    <div className={`presets ${compact ? "compact" : ""}`}>
+      {groups.map((g) => (
+        <div key={g} className="preset-row">
+          <span className="preset-label">{g === "camera" ? "Camera" : tool === "music" ? "Style" : "Presets"}</span>
+          {list.filter((pr) => (pr.group || "look") === g).map((pr) => (
+            <button key={pr.id} className={`pchip sm ${isOn(pr) ? "on" : ""}`} title={pr.template || pr.append}
+                    onClick={() => pick(pr)}>{pr.name}</button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function useCols(key, def) {
   const [cols, setCols] = useState(() => Number(localStorage.getItem(key)) || def);
   useEffect(() => { localStorage.setItem(key, String(cols)); }, [key, cols]);
@@ -101,6 +173,7 @@ function PromptBar({ tool }) {
     <div className="pbar-wrap">
       {needsConsent(tool, mode.id) && <div className="pbar-note"><Consent tool={tool} /></div>}
       <DownloadNote tool={tool} />
+      <PresetChips tool={tool} compact />
       <div className="pbar">
         <div className="pbar-left">
           <div className="pbar-main">
@@ -255,6 +328,7 @@ function SidePanel({ tool }) {
                 <span className="pf-count">{(p.prompt || "").length}</span>
               </div>
             </div>
+            <PresetChips tool={tool} />
             {mode.prompt_hint && <small className="hint">{mode.prompt_hint}</small>}
             {tool === "voice" && o.id === "voxcpm2" && <small className="hint">Voice design: start with a description in brackets, e.g. <i>(A calm, deep male voice) Hello…</i></small>}
           </div>
@@ -271,6 +345,7 @@ function SidePanel({ tool }) {
           </div>
         )}
         {tool === "voice" && (o.id === "kokoro" || o.backend === "gemini") && <div className="fgroup"><Label>Voice</Label><VoicePicker tool={tool} /></div>}
+        {inputs.has("camera") && mode.choices?.camera && <CameraChips tool={tool} />}
 
         {(showAspect || showLen || showQuality || inputs.has("multiplier")) && (
           <div className="fgroup settings-grid">

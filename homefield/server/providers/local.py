@@ -86,6 +86,8 @@ def _phase(class_type: str, title: str) -> str | None:
         return "Reading your prompt"
     if "sampler" in c or "sample" in c:
         return "Generating"
+    if "vsr" in c or "seedvr2" in c or "upscale" in c:
+        return "Upscaling"            # RelayVSR's VSRDecode does most of the work: not "finishing up"
     if "decode" in c:
         return "Finishing up"
     if c.startswith("save") or "combine" in c:
