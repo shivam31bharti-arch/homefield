@@ -1,44 +1,17 @@
 // Explore (home), Assets (everything you made) and Models (what runs on this PC).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, shortGpu } from "./api";
 import { NEW_BADGE, TOOL, TOOLS } from "./tools";
 import { Masonry, ModelArt } from "./components";
+import { ArtMedia, FEATURE_ART, Inspiration, MotionShow, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
 
 // ------------------------------------------------------------------ explore
-// Newest images/videos per tool, used as card art (tool art when there is none yet).
-function useLatest() {
-  const { jobList } = useStore();
-  return useMemo(() => {
-    const m = {};
-    for (const j of jobList) {
-      const o = j.outputs?.[0];
-      if (j.status === "done" && o && (o.kind === "image" || o.kind === "video")) (m[j.tool] ||= []).push(o);
-    }
-    return m;
-  }, [jobList]);
-}
-
-// Plays only while it is on screen, so a page full of clips doesn't eat memory and CPU during a job.
-function LoopVideo({ src }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const v = ref.current;
-    if (!v || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.25 });
-    io.observe(v);
-    return () => io.disconnect();
-  }, [src]);
-  return <video ref={ref} src={src} muted loop playsInline preload="metadata" />;
-}
-
-function Art({ out, tool, className = "ex-art" }) {
+function Art({ art, tool, className = "ex-art" }) {
   return (
     <div className={`${className} t-${tool}`}>
-      {out?.kind === "image" ? <img src={out.url} alt="" loading="lazy" />
-        : out?.kind === "video" ? <LoopVideo src={out.url} />
-        : <span className="glass-icon"><Icon name={TOOL[tool].icon} size={44} /></span>}
+      <ArtMedia art={art} />
       {NEW_BADGE.has(tool) && <span className="new">New</span>}
       <span className="go-chip"><Icon name="arrowR" size={15} /></span>
     </div>
@@ -49,12 +22,11 @@ const FEATURES = [["image", "Create image", "turn words into pictures"], ["video
                   ["motion", "Motion control", "copy any move"]];
 
 function FeatureRow() {
-  const latest = useLatest();
   return (
     <div className="feat-row">
       {FEATURES.map(([t, a, b]) => (
         <a key={t} href={`#/${t}`} className="feat">
-          <Art out={latest[t]?.[0]} tool={t} className="feat-art" />
+          <Art art={FEATURE_ART[t]} tool={t} className="feat-art" />
           <span className="feat-cap">{a}: <span>{b}</span></span>
         </a>
       ))}
@@ -80,14 +52,14 @@ function PromoRow() {
     <div className="promo-row">
       <div className="promo">
         <span className="promo-pill">Free &amp; open source</span>
-        <h2>Your own AI studio<em>on your own PC</em></h2>
+        <h2>Your own AI studio <em>on your own PC</em></h2>
         <p>Images, video, voice, music, motion and upscaling with the best open models that fit {shortGpu(m.name) || "your computer"}. No credits. No watermark.</p>
         <button className="btn accent" onClick={() => go(picks[0]?.tool || "image")}>Start creating<Icon name="arrowR" size={15} /></button>
       </div>
       <div className="tiles">
         {tiles.map((t) => (
           <button key={t.key} className="mtile" onClick={t.onClick}>
-            <ModelArt tool={t.tool} size={34} />
+            <img src={toolThumb(t.tool)} alt="" />
             {t.badge && <span className={`badge ${t.badge[0]}`}>{t.badge[1]}</span>}
             <b>{t.name}</b>
             <small>{t.sub}</small>
@@ -99,12 +71,11 @@ function PromoRow() {
 }
 
 function ToolGrid() {
-  const latest = useLatest();
   return (
     <div className="ex-grid">
       {TOOLS.map((t) => (
         <a key={t} href={`#/${t}`} className="ex-card">
-          <Art out={latest[t]?.[1] || latest[t]?.[0]} tool={t} />
+          <Art art={TOOL_ART[t]} tool={t} />
           <b>{TOOL[t].name}</b>
           <small>{TOOL[t].desc}</small>
         </a>
@@ -118,7 +89,7 @@ function WideRow() {
   return (
     <div className="wide-row">
       <div className="wide">
-        <span className="glass-icon"><Icon name="cloud" size={64} /></span>
+        <div className="wide-art"><ArtMedia art={WIDE_ART.cloud} /></div>
         <div className="wide-k">Weak PC? <span>About 30 h a week</span><span>Free</span></div>
         <h2>Free cloud GPUs</h2>
         <p>No strong graphics card? Homefield sends the job to your own Kaggle account and brings the result back here.</p>
@@ -126,7 +97,7 @@ function WideRow() {
           <Icon name={state.kaggle.configured ? "check" : "cloud"} size={16} />{state.kaggle.configured ? "Kaggle is connected" : "Connect Kaggle"}</button>
       </div>
       <div className="wide alt">
-        <span className="glass-icon"><Icon name="sparkle" size={52} /></span>
+        <div className="wide-art"><ArtMedia art={WIDE_ART.upscale} /></div>
         <div className="wide-k">The clarity layer</div>
         <h2>Upscale anything</h2>
         <p>Sharper, bigger and smoother images and videos.</p>
@@ -160,6 +131,9 @@ export function Explore() {
       <PromoRow />
       <div className="sec-head"><h2>Create anything</h2><a href="#/models">All models<Icon name="chev" size={14} /></a></div>
       <ToolGrid />
+      <MotionShow />
+      <div className="sec-head"><h2>Get inspired</h2><span className="dim">Made with Homefield's own models. Click one to use its prompt.</span></div>
+      <Inspiration />
       <div className="sec-head"><h2>Your creations</h2>{recent.length > 0 && <a href="#/assets">Open Assets<Icon name="chev" size={14} /></a>}</div>
       {recent.length ? <Masonry jobs={recent} wall /> : <div className="callout"><Icon name="sparkle" size={18} /><span>Nothing here yet. Pick a tool above and make your first image, video or voice.</span></div>}
       <WideRow />
