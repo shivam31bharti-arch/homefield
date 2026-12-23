@@ -193,6 +193,7 @@ def _log_tail(path: Path, lines: int = 25) -> str:
 
 
 _start_lock = threading.Lock()
+_proc: subprocess.Popen | None = None      # the ComfyUI this program started itself
 
 
 def start(wait: int = 180) -> bool:
@@ -203,6 +204,7 @@ def start(wait: int = 180) -> bool:
 
 
 def _start(wait: int) -> bool:
+    global _proc
     if is_running():
         other = other_install()
         if other:
@@ -219,6 +221,7 @@ def _start(wait: int) -> bool:
         kwargs["start_new_session"] = True
     proc = subprocess.Popen([str(comfy_python()), *launch_args()], cwd=COMFY_DIR, stdout=log, stderr=log,
                             env=ENV, **kwargs)
+    _proc = proc
     before = catalog.read_state("comfyui_pid") or {}
     catalog.write_state("comfyui_pid", {"pid": proc.pid, "port": PORT, "started": time.time()})
     t0 = time.time()
@@ -241,7 +244,8 @@ def stop() -> None:
     info = catalog.read_state("comfyui_pid")
     if not info or not info.get("pid"):
         return
-    if is_running():   # a stale pid may belong to another program by now
+    ours = _proc is not None and _proc.pid == info["pid"] and _proc.poll() is None   # also while it still warms up
+    if ours or is_running():   # a stale pid may belong to another program by now
         try:
             if IS_WIN:
                 subprocess.run(["taskkill", "/PID", str(info["pid"]), "/T", "/F"], capture_output=True)

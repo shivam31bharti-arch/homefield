@@ -3,8 +3,8 @@
 //   horse.mp4 (first frame Nano Banana 3, video Seedance 2.6), 22 Dec 2026;
 //   motion.mp4: its first 2 s are real footage ("A Woman Dancing" by Yan Krukau, Pexels video 7315669, free Pexels licence),
 //   the next 4 s are motion transfers of that same dance; motion.webp is a frame of it.
-// Pictures and voice: Z-Image Turbo, Krea 2 Turbo, FLUX.3 Image Klein, Kokoro. dragon.mp4: Wan 2.2 5B + FastWan. app-restyle.mp4: Wan 2.2 Fun
-// Control over tiger.mp4. bike, whale, saturn, tiger and dragonflf.mp4: MiniMax H3 (6-step) on a 12 GB RTX 5070, Dec 2026
+// Pictures and voice: Z-Image Turbo, Krea 2 Turbo, FLUX.3 Image Klein, Kokoro. app-restyle.mp4: Wan 2.2 Fun
+// Control over tiger.mp4. bike, whale, saturn, tiger, dragon.mp4 and dragonflf.mp4: MiniMax H3 (6-step) on a 12 GB RTX 5070, Dec 2026
 // (Powered by MiniMax H3). app-*.webp: the edit presets run with FLUX.3 Image Klein on portraits of a different made-up
 // person for every card, and on rain.webp and whale.webp.
 // Files: webui/public/showcase -> /static/showcase.
@@ -19,12 +19,13 @@ const clip = (name) => ({ kind: "video", url: at(`${name}.mp4`), poster: at(`${n
 // The big cards at the top of Explore
 export const FEATURE_ART = { animate: clip("bike"), video: clip("horse"), motion: clip("motion") };
 // One picture per tool, for the tool cards and the "How it works" steps
-export const TOOL_ART = { image: img("fashion"), edit: img("goldface"), video: clip("dragon"), motion: clip("motion"),
+// The dragon: close-up (dragonflf) in small places, wide shot (dragon) in big ones.
+export const TOOL_ART = { image: img("fashion"), edit: img("goldface"), video: clip("dragonflf"), motion: clip("motion"),
                           lipsync: img("anchor"), voice: img("voice"), music: img("music"), upscale: img("house") };
 export const FAN_ART = { image: ["astronaut", "fashion", "anime", "food"], edit: ["app-relight", "app-outfit", "app-hairstyle", "app-neon-light"],
-                         video: ["horse", "bike", "whale", "dragon"], motion: ["motion", "astronaut", "app-restyle-poster", "bike"],
+                         video: ["horse", "bike", "whale", "dragonflf"], motion: ["motion", "astronaut", "app-restyle-poster", "bike"],
                          lipsync: ["goldface", "anchor", "rain", "fashion"], voice: ["voice", "anchor", "music", "rain"],
-                         music: ["music", "voice", "anime", "bike"], upscale: ["house", "whale", "shoe", "dragon"] };
+                         music: ["music", "voice", "anime", "bike"], upscale: ["house", "whale", "shoe", "dragonflf"] };
 export const fanArt = (tool) => (FAN_ART[tool] || FAN_ART.image).map((n) => at(`${n}.webp`));
 export const toolThumb = (tool) => TOOL_ART[tool].poster || TOOL_ART[tool].url;
 export const WIDE_ART = { cloud: clip("whale"), upscale: img("house") };
@@ -33,10 +34,10 @@ export const artOf = (name, moving) => (moving ? clip(name) : img(name));
 // The picture beside each model name. Models without their own picture take their tool's.
 const MODEL_ART = { "z-image-turbo": "fashion", "flux3-klein": "goldface", "krea2-turbo": "anime", "ming-image": "shoe", "h3-image": "rain",
                     "nvidia-flux3-klein": "food", "nvidia-flux2-klein": "house", "flux2-klein-4b": "rain", "qwen-image-edit": "app-outfit", birefnet: "app-cutout",
-                    "h3-flex": "bike", h3: "whale", fasth3: "astronaut", "wan22-5b": "dragon", "wan22-5b-fast": "dragon", "wan21-fun-camera": "whale", "ltx-2.5": "horse",
+                    "h3-flex": "bike", h3: "whale", fasth3: "astronaut", "wan22-5b": "dragonflf", "wan22-5b-fast": "dragonflf", "wan21-fun-camera": "whale", "ltx-2.5": "horse",
                     "wan-animate-2": "motion", "wan22-5b-control": "app-restyle-poster", "scail-2": "astronaut", "ltx-2.3-avatar": "anchor", infinitetalk: "goldface",
                     voxcpm2: "voice", kokoro: "anchor", "ace-music-flash": "music", "ace-step-1.5": "anime", "minimax-music-3": "bike", "stable-audio-3": "lighthouse",
-                    "seedvr2-7b": "house", "seedvr2-3b": "shoe", relayvsr: "dragon", "frame-interp": "horse", "real-esrgan": "whale" };
+                    "seedvr2-7b": "house", "seedvr2-3b": "shoe", relayvsr: "dragonflf", "frame-interp": "horse", "real-esrgan": "whale" };
 export const modelThumb = (id, tool) => (MODEL_ART[id] ? at(`${MODEL_ART[id]}.webp`) : fanArt(tool)[0]);
 
 // Clips made with MiniMax H3 on this PC. Click = the same prompt in Create Video.
@@ -49,8 +50,8 @@ export const H3_WALL = [
 
 // The inspiration wall. "Use" puts the prompt into the right tool.
 export const WALL = [
-  { tool: "video", art: clip("dragon"), size: "w2", name: "Dragon on the ridge",
-    prompt: "Real wildlife documentary footage, long telephoto lens. The dragon breathes slowly, turns its heavy head and lifts its wings a little, steam leaves its nostrils, loose snow slides off the rock, natural light" },
+  { tool: "video", art: clip("dragon"), size: "w2", name: "Dragon fire",
+    prompt: "Real film footage, very long telephoto lens on a tripod, the camera does not move. A huge dragon stands on a snowy slope. It breathes in, then it pushes its head forward, opens its jaws and breathes out an immense blast of fire without a stop until the end: big billowing masses of orange and yellow flame, blurred by their speed, with a white-hot core near the mouth and deep red edges that melt into heavy black smoke. Warm light flickers on its head, its chest and the snow, and steam rises from the snow. The dragon is heavy; wings and feet stay planted on the ground. Sound: wind, then the deep roar of an enormous fire." },
   { tool: "image", art: img("goldface"), name: "Gold leaf portrait",
     prompt: "Dramatic close-up portrait of a man with gold leaf patterns painted across his face, black turtleneck, black background, single warm key light, intense gaze, luxury campaign photography" },
   { tool: "image", art: img("rain"), name: "Neon rain",
@@ -78,8 +79,10 @@ export const SAMPLES = {
                 "Hi! I am a sample voice from Homefield. I was made on a laptop with no graphics card, in a few seconds, for free.",
                 { voice: "af_heart" }, { took: 5.5 }),
   image: sample("image", "image", "fashion.webp", "Z-Image Turbo", WALL.find((w) => w.name === "Cobalt editorial").prompt, { aspect: "4:3" }),
-  video: sample("video", "video", "dragon.mp4", "Wan 2.2", WALL.find((w) => w.name === "Dragon on the ridge").prompt, { aspect: "16:9" }),
+  video: sample("video", "video", "dragon.mp4", "MiniMax H3", WALL.find((w) => w.name === "Dragon fire").prompt, { aspect: "16:9" }),
 };
+// Assets shows them as small tiles, so the dragon is the close-up there.
+export const TILE_SAMPLES = Object.values({ ...SAMPLES, video: sample("video", "video", "dragonflf.mp4", "MiniMax H3", SAMPLES.video.params.prompt, { aspect: "16:9" }) });
 export const SAMPLE_NOTE = "Sample made with Homefield's own models. Your own results appear here.";
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

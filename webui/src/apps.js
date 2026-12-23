@@ -1,12 +1,12 @@
 // One-click apps: each opens the right page, tab and preset with the words filled in. `need` = the model must be able to
 // do the tab on this computer (or on Kaggle), else the card is switched off and says why.
-// `before`: a small picture of the photo it started from (<art>-before.webp).
+// `at`: which part of a wide clip the tall card shows. `before`: a small picture of the photo it started from (<art>-before.webp).
 export const APP_KINDS = [["all", "All"], ["video", "Video"], ["photo", "Photo"], ["sound", "Sound"]];
 
 export const APPS = [
   { id: "animate", kind: "video", name: "Photo to video", sub: "Bring any photo to life", tool: "video", tab: "i2v", art: "bike", clip: true, hot: true,
     prompt: "The subject moves naturally, hair and clothes react to the wind, small things in the background keep moving. The camera glides slowly closer. Soft natural sound." },
-  { id: "morph", kind: "video", name: "First to last frame", sub: "Two photos, one smooth shot", tool: "video", tab: "flf2v", art: "dragonflf", clip: true, isNew: true,
+  { id: "morph", kind: "video", name: "First to last frame", sub: "Two photos, one smooth shot", tool: "video", tab: "flf2v", art: "dragonflf", at: "66% 50%", clip: true, isNew: true,
     prompt: "One smooth continuous shot that moves from the first picture to the last. Natural movement, no cuts." },
   { id: "dance", kind: "video", name: "Copy a dance", sub: "Your character does the moves", tool: "motion", tab: "motion", art: "motion", clip: true, hot: true },
   { id: "restyle", kind: "video", name: "Restyle a video", sub: "Same moves, new look", tool: "motion", tab: "restyle", art: "app-restyle", clip: true, isNew: true, preset: "re-paper" },
