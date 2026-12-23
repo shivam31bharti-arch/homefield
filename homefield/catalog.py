@@ -80,6 +80,23 @@ def effective_mode(m: dict, mode_name: str, kaggle: bool | None = None) -> dict:
     return mode
 
 
+def max_work(m: dict, vram: float | None = None) -> float | None:
+    """The longest clip this GPU can make, as megapixels x seconds (`gpu_limit` in models.yaml, measured on real cards or
+    with a card limited to that size). None = no limit known. More than this ends in "out of memory"."""
+    if vram is None:
+        vram = ((read_state("profile", {}) or {}).get("primary_gpu") or {}).get("vram_gb") or 0
+    return next((row["mp_secs"] for row in m.get("gpu_limit", []) if 0 < (vram or 0) < row["below"]), None)
+
+
+def longest(m: dict, mode: dict, quality: str | None, limit: float | None) -> float | None:
+    """The longest of the model's clip lengths that fits this GPU at this quality. 0 = none, None = no limit."""
+    size = mode.get("size") or {}
+    if not limit or not size or not m.get("durations"):
+        return None
+    mp = float(size.get(quality or "standard", size.get("standard", 1.0)))
+    return max((d for d in m["durations"] if mp * d <= limit + 0.01), default=0)
+
+
 def _overlay(mode: dict, over: dict) -> None:
     mode.update({k: v for k, v in over.items() if k not in ("fixed", "below")})
     if "fixed" in over:

@@ -1,11 +1,14 @@
 // The two creation layouts: the image gallery with a floating prompt bar, and the side-panel studio
 // (video, motion, lip sync, voice, music, upscale) with a history feed.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AppRow } from "./appcards";
 import { Icon } from "./icons";
 import { useStore } from "./store";
-import { ASPECTS, HOW, HOW_HEAD, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
-import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModelArt, ModelBadges, ModelPicker,
+import { fmtSecs } from "./api";
+import { ASPECTS, fitsGpu, HOW, HOW_HEAD, longest, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
+import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModeTabs, ModelArt, ModelBadges, ModelList, ModelRail,
          Popover, readiness, Seg, Slot, usePop } from "./components";
+import { PromptTools, ShortPromptHint } from "./help";
 import { CAST, fanArt, MotionStrip, SAMPLE_NOTE, SAMPLES } from "./showcase";
 
 const modeLabel = (m) => (m.label === "Tts" ? "Text to speech" : m.label);
@@ -178,14 +181,15 @@ function RunOnChip({ tool }) {
 
 function PromptBar({ tool }) {
   const { state, resolve, patchSel, upload, go, generate } = useStore();
-  const { s, o, mode, inputs, local } = resolve(tool);
-  const pick = usePop();
+  const r = resolve(tool);
+  const { s, mode, inputs, local } = r;
   const file = useRef(null);
   const ta = useRef(null);
   const p = s.params;
   const set = (k, v) => patchSel(tool, (x) => { x.params[k] = v; });
   const refs = ["image", "image2"].filter((k) => inputs.has(k));
-  const showAspect = inputs.has("aspect") || inputs.has("width") || !local;
+  const wantsPrompt = inputs.has("prompt");
+  const showAspect = (inputs.has("aspect") || inputs.has("width")) && !mode.keeps_shape;
   const showQuality = local && (inputs.has("aspect") || inputs.has("width") || inputs.has("megapixels"));
   useEffect(() => {
     const el = ta.current;
@@ -194,34 +198,28 @@ function PromptBar({ tool }) {
   const onKey = (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      if (readiness(state, s, o) === "ready") generate(tool);
+      if (readiness(state, r) === "ready") generate(tool);
     }
   };
   return (
     <div className="pbar-wrap">
       {needsConsent(tool, mode.id) && <div className="pbar-note"><Consent tool={tool} /></div>}
       <DownloadNote tool={tool} />
-      <PresetChips tool={tool} compact />
+      {wantsPrompt && <PresetChips tool={tool} compact />}
       <div className="pbar">
         <div className="pbar-left">
           <div className="pbar-main">
             {refs.length > 0 && <div className="pbar-refs">{refs.map((k) => <Slot key={k} tool={tool} k={k} modeId={mode.id} variant="thumb" />)}</div>}
-            <textarea ref={ta} rows={1} value={p.prompt || ""} placeholder={TOOL[tool].prompt} onKeyDown={onKey}
-                      onChange={(e) => set("prompt", e.target.value)} />
+            {wantsPrompt ? <textarea ref={ta} rows={1} value={p.prompt || ""} placeholder={TOOL[tool].prompt} onKeyDown={onKey}
+                                     aria-label={TOOL[tool].prompt} onChange={(e) => set("prompt", e.target.value)} />
+              : <p className="pbar-none">Add a photo and press Generate. No words needed: you get a PNG with a transparent background.</p>}
           </div>
+          <ShortPromptHint tool={tool} />
           <div className="pbar-chips">
             {tool === "image" && (
               <button className="pchip icon" title="Add a photo to edit it" onClick={() => file.current?.click()}><Icon name="plus" size={16} /></button>
             )}
-            <button className={`pchip model ${pick.open ? "on" : ""}`} onClick={pick.toggle} title="Choose a model">
-              <ModelArt tool={tool} size={20} /><span>{o.name}</span><Icon name="chev" size={14} className="dim" />
-            </button>
-            <ModelPicker tool={tool} pop={pick} prefer="up" />
-            {o.modes.length > 1 && (
-              <ChoiceChip icon="wand" label="Mode" value={mode.id} width={300}
-                          options={o.modes.map((m) => ({ value: m.id, label: modeLabel(m) }))}
-                          onPick={(v) => patchSel(tool, (x) => { x.mode = v; })} />
-            )}
+            {wantsPrompt && <PromptTools tool={tool} />}
             {showAspect && (
               <ChoiceChip icon="ratio" label="Aspect ratio" value={p.aspect} width={170}
                           options={ASPECTS.map((a) => ({ value: a, label: a }))} onPick={(v) => set("aspect", v)} />
@@ -230,9 +228,9 @@ function PromptBar({ tool }) {
               <ChoiceChip icon="gem" label="Quality" value={p.quality} width={220}
                           options={QUALITY.map(([v, l, sub]) => ({ value: v, label: l, sub }))} onPick={(v) => set("quality", v)} />
             )}
-            {local && o.kaggle && <RunOnChip tool={tool} />}
+            {local && mode.kaggle && <RunOnChip tool={tool} />}
             {inputs.has("seed") && <SeedChip value={p.seed} onChange={(v) => set("seed", v)} />}
-            <Stepper value={Number(p.count || 1)} onChange={(v) => set("count", v)} />
+            {wantsPrompt && <Stepper value={Number(p.count || 1)} onChange={(v) => set("count", v)} />}
           </div>
         </div>
         <GenerateButton tool={tool} variant="bar" />
@@ -260,7 +258,10 @@ export function ImageStudio({ tool }) {
           <SizeSlider cols={cols} setCols={setCols} />
         </div>
       </div>
-      {list.length ? <Masonry jobs={list} cols={cols} /> : <EmptyHero tool={tool} o={r.o} />}
+      <ModeTabs tool={tool} wide />
+      <ModelRail tool={tool} />
+      {tool === "edit" && list.length < 12 && <AppRow tool={tool} />}
+      {list.length ? <>{tool === "edit" && <div className="sec-head tight"><h2>Your edits</h2></div>}<Masonry jobs={list} cols={cols} /></> : tool !== "edit" && <EmptyHero tool={tool} o={r.o} />}
       <PromptBar tool={tool} />
     </div>
   );
@@ -269,23 +270,6 @@ export function ImageStudio({ tool }) {
 // ------------------------------------------------------------------ side-panel studio
 const GROUP_TABS = { video: ["video", "motion", "lipsync"], motion: ["video", "motion", "lipsync"], lipsync: ["video", "motion", "lipsync"],
                      voice: ["voice", "music"], music: ["voice", "music"], upscale: ["upscale"] };
-
-function PresetCard({ tool }) {
-  const { resolve } = useStore();
-  const pick = usePop();
-  const { s, o } = resolve(tool);
-  return (
-    <>
-      <button className={`preset t-${tool}`} onClick={pick.toggle}>
-        <span className="preset-art"><img src={fanArt(tool)[0]} alt="" /></span>
-        <span className="preset-top"><span className="kicker">Model</span><span className="change">Change<Icon name="chev" size={13} /></span></span>
-        <span className="preset-name">{o.name}</span>
-        <span className="badges"><ModelBadges o={o} backend={s.backend} compact /></span>
-      </button>
-      <ModelPicker tool={tool} pop={pick} prefer="down" />
-    </>
-  );
-}
 
 function Label({ children, right }) {
   return <div className="flabel"><span>{children}</span>{right}</div>;
@@ -312,14 +296,19 @@ function VoicePicker({ tool }) {
 
 function SidePanel({ tool }) {
   const { resolve, patchSel } = useStore();
-  const { s, o, mode, inputs, durations, local } = resolve(tool);
+  const { s, o, tab, mode, inputs, durations, local } = resolve(tool);
   const p = s.params;
   const set = (k, v) => patchSel(tool, (x) => { x.params[k] = v; });
   const slots = SLOT_KEYS.filter((k) => inputs.has(k));
-  const wantsPrompt = inputs.has("prompt") || (!local && tool !== "upscale");
-  const showAspect = inputs.has("aspect") || inputs.has("width") || (!local && tool === "video");
+  const wantsPrompt = inputs.has("prompt");
+  const sub = local ? o.modes.filter((m) => tab.modes.includes(m.id)) : [];      // e.g. 2x and 4x under "Video"
+  const showAspect = (inputs.has("aspect") || inputs.has("width")) && !mode.keeps_shape;
   const showQuality = local && (inputs.has("aspect") || inputs.has("width") || inputs.has("megapixels"));
-  const showLen = durations && (inputs.has("duration") || inputs.has("frames") || !local) && tool !== "upscale";
+  const showLen = durations && (inputs.has("duration") || inputs.has("frames")) && tool !== "upscale";
+  const capped = showLen && local && s.backend !== "kaggle" && mode.max_work;      // this GPU has a measured limit
+  const tooLong = (d) => (capped && !fitsGpu(mode, p.quality || "standard", d)
+    ? { disabled: true, sub: fitsGpu(mode, "standard", d) ? "Pick Standard for this" : fitsGpu(mode, "draft", d) ? "Pick Draft for this" : "Needs a bigger GPU" } : {});
+  const qualitySub = (q, sub) => (capped && longest(mode, q) < Math.max(...durations) ? `${sub} · up to ${longest(mode, q)}s on this PC` : sub);
   const tabs = GROUP_TABS[tool];
   return (
     <aside className="side">
@@ -328,18 +317,16 @@ function SidePanel({ tool }) {
           <div className="side-tabs">{tabs.map((t) => <a key={t} href={`#/${t}`} className={t === tool ? "on" : ""}>{TOOL[t].name}</a>)}</div>
         ) : <div className="side-title"><h2>{TOOL[tool].name}</h2><p>{TOOL[tool].desc}</p></div>}
 
-        <PresetCard tool={tool} />
-        {local && o.kaggle && (
+        <ModeTabs tool={tool} />
+        <ModelList tool={tool} />
+        {local && mode.kaggle && (
           <Seg value={s.backend} onPick={(v) => patchSel(tool, (x) => { x.backend = v; })}
                options={[{ value: "local", label: "This PC", disabled: !o.fits, title: o.fits ? "" : "Doesn't fit this PC" }, { value: "kaggle", label: "Kaggle · free GPU" }]} />
         )}
 
-        {o.modes.length > 1 && (
-          <div className="fgroup"><Label>Mode</Label>
-            <div className="mode-list">{o.modes.map((m) => (
-              <button key={m.id} className={m.id === mode.id ? "on" : ""} onClick={() => patchSel(tool, (x) => { x.mode = m.id; })}>{modeLabel(m)}</button>
-            ))}</div>
-          </div>
+        {sub.length > 1 && (
+          <Seg value={mode.id} onPick={(v) => patchSel(tool, (x) => { x.mode = v; })}
+               options={sub.map((m) => ({ value: m.id, label: modeLabel(m).replace(/^Upscale a video /, "") }))} />
         )}
 
         {slots.length > 0 && (
@@ -352,11 +339,12 @@ function SidePanel({ tool }) {
               <textarea rows={tool === "voice" ? 6 : 4} value={p.prompt || ""} placeholder={TOOL[tool].example}
                         onChange={(e) => set("prompt", e.target.value)} />
               <div className="prompt-foot">
-                <span className="pf-label">{TOOL[tool].prompt}</span>
+                <PromptTools tool={tool} />
                 {o.audio && <span className="pf-chip on"><Icon name="volume" size={13} />Sound on</span>}
                 <span className="pf-count">{(p.prompt || "").length}</span>
               </div>
             </div>
+            <ShortPromptHint tool={tool} />
             <PresetChips tool={tool} />
             {mode.prompt_hint && <small className="hint">{mode.prompt_hint}</small>}
             {tool === "voice" && o.id === "voxcpm2" && <small className="hint">Voice design: start with a description in brackets, e.g. <i>(A calm, deep male voice) Hello…</i></small>}
@@ -378,14 +366,15 @@ function SidePanel({ tool }) {
 
         {(showAspect || showLen || showQuality || inputs.has("multiplier")) && (
           <div className="fgroup settings-grid">
+            {mode.keeps_shape && showQuality && <small className="hint shape">The clip keeps the shape of your {mode.size?.shape_of === "video" ? "video" : "photo"}.</small>}
             {(showLen || showAspect || showQuality) && (
               <div className="set-row">
                 {showLen && <ChoiceChip icon="clock" label="Length" value={p.duration} width={170} prefer="auto"
-                                        options={durations.map((d) => ({ value: d, label: d >= 60 ? `${d / 60} min` : `${d}s` }))} onPick={(v) => set("duration", v)} />}
+                                        options={durations.map((d) => ({ value: d, label: d >= 60 ? `${d / 60} min` : `${d}s`, ...tooLong(d) }))} onPick={(v) => set("duration", v)} />}
                 {showAspect && <ChoiceChip icon="ratio" label="Aspect ratio" value={p.aspect} width={170} prefer="auto"
                                            options={ASPECTS.map((a) => ({ value: a, label: a }))} onPick={(v) => set("aspect", v)} />}
                 {showQuality && <ChoiceChip icon="gem" label="Quality" value={p.quality} width={220} prefer="auto"
-                                            options={QUALITY.map(([v, l, sub]) => ({ value: v, label: l, sub }))} onPick={(v) => set("quality", v)} />}
+                                            options={QUALITY.map(([v, l, sub]) => ({ value: v, label: l, sub: qualitySub(v, sub) }))} onPick={(v) => set("quality", v)} />}
               </div>
             )}
             {inputs.has("multiplier") && (
@@ -395,6 +384,7 @@ function SidePanel({ tool }) {
             )}
           </div>
         )}
+        {local && s.backend === "local" && showLen && <HeavyHint o={o} mode={mode} params={p} onDraft={() => patchSel(tool, (x) => { x.params.quality = "draft"; })} />}
         {inputs.has("seed") && (
           <div className="fgroup"><Label right={<button className="link" onClick={() => set("seed", "")}>Random</button>}>Seed</Label>
             <input className="inp" type="number" placeholder="random" value={p.seed ?? ""} onChange={(e) => set("seed", e.target.value)} />
@@ -405,6 +395,21 @@ function SidePanel({ tool }) {
       </div>
       <div className="side-foot"><GenerateButton tool={tool} variant="block" /></div>
     </aside>
+  );
+}
+
+// Long clips in High quality are the slowest thing a PC can be asked for: say so before the wait, not after it.
+function HeavyHint({ o, mode, params, onDraft }) {
+  const { howLong } = useStore();
+  if (!mode.size?.draft || params.quality === "draft") return null;
+  const secs = howLong(o, mode, params);
+  const draft = howLong(o, mode, { ...params, quality: "draft" });
+  const heavy = secs == null && o.tight?.length && params.quality === "high" && Number(params.duration) >= 8;
+  if (!heavy && !(secs > 420)) return null;
+  return (
+    <div className="note heavy"><Icon name="clock" size={14} />
+      <span>{secs ? `This takes about ${fmtSecs(secs)} on your PC.` : "Long clips in High are slow on your graphics card."} See it in Draft first{draft ? ` (about ${fmtSecs(draft)})` : ""}, then remake the one you like. <button type="button" className="link" onClick={onDraft}>Switch to Draft</button></span>
+    </div>
   );
 }
 

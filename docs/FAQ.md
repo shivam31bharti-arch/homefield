@@ -17,8 +17,27 @@ It depends on your graphics card, memory, country and what you want to make. Run
   time of day. At busy times answers can be slow. Press **Tab** to switch to `homefield-backup` (a free OpenCode Zen model).
 - **SMS verification sometimes fails for Indian (+91) numbers** and isn't offered in some countries. If it fails,
   use the `homefield-backup` agent. Homefield works the same.
-- NVIDIA's terms call the free API a trial for evaluation. Homefield only uses it for the setup assistant, not to make
-  your images or videos.
+- NVIDIA's terms call the free API a trial for evaluation. The setup assistant uses it in OpenCode. The studio only uses
+  it if you add the key in **Settings** yourself.
+
+## The NVIDIA key in the studio
+- Settings → **NVIDIA key** → paste → Save. Homefield then tries NVIDIA's text models and keeps the best one that answers.
+- It writes prompts (**Ideas**, **Improve**, **Fix it**) and makes pictures with FLUX.3 Klein and FLUX.2 Klein on NVIDIA's
+  servers. It can't edit your photos or make video: NVIDIA's free models don't offer that.
+- Your prompts are sent to NVIDIA when you use it. Without a key, everything is written on your PC.
+
+## My result looks generic
+- Short prompts give stock-photo results. Press **Improve** before you generate, or **Ideas** for a starting point.
+- On a finished result press **Not right? Fix it**, pick what is wrong, and make new versions. You can switch the model
+  there too: the one marked **Best quality** is slower but usually looks better.
+- **A clip changed the person or thing in my photo:** this happens now and then with every image-to-video model. Press
+  **Not right? Fix it → It changed my photo**, or just Rerun: another random seed often keeps it.
+- **Restyle a video looks weak:** download FLUX.2 Klein or FLUX.3 Klein too (Edit page). Homefield then redraws the first
+  picture in the new look and the video follows it. Without one, words alone have to do the work. Use a clip without cuts.
+
+## Can I leave the PC alone while it works?
+Yes. Homefield keeps the PC awake during jobs and downloads; the screen may turn off. Closing a laptop's lid still puts it
+to sleep: the job continues when you open it again.
 
 ## Hugging Face token (LTX-2.5 and FLUX.3 Klein)
 These models are "gated": you must accept their licence once. (LTX-2.3 lip-sync is not gated.)
@@ -44,10 +63,19 @@ These models are "gated": you must accept their licence once. (LTX-2.3 lip-sync 
 On 12 GB cards, the big video models (LTX-2.5, MiniMax H3) don't fully fit, so they borrow system RAM. Expect roughly
 5–11 minutes per 5-second clip on an RTX 5070. Tips: use **Draft** quality and short clips while you try ideas, close
 games and other GPU apps, and have 32 GB RAM. Pika H3 Flex and FastH3 are the fast H3 variants.
+Measured with H3 Flex on an RTX 5070 12 GB: 4 seconds in Draft about 2.7 minutes, 5 seconds in Standard about 5.4 minutes.
+The studio offers up to 5 seconds in High, 8 in Standard and 10 in Draft on 12 GB cards. Longer clips didn't fit in our tests.
+
+## Can I use MiniMax H3 with 8 GB?
+Yes, in a smaller size, where its licence allows it (not in the US, EU, UK or South Korea). With a 12 GB card limited to
+8 GB, a 4-second clip took about 1.6 minutes at 608×320 and 2.8 minutes at 832×480. You need 32 GB RAM and 45 GB of disk.
+The studio offers up to 4 seconds in High, 5 in Standard and 8 in Draft on these cards. Longer clips needed more than 8 GB in
+our tests, so they are switched off.
 
 ## It says "GPU memory is tight"
-The model will still run by offloading to RAM, just slower. If it crashes with "out of memory", use Draft quality or the
-lighter model Homefield suggests.
+The model will still run by offloading to RAM, just slower. Where we measured that a length and quality together don't fit your
+card, the studio switches that length off and says which quality it needs. If a job still stops with "out of memory", close
+other apps that use the graphics card, use Draft quality, or pick the lighter model Homefield suggests.
 
 ## Mac
 Apple Silicon runs Z-Image Turbo images (MLX), Kokoro voice, and small utilities locally. 16 GB+ Macs also get VoxCPM2.

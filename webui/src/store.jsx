@@ -1,7 +1,7 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { estimateCost, money, needsConsent, providerName, slotLabel, SLOT_KEYS, TOOLS } from "./tools";
+import { estimateCost, estimateSecs, fitParams, isPaid, modeFor, modelsFor, money, needsConsent, providerName, runState, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
@@ -17,9 +17,8 @@ const parseRoute = () => {
   return ROUTES.has(r) ? r : "explore";
 };
 
-// For quick actions: a model that's already downloaded (and picked for this PC) beats one that needs a download.
-const bestOption = (list) => list.find((o) => o.installed && o.recommended) || list.find((o) => o.installed)
-  || list.find((o) => o.recommended) || list[0];
+const USABLE = new Set(["ready", "download", "kaggle"]);     // free, and it really runs (here or on Kaggle)
+const backendOf = (o) => (o.backend !== "local" ? o.backend : o.fits ? "local" : "kaggle");
 
 const dlKey = (st) => JSON.stringify(Object.fromEntries(Object.entries(st?.downloads || {}).map(([k, v]) => [k, v.status])));
 const VIDEO_LIKE = ["video", "motion", "lipsync"];
@@ -100,45 +99,58 @@ export function StoreProvider({ children }) {
   // ---------------------------------------------------------------- selections
   const toolOptions = useCallback((tool) => cat?.tools?.[tool]?.options || [], [cat]);
 
+  // Models for one tab of a tool, best usable first: [{o, mode, st}]
+  const tabModels = useCallback((tool, tab) => modelsFor(state, toolOptions(tool), tab), [state, toolOptions]);
+
+  // The tabs of a tool that have at least one model in the catalog
+  const tabsOf = useCallback((tool) => TABS[tool].filter((t) => toolOptions(tool).some((o) => o.backend === "local" && modeFor(o, t))), [toolOptions]);
+
+  // The model a tab opens with: one that is ready beats one that needs a download; the plan's pick beats the rest.
+  // Never a paid model: with nothing free, the free model that needs a bigger GPU is shown and the page says so.
+  const bestFor = useCallback((tool, tab) => {
+    const list = tabModels(tool, tab);
+    return list.find((x) => x.st === "ready" && x.o.recommended) || list.find((x) => x.st === "ready" && !x.o.not_default)
+      || list.find((x) => x.st === "download" && x.o.recommended) || list.find((x) => x.st === "kaggle" && x.o.kaggle_pick)
+      || list.find((x) => USABLE.has(x.st)) || list.find((x) => x.o.backend === "local") || list[0] || null;
+  }, [tabModels]);
+
   const defaultSel = useCallback((tool) => {
-    const opts = toolOptions(tool);
-    const plan = state?.plan || {};
-    // Models marked not_default (e.g. frame interpolation on the Upscale page) only win when nothing else does.
-    const byId = Object.fromEntries(opts.map((x) => [x.id, x]));
-    const lastIfNotDefault = (l) => [...l.filter((x) => !x.not_default), ...l.filter((x) => x.not_default)];
-    const planPicks = (plan.picks || []).filter((p) => p.tool === tool && p.model && byId[p.model]);
-    const pick = planPicks.find((p) => !byId[p.model].not_default) || planPicks[0];
-    let o = pick ? byId[pick.model] : null;
-    // Never pre-select a paid model: with no free option for this PC, show the free model that needs a GPU
-    // (the page then says so) and let the user choose a paid one on purpose.
-    const free = lastIfNotDefault(opts.filter((x) => x.backend === "local"));
-    o = o || free.find((x) => x.fits && x.installed) || free.find((x) => x.fits)
-      || free.find((x) => x.kaggle && x.kaggle_pick) || free.find((x) => x.kaggle) || free[0] || opts[0];
-    if (!o) return null;
-    const backend = o.backend !== "local" ? o.backend : (pick?.where === "kaggle" || !o.fits) && o.kaggle ? "kaggle" : "local";
-    return { option: o.id, backend, mode: o.modes[0]?.id,
+    const tabs = TABS[tool].map((tab) => ({ tab, best: bestFor(tool, tab) })).filter((x) => x.best);
+    if (!tabs.length) return null;
+    const { tab, best } = tabs.find((x) => USABLE.has(x.best.st)) || tabs[0];
+    return { option: best.o.id, backend: best.st === "kaggle" ? "kaggle" : backendOf(best.o), tab: tab.id, mode: best.mode.id,
              params: { aspect: VIDEO_LIKE.includes(tool) ? "16:9" : "1:1", quality: "standard", count: 1 },
              files: {}, previews: {}, consent: false };
-  }, [toolOptions, state]);
+  }, [bestFor]);
 
   const rawSel = useCallback((tool, all = sels) => {
     const s = all[tool];
-    return s && toolOptions(tool).some((o) => o.id === s.option) ? s : defaultSel(tool);
-  }, [sels, toolOptions, defaultSel]);
+    if (!s) return defaultSel(tool);
+    const o = toolOptions(tool).find((x) => x.id === s.option);
+    if (o && runState(state, o) !== "locked") return s;
+    // the saved model is gone or doesn't run on this computer: keep the words and files, take a model that works
+    const d = defaultSel(tool);
+    return d && { ...d, params: { ...d.params, ...s.params }, files: s.files || {}, previews: s.previews || {} };
+  }, [sels, state, toolOptions, defaultSel]);
 
-  // Everything a tool page needs, normalised (valid mode, valid length).
+  // Everything a tool page needs, normalised (valid tab, mode and length).
   const resolve = useCallback((tool) => {
     const base = rawSel(tool);
     if (!base) return null;
     const s = clone(base);
     const o = toolOptions(tool).find((x) => x.id === s.option);
-    const mode = o.modes.find((m) => m.id === s.mode) || o.modes[0];
+    const can = TABS[tool].filter((t) => modeFor(o, t));
+    const tab = can.find((t) => t.id === s.tab) || can.find((t) => t.modes.includes(s.mode)) || can[0];
+    if (!tab) return null;
+    const mode = modeFor(o, tab, s.mode);
+    s.tab = tab.id;
     s.mode = mode.id;
-    const durations = mode.durations || o.modes[0].durations;
+    if (o.backend === "local") s.backend = !o.fits && mode.kaggle ? "kaggle" : s.backend === "kaggle" && mode.kaggle ? "kaggle" : "local";
+    const durations = mode.durations;
     if (durations && !durations.includes(Number(s.params.duration))) s.params.duration = durations[Math.min(1, durations.length - 1)];
-    const inputs = new Set(mode.inputs);
-    return { s, o, mode, inputs, durations, local: o.backend === "local" };
-  }, [rawSel, toolOptions]);
+    if (o.backend === "local" && s.backend !== "kaggle") s.params = fitParams(mode, s.params);
+    return { s, o, tab, mode, inputs: new Set(mode.inputs), durations, local: o.backend === "local", st: runState(state, o, mode) };
+  }, [rawSel, state, toolOptions]);
 
   const patchSel = useCallback((tool, fn) => {
     setSels((all) => {
@@ -150,9 +162,27 @@ export function StoreProvider({ children }) {
     });
   }, [rawSel]);
 
-  const chooseModel = useCallback((tool, o) => patchSel(tool, (s) => {
-    s.option = o.id; s.mode = o.modes[0].id;
-    s.backend = o.backend !== "local" ? o.backend : o.fits ? "local" : "kaggle";
+  // A tab keeps the chosen model when it can do that tab, else it takes the best one that runs.
+  const applyTab = useCallback((tool, s, tabId) => {
+    const tab = TABS[tool].find((t) => t.id === tabId);
+    if (!tab) return;
+    s.tab = tab.id;
+    const cur = toolOptions(tool).find((x) => x.id === s.option);
+    const mode = cur && modeFor(cur, tab, s.mode);
+    if (mode && runState(state, cur, mode) !== "locked") { s.mode = mode.id; return; }
+    const best = bestFor(tool, tab);
+    if (best) { s.option = best.o.id; s.mode = best.mode.id; s.backend = best.st === "kaggle" ? "kaggle" : backendOf(best.o); }
+  }, [bestFor, state, toolOptions]);
+
+  const chooseTab = useCallback((tool, tabId) => patchSel(tool, (s) => applyTab(tool, s, tabId)), [applyTab, patchSel]);
+
+  const chooseModel = useCallback((tool, o, tabId) => patchSel(tool, (s) => {
+    const can = TABS[tool].filter((t) => modeFor(o, t));
+    const tab = can.find((t) => t.id === (tabId || s.tab)) || can[0];
+    s.option = o.id;
+    s.tab = tab?.id;
+    s.mode = tab ? modeFor(o, tab, s.mode).id : o.modes[0].id;
+    s.backend = backendOf(o);
   }), [patchSel]);
 
   // ---------------------------------------------------------------- actions
@@ -175,11 +205,10 @@ export function StoreProvider({ children }) {
     if (!r) return false;
     const { s, o, mode, inputs } = r;
     const missing = SLOT_KEYS.filter((k) => inputs.has(k) && !s.files[k]
-      && !(k === "audio" && mode.id === "tts") && !(k === "image" && o.backend !== "local" && tool === "video")
-      && !(k === "image2" && o.backend !== "local"));
+      && !(k === "audio" && mode.id === "tts") && !(k === "image2" && o.backend !== "local"));
     if (needsConsent(tool, mode.id) && !s.consent) { toast("Tick the consent box first.", "bad"); return false; }
     if (missing.length) { toast(`Add: ${missing.map((k) => slotLabel(k, mode.id)).join(", ")}`, "bad"); return false; }
-    const wantsPrompt = inputs.has("prompt") || (o.backend !== "local" && tool !== "upscale");
+    const wantsPrompt = inputs.has("prompt");
     if (wantsPrompt && !(s.params.prompt || "").trim() && !["upscale", "motion"].includes(tool)) {
       toast("Type a prompt first.", "bad"); return false;
     }
@@ -187,13 +216,15 @@ export function StoreProvider({ children }) {
     const count = params.count || 1;
     delete params.count;
     if (params.seed === "" || params.seed == null) delete params.seed;
-    if (o.backend !== "local") {     // paid: say what it costs and ask before spending the user's money
+    if (isPaid(o.backend)) {     // paid: say what it costs and ask before spending the user's money
       const est = estimateCost(o, params, count);
       const cost = est != null ? `Estimated cost: about ${money(est)} (${o.price}${count > 1 ? `, ${count} results` : ""}).` : `Price: ${o.price}.`;
       if (!confirm(`This runs on ${providerName(o.backend)} with your own key and is charged to your account.\n${cost}\nPaid models in Homefield are in beta.\n\nGo ahead?`)) return false;
     }
+    // only the files this mode uses: a photo left over from another tab must not change the job
+    const files = Object.fromEntries(Object.entries(s.files).filter(([k]) => inputs.has(k)));
     const body = { tool, model: o.id, mode: o.backend === "local" ? mode.id : "default",
-                   backend: o.backend === "local" ? s.backend : o.backend, params, files: s.files, count };
+                   backend: o.backend === "local" ? s.backend : o.backend, params, files, count };
     try {
       const res = await api("/api/jobs", { method: "POST", body });
       setJobs((m) => { const n = new Map(m); res.jobs.forEach((j) => n.set(j.id, j)); return n; });
@@ -219,7 +250,7 @@ export function StoreProvider({ children }) {
   const jobAction = useCallback(async (j, act) => {
     try {
       if (act === "retry") {
-        if (!["local", "kaggle"].includes(j.backend)
+        if (isPaid(j.backend)
             && !confirm(`Run this paid job again? ${providerName(j.backend)} charges your account again.`)) return;
         const r = await api(`/api/jobs/${j.id}/retry`, { method: "POST" });
         setJobs((m) => { const n = new Map(m); r.jobs.forEach((x) => n.set(x.id, x)); return n; });
@@ -240,7 +271,8 @@ export function StoreProvider({ children }) {
         if (!o) { toast("That model isn't available any more.", "bad"); return; }
         patchSel(j.tool, (s) => {
           s.option = o.id;
-          s.mode = o.modes.some((m) => m.id === j.mode) ? j.mode : o.modes[0].id;
+          s.tab = TABS[j.tool].find((t) => (o.backend === "local" ? t.modes.includes(j.mode) : modeFor(o, t) && (t.id !== "t2v" || !j.files?.image)))?.id;
+          s.mode = j.mode;
           s.backend = o.backend === "local" ? (j.backend === "kaggle" ? "kaggle" : "local") : o.backend;
           s.params = { ...s.params, ...j.params, count: s.params.count || 1 };
           s.files = { ...(j.files || {}) };
@@ -251,32 +283,11 @@ export function StoreProvider({ children }) {
         toast("Settings loaded. Change anything, then Generate.");
       } else {
         const out = j.outputs[0];
-        const target = { animate: ["video", "image", "i2v"], upscale: ["upscale", out.kind === "video" ? "video" : "image", null],
-                         edit: ["edit", "image", null], smooth: ["upscale", "video", "smooth"], lipsync: ["lipsync", "audio", null] }[act];
-        const [tool, key, wantMode] = target;
+        const [tool, key, tab] = { animate: ["video", "image", "i2v"], upscale: ["upscale", out.kind === "video" ? "video" : "image", out.kind === "video" ? "video" : "image"],
+                                   edit: ["edit", "image", "edit"], cutout: ["edit", "image", "cutout"], smooth: ["upscale", "video", "smooth"],
+                                   restyle: ["motion", "video", "restyle"], lipsync: ["lipsync", "audio", "avatar"] }[act];
         patchSel(tool, (s) => {
-          const opts = toolOptions(tool);
-          if (act === "smooth") {
-            const fi = opts.find((o) => o.id === "frame-interp");
-            if (fi) { s.option = fi.id; s.backend = fi.fits ? "local" : "kaggle"; s.mode = "smooth"; }
-          }
-          if (act === "upscale") {
-            const takes = (x) => x.modes.some((m) => m.inputs.includes(key));
-            const o = bestOption(opts.filter((x) => x.backend === "local" && x.fits && takes(x))) || opts.find(takes);
-            if (o) { s.option = o.id; s.backend = o.backend !== "local" ? o.backend : o.fits ? "local" : "kaggle";
-                     s.mode = o.modes.find((m) => m.inputs.includes(key))?.id || o.modes[0].id; }
-          }
-          if (act === "animate") {
-            const cur = opts.find((o) => o.id === s.option);
-            if (!cur?.modes.some((m) => m.id === "i2v")) {
-              const o = bestOption(opts.filter((x) => x.backend === "local" && x.fits && x.modes.some((m) => m.id === "i2v")));
-              if (o) { s.option = o.id; s.backend = "local"; }
-            }
-          }
-          if (wantMode) {
-            const o = opts.find((x) => x.id === s.option);
-            if (o?.modes.some((m) => m.id === wantMode)) s.mode = wantMode;
-          }
+          applyTab(tool, s, tab);
           s.files[key] = `job:${j.id}:0`;
           s.previews[key] = { url: out.url, kind: out.kind };
         });
@@ -284,13 +295,62 @@ export function StoreProvider({ children }) {
         go(tool);
       }
     } catch (e) { toast(e.message, "bad"); }
-  }, [copyText, go, patchSel, refs, toast, toolOptions]);
+  }, [applyTab, copyText, go, patchSel, refs, toast, toolOptions]);
+
+  // Run a result again with a better prompt and maybe another model (the "Fix it" window).
+  const remake = useCallback(async (j, { prompt, option, count }) => {
+    const o = toolOptions(j.tool).find((x) => x.id === option) || toolOptions(j.tool).find((x) => x.id === j.model);
+    const tab = TABS[j.tool].find((t) => t.modes.includes(j.mode)) || TABS[j.tool].find((t) => (j.files?.image ? t.id === "i2v" || t.id === "edit" : true));
+    const mode = o && modeFor(o, tab, j.mode);
+    if (!mode) { toast("That model can't redo this result.", "bad"); return false; }
+    let params = { ...j.params, prompt };
+    delete params.seed;
+    if (mode.durations && !mode.durations.includes(Number(params.duration))) params.duration = mode.durations[Math.min(1, mode.durations.length - 1)];
+    const backend = o.id === j.model ? j.backend : backendOf(o);
+    if (backend === "local") params = fitParams(mode, params);
+    try {
+      const res = await api("/api/jobs", { method: "POST", body: { tool: j.tool, model: o.id, mode: o.backend === "local" ? mode.id : "default",
+                                                                   backend, params, files: j.files || {}, count } });
+      setJobs((m) => { const n = new Map(m); res.jobs.forEach((x) => n.set(x.id, x)); return n; });
+      if (refs[j.id]) setRefs((x) => ({ ...x, ...Object.fromEntries(res.jobs.map((n) => [n.id, refs[j.id]])) }));
+      setModal(null);
+      go(j.tool);
+      toast(count > 1 ? `Making ${count} new versions` : "Making a new version");
+      return true;
+    } catch (e) { toast(e.message, "bad"); return false; }
+  }, [go, refs, toast, toolOptions]);
+
+  // Ideas and better prompts: {prompts: [{title, prompt}], by, source, note}. NVIDIA key, else this PC, else the built-in list.
+  const aiPrompt = useCallback((action, tool, body = {}) => api("/api/ai/prompt", { method: "POST", body: { action, tool, ...body } }), []);
+
+  // Open a page with everything filled in (home page cards and one-click apps).
+  const openTool = useCallback((tool, { tab, model, params, preset, prompt } = {}) => {
+    patchSel(tool, (s) => {
+      if (tab) applyTab(tool, s, tab);
+      const o = model && toolOptions(tool).find((x) => x.id === model);
+      const t = TABS[tool].find((x) => x.id === s.tab);
+      if (o && t && modeFor(o, t) && runState(state, o) !== "locked") { s.option = o.id; s.mode = modeFor(o, t).id; s.backend = backendOf(o); }
+      if (params) s.params = { ...s.params, ...params };
+      const pr = preset && (cat?.presets?.[tool] || []).find((x) => x.id === preset);
+      if (pr?.template) {
+        const out = pr.template.replace("{prompt}", pr.example || "").replace(/\s+\.\s*$/, ".").trim();
+        s.params.prompt = out;
+        s.preset = { id: pr.id, raw: "", out };
+      } else if (prompt != null) { s.params.prompt = prompt; s.preset = null; }
+    });
+    go(tool);
+  }, [applyTab, cat, go, patchSel, state, toolOptions]);
 
   const saveSettings = useCallback(async (body) => {
     await api("/api/settings", { method: "POST", body });
     setState(await api("/api/state"));
     await refreshCatalog();
   }, [refreshCatalog]);
+
+  // Tries NVIDIA's text models with the saved key and keeps the best one that answers.
+  const aiCheck = useCallback(async () => {
+    try { return await api("/api/ai/check", { method: "POST" }); } finally { setState(await api("/api/state")); }
+  }, []);
 
   const startEngine = useCallback(async () => {
     await api("/api/engine/start", { method: "POST" });
@@ -304,10 +364,22 @@ export function StoreProvider({ children }) {
   }, [voices]);
 
   const jobList = useMemo(() => [...jobs.values()].sort((a, b) => b.created - a.created), [jobs]);
+  // how long this computer really took, per model and mode (not for tools where the length of the input decides)
+  const runs = useMemo(() => {
+    const m = new Map();
+    for (const j of jobList) {
+      if (j.status !== "done" || j.backend !== "local" || !j.took || !["image", "edit", "video", "motion", "music"].includes(j.tool)) continue;
+      const k = `${j.model}:${j.mode}`;
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push({ secs: j.took, quality: j.params?.quality || "standard", duration: j.params?.duration });
+    }
+    return m;
+  }, [jobList]);
+  const howLong = (o, mode, params) => (o && mode ? estimateSecs(o, mode, params, runs.get(`${o.id}:${mode.id}`)) : null);
 
   const value = {
     state, cat, jobs, jobList, refs, voices, bootError, toasts, modal, route,
-    toast, go, setModal, toolOptions, resolve, patchSel, chooseModel, upload, clearSlot, generate, download,
+    toast, go, setModal, toolOptions, tabModels, tabsOf, resolve, patchSel, chooseTab, chooseModel, openTool, remake, aiPrompt, aiCheck, upload, clearSlot, generate, download, howLong,
     jobAction, copyText, saveSettings, startEngine, loadVoices, refreshCatalog,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

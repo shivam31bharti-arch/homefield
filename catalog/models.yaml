@@ -135,6 +135,9 @@ models:
         template: image_flux3_klein_distilled_t2i
         outputs: [9]
         inputs: {prompt: "18.value", aspect: "19.aspect_ratio", megapixels: "19.megapixels", seed: ["18.seed"]}
+        # The template first lets a 9B text model rewrite the prompt: 5 min on a 12 GB card, for a picture that takes 30 s.
+        # Homefield's own Improve button does that job, and shows the words.
+        fixed: {"18.switch": false}
         size: {draft: 0.5, standard: 1.0, high: 1.5}
         test: {prompt: "A cozy coffee shop sign that says HOMEFIELD, morning light", aspect: "1:1", quality: draft}
       edit:
@@ -162,6 +165,29 @@ models:
         outputs: [9]
         inputs: {prompt: "75.text", image: "76.image", seed: ["75.noise_seed"]}
         test: {prompt: "Change the background to a beach at sunset", image: "@sample_image"}
+
+  # Built from the official `utility_birefnet_remove_background` template (scripts/make_variant_templates.py): it only
+  # previews its result, so the variant saves it as a PNG with a transparent background.
+  - id: birefnet
+    name: BiRefNet (remove background)
+    by: ZhengPeng7
+    tool: edit
+    not_default: true
+    blurb: "Cuts out the person or product and gives a transparent PNG. Tiny and quick, no prompt needed."
+    styles: {cutout: 5}
+    quality: 4
+    speed: 5
+    license: mit
+    needs: {vram: 4, vram_good: 6, ram: 8, disk: 0.5}
+    runs_on: [cuda, rocm]
+    kaggle: false
+    modes:
+      cutout:
+        template: utility_birefnet_cutout
+        outputs: [18]
+        inputs: {image: "17.image"}
+        label: "Remove the background"
+        test: {image: "@sample_image"}
 
   - id: krea2-turbo
     name: Krea 2 Turbo
@@ -288,7 +314,7 @@ models:
         enable_nodes: [56]
         inputs: {prompt: "6.text", negative: "7.text", image: "56.image", width: "55.width", height: "55.height",
                  frames: {addr: "55.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
-        size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32}
+        size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32, shape_of: image}
 
   # Same Wan 2.2 5B template plus the FastWan LoRA (catalog/templates/video_wan2_2_5B_ti2v_fastwan.json, built by
   # scripts/make_variant_templates.py): 4 steps at CFG 1 instead of 20 at CFG 5. The Kaggle video pick.
@@ -323,7 +349,7 @@ models:
         fixed: {"3.steps": 4, "3.cfg": 1}
         inputs: {prompt: "6.text", negative: "7.text", image: "56.image", width: "55.width", height: "55.height",
                  frames: {addr: "55.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
-        size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32}
+        size: {draft: 0.4, standard: 0.9, high: 0.9, multiple: 32, shape_of: image}
         test: {prompt: "The person smiles and waves", image: "@sample_image", aspect: "16:9", quality: draft, duration: 2}
 
   - id: wan21-fun-camera
@@ -351,7 +377,7 @@ models:
         choices:
           camera: [Static, Pan Up, Pan Down, Pan Left, Pan Right, Zoom In, Zoom Out,
                    {value: "Anti Clockwise (ACW)", label: "Rotate left"}, {value: "ClockWise (CW)", label: "Rotate right"}]
-        size: {draft: 0.25, standard: 0.4, high: 0.4, multiple: 16}
+        size: {draft: 0.25, standard: 0.4, high: 0.4, multiple: 16, shape_of: image}
         prompt_hint: "Describe the scene. The camera move comes from the Camera chips, not the words."
         test: {prompt: "A smiling cartoon person in a blue shirt, flat colours, plain background", image: "@sample_image", camera: "Zoom In",
                aspect: "16:9", quality: draft, duration: 2}
@@ -371,6 +397,7 @@ models:
     kaggle: true
     kaggle_status: test
     audio: false
+    durations: [2, 3, 5]
     modes:
       motion:
         template: video_wan2_2_5B_fun_control
@@ -378,10 +405,30 @@ models:
         enable_nodes: [68]   # Canny: edges of the moves video guide the motion
         inputs: {prompt: "6.text", negative: "7.text", image: "70.image", video: "66.file", width: "60.width",
                  height: "60.height", frames: {addr: "60.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
-        size: {draft: 0.4, standard: 0.5, high: 0.9, multiple: 32}
+        size: {draft: 0.4, standard: 0.5, high: 0.9, multiple: 32, shape_of: video}
         prompt_hint: "Describe your character and what they do. The moves come from the video."
         test: {prompt: "A person in a red hoodie dancing", image: "@sample_image", video: "@sample_video",
                aspect: "16:9", quality: draft, duration: 2}
+      restyle:      # same workflow without the picture: the outlines of the video stay, the words decide the new look
+        template: video_wan2_2_5B_fun_control
+        outputs: [58]
+        enable_nodes: [68]
+        unlink: [129]
+        drop_nodes: [70]
+        inputs: {prompt: "6.text", negative: "7.text", video: "66.file", width: "60.width", height: "60.height",
+                 frames: {addr: "60.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
+        size: {draft: 0.4, standard: 0.5, high: 0.9, multiple: 32, shape_of: video}
+        # The template's own negative prompt lists "style, artwork, painting", which fights a restyle. Only strong outlines
+        # are kept (0.3/0.7), so the new material has room.
+        fixed: {"7.text": "blurry, low quality, compression artefacts, subtitles, watermark, deformed hands, extra fingers, extra limbs, frozen picture, plain unchanged footage",
+                "68.low_threshold": 0.3, "68.high_threshold": 0.7}
+        # With one of these editors downloaded, the first picture is redrawn in the new look and the video follows it: far better
+        # than words alone.
+        first_look: {edit_with: [flux3-klein, flux2-klein-4b], then: motion,
+                     prompt: "Redraw this whole picture in a new look: {prompt}. Keep the pose, the framing and the position of everything exactly the same.",
+                     follow: "{prompt}. The skin, the face, the hair, the clothes and the whole place keep exactly this look and material from the first moment to the last."}
+        label: "Restyle a video with words"
+        prompt_hint: "Describe the whole new look: who or what is in the video, the place and the style. The moves and outlines stay."
 
   - id: ltx-2.5
     name: LTX-2.5
@@ -421,20 +468,25 @@ models:
         label: "First + last frame"
 
   - id: h3-flex
-    name: MiniMax H3 (Pika Flex, 6-step)
+    name: MiniMax H3 (Pika Flex)
     by: MiniMax + Pika
     tool: video
-    blurb: "Best open video model, with sound, sped up to 6 steps. Region-limited licence."
+    blurb: "Best open video model, with sound, in 6 steps. Full size on 12 GB cards, small size on 8 GB. Region-limited licence."
     styles: {real: 5, anim: 5}
     quality: 5
     speed: 3
     license: h3
     regions_blocked: h3_blocked
-    needs: {vram: 12, vram_good: 16, ram: 32, disk: 44.5}
+    needs: {vram: 8, vram_good: 16, ram: 32, disk: 44.5}    # 8 GB: tested with a 12 GB card limited to 8 GB (small_gpu sizes)
     runs_on: [cuda]
     kaggle: false
     audio: true
     durations: [4, 5, 8, 10]
+    # The longest clip per GPU size, in megapixels x seconds. Longer ones are not offered, because they run out of memory.
+    # below 11 GB: 1.6 stayed under 8 GB in tests; longer clips used about 9.3 GB with the card limited to 8 GB.
+    # below 14 GB: what a 12 GB card with 32 GB RAM finished with normal apps open (8 s Standard, 9.4 min). 10 s in Standard got stuck,
+    # 10 s in High ran out of memory.
+    gpu_limit: [{below: 11, mp_secs: 1.6}, {below: 14, mp_secs: 5.6}]
     modes:
       t2v:
         template: video_pika_h3_flex_t2v
@@ -442,11 +494,30 @@ models:
         inputs: {prompt: "140.prompt", duration: "140.value_1", aspect: "115.aspect_ratio", megapixels: "115.megapixels",
                  seed: ["140.noise_seed"]}
         size: {draft: 0.4, standard: 0.7, high: 1.0}
+        small_gpu: {below: 11, size: {draft: 0.2, standard: 0.3, high: 0.4}}
+        prompt_template: "integrated_multimodal_description: [Shot 1] {prompt}"
         test: {prompt: "A golden retriever running on a beach at sunset, waves, cinematic", aspect: "16:9", quality: draft, duration: 4}
+      i2v:      # the first/last-frame template with the last frame unplugged; the size follows the photo's shape
+        template: video_pika_h3_flex_fl2va
+        outputs: [92]
+        unlink: [258, 259, 260, 261]
+        drop_nodes: [147, 149]
+        inputs: {prompt: "140.prompt", image: "148.image", width: "140.width", height: "140.height", duration: "140.value_1",
+                 seed: ["140.noise_seed"]}
+        size: {draft: 0.4, standard: 0.7, high: 1.0, multiple: 32, shape_of: image}
+        small_gpu: {below: 11, size: {draft: 0.2, standard: 0.3, high: 0.4, multiple: 32, shape_of: image}}
+        prompt_template: "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video.\n\nintegrated_multimodal_description: [Shot 1] The shot begins exactly on Picture 1. Everyone and everything in it keeps exactly the same face, shape, colours, clothes and materials as in Picture 1 for the whole shot, except for changes described here. {prompt}"
+        test: {prompt: "The person turns to the camera and smiles", image: "@sample_image", quality: draft, duration: 4}
       flf2v:
         template: video_pika_h3_flex_fl2va
         outputs: [92]
-        inputs: {prompt: "140.prompt", image: "148.image", image2: "147.image", duration: "140.value_1", seed: ["140.noise_seed"]}
+        unlink: [259, 260, 261]
+        drop_nodes: [149]
+        inputs: {prompt: "140.prompt", image: "148.image", image2: "147.image", width: "140.width", height: "140.height",
+                 duration: "140.value_1", seed: ["140.noise_seed"]}
+        size: {draft: 0.4, standard: 0.7, high: 1.0, multiple: 32, shape_of: image}
+        small_gpu: {below: 11, size: {draft: 0.2, standard: 0.3, high: 0.4, multiple: 32, shape_of: image}}
+        prompt_template: "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the {end}-second mark of the target video.\n\nintegrated_multimodal_description: [Shot 1] {prompt}"
         label: "First + last frame"
 
   - id: h3

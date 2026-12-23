@@ -10,7 +10,7 @@ export const TOOL = {
   video: { name: "Create Video", short: "Video", icon: "film", desc: "Text or image to video, with sound on newer models.",
            prompt: "Describe the shot", example: "A motorcycle leans through a wet neon corner at night, sparks flying, low tracking shot" },
   motion: { name: "Motion Control", short: "Motion", icon: "run", desc: "Your character copies the moves from any video.",
-            prompt: "Describe your character and the background", example: "A chrome robot with glowing cyan joints on a dark stage" },
+            prompt: "Describe your character and the background", example: "A dancer in a flowing red silk dress on a dark stage, one spotlight" },
   lipsync: { name: "Lip Sync", short: "Lip Sync", icon: "mouth", desc: "A photo + a voice clip = a talking video.",
              prompt: "Describe the scene", example: "A podcast host talking to camera in a warm, softly lit studio" },
   voice: { name: "Voice", short: "Voice", icon: "mic", desc: "Voiceovers, voice design and voice cloning.",
@@ -34,11 +34,98 @@ export const NAV = [
 export const groupOf = (route) => NAV.find((g) => g.id === route || (g.items || []).includes(route))?.id || null;
 export const NEW_BADGE = new Set(["motion", "lipsync"]);
 
+// The ways to start on each page. Every way is a tab at the top of the page; a model shows up under each tab it can do.
+// `modes` = the catalog modes (catalog/models.yaml) behind a tab.
+export const TABS = {
+  image: [{ id: "t2i", label: "Text to image", icon: "text", modes: ["t2i"], hint: "Only words" },
+          { id: "style_ref", label: "Copy a style", icon: "layers", modes: ["style_ref"], hint: "Words + a picture with the style you like" }],
+  edit: [{ id: "edit", label: "Edit with words", icon: "wand", modes: ["edit"], hint: "Say what changes" },
+         { id: "swap", label: "Put someone in", icon: "swap", modes: ["swap"], hint: "Two photos: the scene and the person" },
+         { id: "cutout", label: "Remove background", icon: "cut", modes: ["cutout"], hint: "One click, transparent PNG" }],
+  video: [{ id: "t2v", label: "Text to video", icon: "text", modes: ["t2v"], hint: "Only words" },
+          { id: "i2v", label: "Image to video", icon: "image", modes: ["i2v"], hint: "Bring a photo to life" },
+          { id: "flf2v", label: "First + last frame", icon: "frames", modes: ["flf2v"], hint: "Two photos, the AI fills the middle" },
+          { id: "camera", label: "Camera moves", icon: "film", modes: ["camera"], hint: "A photo + pan, zoom or rotate" }],
+  motion: [{ id: "motion", label: "Copy the moves", icon: "run", modes: ["motion"], hint: "A photo + a video with the moves" },
+           { id: "restyle", label: "Restyle a video", icon: "wand", modes: ["restyle"], hint: "Same moves, new look" },
+           { id: "replace", label: "Swap a person", icon: "swap", modes: ["replace"], hint: "Put your character in a video" }],
+  lipsync: [{ id: "avatar", label: "One person", icon: "mouth", modes: ["avatar"], hint: "A photo + a voice" },
+            { id: "duet", label: "Two people", icon: "swap", modes: ["duet"], hint: "A photo + two voices" }],
+  voice: [{ id: "tts", label: "Text to speech", icon: "mic", modes: ["tts"], hint: "" }],
+  music: [{ id: "song", label: "Song", icon: "music", modes: ["song"], hint: "Vocals or instrumental" },
+          { id: "sfx", label: "Sound effect", icon: "volume", modes: ["sfx"], hint: "Effects and ambience" }],
+  upscale: [{ id: "image", label: "Image", icon: "image", modes: ["image"], hint: "Sharper and bigger" },
+            { id: "video", label: "Video", icon: "film", modes: ["video", "video2x", "video4x"], hint: "Sharper and bigger" },
+            { id: "smooth", label: "Smoother", icon: "smooth", modes: ["smooth"], hint: "More frames per second" }],
+};
+// Which uploads a cloud model needs under a tab (cloud models have one "default" mode that takes words or a photo).
+const CLOUD_TAB = { t2i: [], edit: ["image"], t2v: [], i2v: ["image"], flf2v: ["image", "image2"], motion: ["image", "video"],
+                    avatar: ["audio"], tts: [], image: ["image"], video: ["video"] };
+
+// The mode a model uses under a tab, or null when it can't do it.
+export function modeFor(o, tab, wanted) {
+  if (o.backend === "local") {
+    const list = o.modes.filter((m) => tab.modes.includes(m.id));
+    return list.find((m) => m.id === wanted) || list[0] || null;
+  }
+  const need = CLOUD_TAB[tab.id];
+  const m = o.modes[0];
+  if (!need || !need.every((k) => m.inputs.includes(k))) return null;
+  // "text to video" with a cloud model: hide its photo slot, that is what the next tab is for
+  return { ...m, id: tab.id, inputs: tab.id === "t2v" ? m.inputs.filter((k) => k !== "image") : m.inputs };
+}
+
+// Can this model run, and what is missing? ready | download | nodisk | kaggle | nvidia (needs the free key) | paid | paidkey | locked
+export function runState(state, o, mode) {
+  if (o.backend === "nvidia") return state?.nvidia?.configured ? "ready" : "nvidia";
+  if (o.backend !== "local") return state?.paid?.[o.backend] ? "paid" : "paidkey";
+  if (o.fits) return o.installed ? "ready" : o.disk_ok === false ? "nodisk" : "download";
+  if (mode ? mode.kaggle : o.kaggle) return "kaggle";
+  return "locked";
+}
+const RANK = { ready: 0, download: 1, kaggle: 2, nvidia: 3, nodisk: 4, paid: 5, paidkey: 6, locked: 7 };
+
+// Every model for a tab, best usable one first: [{o, mode, st}]
+export function modelsFor(state, options, tab) {
+  return options.map((o) => { const mode = modeFor(o, tab); return mode && { o, mode, st: runState(state, o, mode) }; })
+    .filter(Boolean)
+    .sort((a, b) => RANK[a.st] - RANK[b.st] || !!a.o.not_default - !!b.o.not_default || !!b.o.recommended - !!a.o.recommended
+      || (a.o.backend !== "local") - (b.o.backend !== "local") || (b.o.quality || 0) - (a.o.quality || 0) || (b.o.speed || 0) - (a.o.speed || 0));
+}
+
+// Does a clip of this length and quality fit this computer's GPU? `max_work` = megapixels x seconds, measured per GPU size.
+export const fitsGpu = (mode, quality, secs) =>
+  !mode.max_work || !mode.size || Number(mode.size[quality] ?? mode.size.standard ?? 1) * Number(secs) <= mode.max_work + 0.01;
+export const longest = (mode, quality) => Math.max(0, ...(mode.durations || []).filter((d) => fitsGpu(mode, quality, d)));
+// The same settings, made shorter (or lower quality) until they run here.
+export function fitParams(mode, params) {
+  if (!mode.durations || fitsGpu(mode, params.quality || "standard", params.duration)) return params;
+  const q = [params.quality || "standard", "standard", "draft"].find((x) => longest(mode, x)) || "draft";
+  return { ...params, quality: q, duration: longest(mode, q) || mode.durations[0] };
+}
+
+// Seconds this job should take here, from the last measured run of the same model and mode. null = never measured.
+// `runs` = this computer's own finished jobs with the same model and mode, newest first: the run with the closest settings
+// is the best guide. Without one, the setup test is.
+export function estimateSecs(o, mode, params = {}, runs = []) {
+  const mp = (q) => Number(mode.size?.[q] ?? mode.size?.standard ?? 1);
+  const work = (x) => mp(x.quality || "standard") * (mode.durations ? Number(x.duration || mode.durations[0]) : 1);
+  const far = (x) => Math.abs(Math.log(work(x) / work(params)));
+  const setup = o.tested?.[mode?.id];
+  const t = runs.length ? runs.reduce((a, b) => (far(b) < far(a) - 0.01 ? b : a)) : setup?.ok ? setup : null;
+  if (!t?.secs) return null;
+  if (!mode.size && !mode.durations) return t.secs;
+  if (!t.quality) return null;         // measured by an older version that didn't store the settings
+  const load = Math.min(20, t.secs * 0.3);        // part of every run is loading the model
+  const len = mode.durations && t.duration ? Number(params.duration || t.duration) / Number(t.duration) : 1;
+  return load + (t.secs - load) * (mp(params.quality || "standard") / mp(t.quality)) * len;
+}
+
 export const SLOT_LABEL = {
   image: { i2v: "Start frame", flf2v: "First frame", motion: "Your character", replace: "Your character", avatar: "Photo of the person",
-           duet: "Photo of two people", edit: "Image to edit", swap: "Main photo", style_ref: "Style reference", image: "Image to upscale", default: "Image" },
+           duet: "Photo of two people", edit: "Image to edit", swap: "Main photo", cutout: "Photo to cut out", camera: "Your picture", style_ref: "Style reference", image: "Image to upscale", default: "Image" },
   image2: { flf2v: "Last frame", swap: "Person to put in", edit: "Second reference", default: "Second image" },
-  video: { motion: "Video with the moves", replace: "Video to change", video: "Video to upscale", video2x: "Video to upscale",
+  video: { motion: "Video with the moves", replace: "Video to change", restyle: "Video to restyle", video: "Video to upscale", video2x: "Video to upscale",
            video4x: "Video to upscale", smooth: "Video to smooth", default: "Video" },
   audio: { avatar: "Voice clip", duet: "Voice of person 1", tts: "Voice to clone (optional)", default: "Audio" },
   audio2: { duet: "Voice of person 2", default: "Second audio" },
@@ -51,13 +138,13 @@ export const ASPECTS = ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"];
 export const QUALITY = [["draft", "Draft", "Fastest"], ["standard", "Standard", "Balanced"], ["high", "High", "Sharpest, slower"]];
 
 // Motion, lip-sync and swaps put a real person's face or body in a new result: ask for consent first.
-export const needsConsent = (tool, modeId) => ["motion", "lipsync"].includes(tool) || ["swap", "replace"].includes(modeId);
+export const needsConsent = (tool, modeId) => (["motion", "lipsync"].includes(tool) && modeId !== "restyle") || ["swap", "replace"].includes(modeId);
 
 // "How it works" headline and the short title of each step.
 export const HOW_HEAD = {
   image: ["Make an image in three steps", ["Describe it", "Pick size and quality", "Generate"]],
   edit: ["Edit a photo in three steps", ["Add your photo", "Say what changes", "Generate"]],
-  video: ["Make your video in three steps", ["Describe the shot", "Add frames if you like", "Generate"]],
+  video: ["Make your video in three steps", ["Describe the shot", "Add photos if you like", "Generate"]],
   motion: ["Copy any move in three steps", ["Add your character", "Add the moves", "Generate"]],
   lipsync: ["Make a photo talk", ["Add a photo", "Add a voice", "Generate"]],
   voice: ["Turn text into speech", ["Type the text", "Pick a voice", "Generate"]],
@@ -73,7 +160,7 @@ export const HOW = {
          "Say what should change: “make the jacket red”, “put her in Paris at night”.",
          "Press Generate. The face and the rest of the photo stay the same."],
   video: ["Text to video: describe the shot, the camera move and the mood.",
-          "Image to video: add a start frame (and an end frame if the model allows it).",
+          "Pick how you start: only words, a photo to bring to life, or a first and a last photo.",
           "Pick the length and press Generate. A 5-second clip takes a few minutes on a 12 GB card."],
   motion: ["Add a photo of your character.", "Add a video with the moves you want copied (dance, walk, gesture).",
            "Tick consent and press Generate. Your character copies the motion, frame by frame."],
@@ -88,12 +175,13 @@ export const HOW = {
 };
 
 // ------------------------------------------------------------------ honest labels (where it runs, what it costs)
-const PROVIDER = { fal: "fal.ai", gemini: "Gemini" };
+const PROVIDER = { fal: "fal.ai", gemini: "Gemini", nvidia: "NVIDIA", kaggle: "Kaggle" };
 export const providerName = (b) => PROVIDER[b] || b;
 
 // One line under a tool's headline: where this job runs and whether it costs money. Never "free" for paid models.
 export function whereLine(s, o) {
   if (!o) return "";
+  if (o.backend === "nvidia") return "Runs free on NVIDIA's servers with your own key. Your prompt is sent to NVIDIA.";
   if (o.backend !== "local") return `Paid: ${o.price} with your ${providerName(o.backend)} key (beta).`;
   if (s?.backend === "kaggle") return `Runs free on your Kaggle account${o.kaggle_beta ? " (beta on Kaggle)" : ""}.`;
   if (!o.fits) {
@@ -106,7 +194,7 @@ export function whereLine(s, o) {
 // Estimated total for a paid job, from prices like "$0.20 / second (1080p)", "$0.10 / clip", "≈$0.04 / image" or
 // "$0.04–0.08 / second" (the top of a range). null when the price isn't per second, clip or image.
 export function estimateCost(o, params = {}, count = 1) {
-  if (!o || o.backend === "local") return null;
+  if (!o || o.backend === "local" || o.backend === "nvidia") return null;
   const m = /\$([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*\/\s*(second|clip|image)\b/i.exec(o.price || "");
   if (!m) return null;
   const rate = parseFloat(m[2] || m[1]);
@@ -115,6 +203,7 @@ export function estimateCost(o, params = {}, count = 1) {
   if (!seconds) return null;
   return rate * seconds * Math.max(1, Number(count) || 1);
 }
+export const isPaid = (backend) => !["local", "kaggle", "nvidia"].includes(backend);
 export const money = (x) => `$${x < 0.1 ? x.toFixed(3) : x.toFixed(2)}`;
 
 // Kokoro voice ids ("af_heart") as people read them ("Heart · US English, female"). Other voices pass through.

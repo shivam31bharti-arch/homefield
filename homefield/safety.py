@@ -15,6 +15,8 @@ def check(prompt: str | None, backend: str) -> str | None:
     sexual = any(re.search(p, text) for p in BLOCK)
     if sexual and any(re.search(p, text) for p in MINORS):
         return "This prompt is blocked."
+    if sexual and backend == "nvidia":
+        return "NVIDIA's free models refuse adult content, so Homefield won't send this prompt there."
     if sexual and backend == "kaggle":
         return ("Kaggle bans accounts for adult content, so Homefield won't send this prompt to Kaggle. "
                 "Change the prompt or run it on your own PC.")

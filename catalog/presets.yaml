@@ -34,11 +34,27 @@ edit:
   - {id: outfit, name: Change outfit, group: look, example: "a navy blue suit with a white shirt",
      template: "Keep the same person, face, pose and background. Change their clothes to {prompt}."}
   - {id: anime-style, name: Turn into anime, group: look, example: "",
-     template: "Redraw this picture as an anime illustration with clean line art and cel shading. Keep the composition. {prompt}"}
+     template: "Redraw the entire picture, the person and the whole background, as a frame from a hand-drawn anime film. Clean dark ink outlines around everything, flat two-tone cel shading, simplified hair in bold shapes, large expressive anime eyes, a small nose, clothes drawn with a few clean fold lines, a painted background with big bright cumulus clouds and saturated colours. No photo texture anywhere. Keep the pose, the clothes and the composition. {prompt}"}
   - {id: daylight-night, name: Day to night, group: look, example: "",
      template: "Make this scene at night: dark blue sky, warm lights in the windows, keep everything else the same. {prompt}"}
   - {id: product-scene, name: Product in a scene, group: look, example: "on a marble kitchen counter next to fresh lemons",
      template: "Keep the product exactly the same, including its label. Place it {prompt}, realistic shadows and reflections."}
+  - {id: new-bg, name: New background, group: look, example: "a quiet beach at sunrise",
+     template: "Keep the person or product, the pose and the framing exactly the same. Replace only the background with {prompt}. Match the light and the shadows to the new place."}
+  - {id: relight, name: Golden-hour light, group: look, example: "",
+     template: "Relight this photo as late golden hour: warm low sun from the left, long soft shadows, a gentle rim of light on the hair. Keep the face, clothes, pose and background the same. {prompt}"}
+  - {id: neon-light, name: Neon light, group: look, example: "",
+     template: "Relight this photo at night with magenta light from the left and cyan light from the right, dark background, glossy reflections. Keep the face, clothes and pose the same. {prompt}"}
+  - {id: swap-object, name: Swap an object, group: look, example: "the cup with a small potted cactus",
+     template: "Replace {prompt}. The old object is completely gone and the new one takes its exact place, with the same size and light. Everything else in the photo stays exactly the same."}
+  - {id: remove-object, name: Remove something, group: look, example: "the people in the background",
+     template: "Erase {prompt} from the photo. Where it was, show only the background behind it. Every other person and object stays in the photo, exactly the same."}
+  - {id: clay, name: Clay figure, group: look, example: "",
+     template: "Replace the whole photo with a stop-motion claymation puppet version of it. Skin, hair, beard and clothes are all sculpted from thick matte modelling clay: simplified chunky shapes, big round glass-bead eyes, a large soft nose, hair and beard made of rolled clay strands, clear fingerprints and tool marks everywhere. The background is a small handmade clay and cardboard set. Nothing looks like a real person or real fabric. Keep the pose, the framing and the colours of the clothes. {prompt}"}
+  - {id: toy-box, name: Toy in a box, group: look, example: "",
+     template: "Turn the person into a collectible action figure standing inside a clear plastic toy box, with a tiny camera, sunglasses and a handbag beside it, studio product photo. Keep the face, hair and clothes recognisable. {prompt}"}
+  - {id: hairstyle, name: New hairstyle, group: look, example: "a short wavy bob in dark brown",
+     template: "Keep the same person, face, clothes, pose and background. Change only the hair to {prompt}."}
 
 video:
   # camera moves: one sentence added to the shot description (works on every video model)
@@ -64,3 +80,15 @@ music:
   - {id: trailer, name: Epic trailer, group: look, append: "epic cinematic trailer music, big drums, strings, rising tension"}
   - {id: acoustic, name: Acoustic, group: look, append: "warm acoustic guitar, soft male vocals, folk"}
   - {id: edm, name: EDM, group: look, append: "energetic EDM, punchy kick, big synth drop, 128 bpm"}
+
+motion:      # the Restyle tab: a photo editor redraws the first picture this way, then the video follows it
+  - {id: re-paper, name: Paper craft, group: look, applies_to: ["wan22-5b-control:restyle"], example: "the same person in the same place",
+     template: "{prompt}, as a handmade paper craft scene: everything is folded and layered paper in coral, navy and cream with crisp creases and visible paper fibres, soft studio light"}
+  - {id: re-clay, name: Claymation, group: look, applies_to: ["wan22-5b-control:restyle"], example: "the same person in the same place",
+     template: "{prompt}, as claymation: everything is handmade from coloured clay with fingerprints in the surface, chunky shapes, a miniature set, warm stop-motion studio light"}
+  - {id: re-anime, name: Anime, group: look, applies_to: ["wan22-5b-control:restyle"], example: "the same person in the same place",
+     template: "{prompt}, as a hand-drawn anime film: clean ink lines, flat cel shading, bright clear colours, painted background"}
+  - {id: re-comic, name: Comic book, group: look, applies_to: ["wan22-5b-control:restyle"], example: "the same person in the same place",
+     template: "{prompt}, as a printed comic book panel: bold black outlines, halftone dots, strong flat red, yellow and blue, hard shadows"}
+  - {id: re-chrome, name: Liquid chrome, group: look, applies_to: ["wan22-5b-control:restyle"], example: "the same person in the same place",
+     template: "{prompt}, made of polished liquid chrome that mirrors violet and orange lights, dark studio, thin white light tubes behind"}

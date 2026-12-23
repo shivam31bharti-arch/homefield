@@ -82,7 +82,7 @@ def check_fit(m: dict, machine: Machine, country: str | None, commercial: bool) 
             return False, [], f"licence not available in {country.upper()}"
         return True, [], None
     if machine.runtime not in m["runs_on"]:
-        return False, [], f"doesn't run on {machine.runtime.upper()}"
+        return False, [], "needs a graphics card" if machine.runtime == "cpu" else f"doesn't run on {machine.runtime.upper()}"
     if machine.runtime != "cpu" and need["vram"] > 0 and machine.vram + 0.4 < need["vram"]:
         return False, [], f"needs {need['vram']} GB GPU memory"
     if machine.runtime == "cpu" and need["vram"] > 0:
