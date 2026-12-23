@@ -21,7 +21,7 @@ function AppCard({ a }) {
   return (
     <button className={`app ${a.best ? "" : "off"}`} disabled={!a.best} title={a.why || a.sub}
             onClick={() => openTool(a.tool, { tab: a.tab, preset: a.preset, prompt: a.prompt, model: a.model })}>
-      <span className="app-art"><ArtMedia art={artOf(a.art, a.clip)} /></span>
+      <span className="app-art" style={a.at && { "--at": a.at }}><ArtMedia art={artOf(a.art, a.clip)} /></span>
       {a.before && a.best && <span className="app-before"><ArtMedia art={artOf(`${a.art}-before`)} /><i>Before</i></span>}
       {(a.hot || a.isNew) && a.best && <span className={`new ${a.hot ? "hot" : ""}`}>{a.hot ? "Our pick" : "New"}</span>}
       {!a.best && <span className="app-lock"><Icon name="lock" size={12} />{a.why}</span>}

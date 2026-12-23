@@ -6,7 +6,7 @@ import { fmtSecs, shortGpu } from "./api";
 import { NEW_BADGE, TOOL, TOOLS } from "./tools";
 import { AppGrid } from "./appcards";
 import { Masonry } from "./components";
-import { ArtMedia, FEATURE_ART, H3Strip, Inspiration, MotionShow, SAMPLE_NOTE, modelThumb, SAMPLES, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
+import { ArtMedia, FEATURE_ART, H3Strip, Inspiration, MotionShow, SAMPLE_NOTE, modelThumb, SAMPLES, TILE_SAMPLES, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
 
 // ------------------------------------------------------------------ explore
 function Art({ art, tool, className = "ex-art" }) {
@@ -163,7 +163,7 @@ export function Assets() {
   const [cols, setCols] = useState(5);
   const mine = jobList.filter((j) => j.status !== "cancelled");
   const showSamples = mine.length === 0;
-  const list = (showSamples ? Object.values(SAMPLES) : mine)
+  const list = (showSamples ? TILE_SAMPLES : mine)
     .filter((j) => kind === "all" || (j.outputs?.[0]?.kind || (["video", "motion", "lipsync"].includes(j.tool) ? "video" : ["voice", "music"].includes(j.tool) ? "audio" : "image")) === kind)
     .filter((j) => !q || `${j.params?.prompt || ""} ${j.model_name}`.toLowerCase().includes(q.toLowerCase()));
   return (
