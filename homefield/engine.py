@@ -18,6 +18,7 @@ from pathlib import Path
 import httpx
 
 from . import ENGINES, catalog, comfy, settings
+from .awake import awake
 
 COMFY_CLI_VERSION = "1.32.0"
 # The ComfyUI release this Homefield version was tested with (catalog/templates/ match it).
@@ -104,7 +105,7 @@ def plan_needs_comfy(plan: dict) -> bool:
 
 
 def install(cuda: str | None = None, force: bool = False, voice: bool = True, with_comfy: bool | None = None) -> None:
-    with INSTALL_LOCK:      # two installs into the same folders at once would break each other
+    with INSTALL_LOCK, awake():      # two installs into the same folders at once would break each other
         _install(cuda=cuda, force=force, voice=voice, with_comfy=with_comfy)
 
 
@@ -431,6 +432,11 @@ def quick_pack(plan: dict | None = None) -> list[str]:
 
 
 def download_models(model_ids: list[str], hf_token: str | None = None, modes: dict[str, list[str]] | None = None) -> dict:
+    with awake():
+        return _download_models(model_ids, hf_token, modes)
+
+
+def _download_models(model_ids: list[str], hf_token: str | None, modes: dict[str, list[str]] | None) -> dict:
     if hf_token:
         settings.set_values({"HF_TOKEN": hf_token})
     prof = profile()

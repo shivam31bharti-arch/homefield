@@ -1,7 +1,7 @@
 """Job queue. One lane per backend:
   local   one job at a time (the GPU)
   kaggle  queued jobs are batched into one Kaggle notebook run
-  fal / gemini  up to 3 at once
+  fal / gemini / nvidia  up to 3 at once
 Jobs are saved as data/jobs/<id>/job.json so the gallery survives restarts.
 """
 from __future__ import annotations
@@ -16,11 +16,13 @@ import secrets
 import threading
 import time
 import traceback
+from collections.abc import Callable
 from pathlib import Path
 
 from .. import DATA, catalog, comfy, safety
 from .providers import kaggle as kaggle_p
 from .providers import local as local_p
+from .providers import nvidia as nvidia_p
 from .providers import paid as paid_p
 
 JOBS_DIR = DATA / "jobs"
@@ -81,6 +83,8 @@ class JobManager:
         # asyncio keeps only weak references to tasks: hold every queue worker and running job task here
         self.tasks: set[asyncio.Task] = set()
         self._lock = threading.Lock()
+        # set by the server: raises ValueError when a free model can't run on this computer (or on Kaggle)
+        self.runs_here: Callable[[dict, str, str, dict], None] | None = None
         self._load()
 
     # ------------------------------------------------------------------ persistence
@@ -100,6 +104,7 @@ class JobManager:
     def _save(self, j: dict):
         """Best-effort, atomic save. A failed write (full disk, file locked) must never stop a job or the queue,
         and a half-written job.json must never replace a good one."""
+        tmp = None
         try:
             d = JOBS_DIR / j["id"]
             d.mkdir(parents=True, exist_ok=True)
@@ -108,8 +113,9 @@ class JobManager:
             os.replace(tmp, d / "job.json")
         except OSError as e:
             print(f"  (could not save job {j.get('id')}: {e})", flush=True)
-            with contextlib.suppress(OSError, UnboundLocalError):
-                tmp.unlink(missing_ok=True)
+            if tmp is not None:
+                with contextlib.suppress(OSError):
+                    tmp.unlink(missing_ok=True)
 
     def list(self, limit: int = 200) -> list[dict]:
         return sorted(list(self.jobs.values()), key=lambda j: j["created"], reverse=True)[:limit]
@@ -143,7 +149,11 @@ class JobManager:
             mode = spec.get("mode") or next(iter(m["modes"]))
             if mode not in m["modes"]:
                 raise ValueError(f"{m['name']} has no mode '{mode}'")
+            if self.runs_here:
+                self.runs_here(m, backend, mode, spec.get("params") or {})
             name = m["name"]
+        elif backend == "nvidia":
+            mode, name = "default", nvidia_p.find(model_id)["name"]
         else:
             provider, _, item = paid_p.find(model_id)
             if backend != provider:
@@ -163,6 +173,9 @@ class JobManager:
         lane = backend if backend in ("local", "kaggle") else "paid"
         self.lanes[lane].put_nowait(jid)
         return j
+
+    def gpu_busy(self) -> bool:
+        return any(j["backend"] == "local" and j["status"] in ("queued", "running") for j in list(self.jobs.values()))
 
     def cancel(self, jid: str):
         j = self.jobs.get(jid)
@@ -213,7 +226,10 @@ class JobManager:
         self.update(j["id"], status="done", progress=1.0, message="Done", outputs=outs, took=round(time.time() - t0, 1))
         if j["backend"] == "local":
             tested = catalog.read_state("tested", {}) or {}
-            tested.setdefault(j["model"], {})[j["mode"]] = {"ok": True, "secs": round(time.time() - t0, 1), "at": time.time()}
+            p = j.get("params") or {}
+            tested.setdefault(j["model"], {})[j["mode"]] = {      # the size and length let the studio estimate other settings
+                "ok": True, "secs": round(time.time() - t0, 1), "at": time.time(),
+                "quality": p.get("quality"), "duration": p.get("duration")}
             catalog.write_state("tested", tested)
 
     def _run_one(self, jid: str):
@@ -231,6 +247,8 @@ class JobManager:
             files = self._files(j)
             if j["backend"] == "local":
                 paths = local_p.run(j, files, job_dir, report)
+            elif j["backend"] == "nvidia":
+                paths = nvidia_p.run(j, files, job_dir, report)
             else:
                 provider, _, _ = paid_p.find(j["model"])
                 paths = (paid_p.run_fal if provider == "fal" else paid_p.run_gemini)(j, files, job_dir, report)

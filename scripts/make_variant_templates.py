@@ -5,6 +5,10 @@ Run from the repo root:  uv run python scripts/make_variant_templates.py
 video_wan2_2_5B_ti2v_fastwan.json = the official `video_wan2_2_5B_ti2v` template (Comfy-Org/workflow_templates, MIT)
 with one LoraLoaderModelOnly node that loads the FastWan 5B LoRA (Kijai/WanVideo_comfy, Apache-2.0) between the
 UNETLoader and ModelSamplingSD3. The catalog sets 4 steps and CFG 1 for it.
+
+utility_birefnet_cutout.json = the official `utility_birefnet_remove_background` template (same repo, MIT) with its
+PreviewImage node turned into SaveImage (the result must be a file) and the mask preview removed. The template is read
+from ComfyUI's own template package, so the engine must be installed to rebuild it.
 """
 from __future__ import annotations
 
@@ -57,13 +61,35 @@ def insert_model_lora(wf: dict, unet_id: int, next_id: int, lora_name: str, lora
     return wf
 
 
+def save_instead_of_preview(wf: dict, preview_id: int, drop: set[int], prefix: str) -> dict:
+    """Turn a PreviewImage node into SaveImage and remove nodes that only show something."""
+    wf = copy.deepcopy(wf)
+    dead = {i["link"] for n in wf["nodes"] if n["id"] in drop for i in n.get("inputs") or []}
+    wf["nodes"] = [n for n in wf["nodes"] if n["id"] not in drop]
+    wf["links"] = [ln for ln in wf["links"] if ln[0] not in dead]
+    for n in wf["nodes"]:
+        for o in n.get("outputs") or []:
+            o["links"] = [x for x in o.get("links") or [] if x not in dead]
+        if n["id"] == preview_id:
+            n.update(type="SaveImage", widgets_values=[prefix])
+            n["properties"] = {"Node name for S&R": "SaveImage"}
+    return wf
+
+
 def main() -> None:
     src = TEMPLATES / "video_wan2_2_5B_ti2v.json"
     wf = json.loads(src.read_text(encoding="utf-8"))
     out = insert_model_lora(wf, unet_id=37, next_id=48, lora_name=FASTWAN_NAME, lora_url=FASTWAN_URL)
     dest = TEMPLATES / "video_wan2_2_5B_ti2v_fastwan.json"
-    dest.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+    dest.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
     print(f"wrote {dest.name}")
+
+    found = list(TEMPLATES.parents[1].glob("engines/ComfyUI/.venv/**/templates/utility_birefnet_remove_background.json"))
+    if found:
+        wf = save_instead_of_preview(json.loads(found[0].read_text(encoding="utf-8")), 18, {20, 21}, "homefield_cutout")
+        dest = TEMPLATES / "utility_birefnet_cutout.json"
+        dest.write_text(json.dumps(wf, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
+        print(f"wrote {dest.name}")
 
 
 if __name__ == "__main__":

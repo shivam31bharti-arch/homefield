@@ -60,19 +60,24 @@ def run(job: dict, files: dict[str, Path], job_dir: Path, report) -> list[Path]:
 
     report(0.02, "Starting the engine…")
     state = {"phase": "Generating"}
+    span = [0.1, 0.95]        # the part of the progress bar this step fills
 
     def on_event(ev: dict):
         t = ev.get("type")
-        if t == "queued":
-            report(0.05, "Queued in ComfyUI…")
+        if t == "stage":          # a job of two steps, e.g. restyle: first the look, then the video
+            span[:] = ev["from"], ev["to"]
+            state["phase"] = state["name"] = ev["label"]
+            report(ev["from"], f"{ev['label']}…")
+        elif t == "queued":
+            report(None if state.get("name") else 0.05, f"{state.get('name') or 'Queued in ComfyUI'}…")
         elif t == "executing":
             phase = _phase(ev.get("class_type") or "", ev.get("title") or "")
             if phase:
-                state["phase"] = phase
+                state["phase"] = state.get("name", phase) if phase == "Generating" else phase
                 report(None, f"{phase}…")
         elif t == "progress" and ev.get("total"):
             frac = ev["completed"] / ev["total"]
-            report(0.1 + 0.85 * frac, f"{state['phase']}… {round(frac * 100)}%")
+            report(span[0] + (span[1] - span[0]) * frac, f"{state['phase']}… {round(frac * 100)}%")
 
     return comfy.run_job(m["id"], job["mode"], params, files, job_dir, on_event)
 

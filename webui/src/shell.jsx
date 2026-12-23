@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
 import { api, fmtSecs, shortGpu, timeAgo } from "./api";
-import { groupOf, NAV, NEW_BADGE, TOOL } from "./tools";
+import { groupOf, NAV, NEW_BADGE, providerName, TABS, TOOL } from "./tools";
 import { JobMedia, Popover, SettingChips, usePop } from "./components";
+import { canFix, FixSheet } from "./help";
 
 // ------------------------------------------------------------------ top nav
 function NavGroup({ g, active }) {
@@ -22,7 +23,7 @@ function NavGroup({ g, active }) {
           {g.items.map((t) => (
             <a key={t} href={`#/${t}`} className="mega-item" onClick={() => setOpen(false)}>
               <span className={`m-art t-${t}`}><Icon name={TOOL[t].icon} size={18} /></span>
-              <span><b>{TOOL[t].name}{NEW_BADGE.has(t) && <span className="new">New</span>}</b><small>{TOOL[t].desc}</small></span>
+              <span><b>{TOOL[t].name}{NEW_BADGE.has(t) && <span className="new">New</span>}</b><small>{TABS[t].length > 1 ? TABS[t].map((x) => x.label).join(" · ") : TOOL[t].desc}</small></span>
             </a>
           ))}
         </div>
@@ -93,6 +94,7 @@ export function Toasts() {
 
 // ------------------------------------------------------------------ settings
 const KEYS = [
+  ["NVIDIA_API_KEY", "NVIDIA key", "Free. Writes prompt ideas and better prompts, and makes pictures on NVIDIA's servers when your PC is busy or weak. build.nvidia.com → sign in → Get API key (starts with nvapi-). Free trial use with limits NVIDIA doesn't publish; your prompts are sent to NVIDIA.", "password"],
   ["HF_TOKEN", "Hugging Face token", "Free. Needed for gated models (LTX-2.5, FLUX.3 Klein). Create a “Read” token at huggingface.co/settings/tokens and accept the model licence on its page.", "password"],
   ["KAGGLE_API_TOKEN", "Kaggle API token", "Free GPU path. kaggle.com → Settings → API → Create New Token. Verify your phone on Kaggle first.", "password"],
   ["KAGGLE_USERNAME", "Kaggle username", "Your kaggle.com profile name.", "text"],
@@ -114,8 +116,19 @@ function KaggleSummary({ d }) {
   );
 }
 
-function Settings() {
-  const { state, saveSettings, toast, setModal } = useStore();
+// Which NVIDIA text model won the test, and what the others did.
+function NvidiaSummary({ busy, error, nv }) {
+  if (busy) return <span className="nv-out"><span className="spin sm" /> Trying NVIDIA's text models and keeping the best one that answers…</span>;
+  if (error || nv?.error) return <span className="nv-out bad">{error || nv.error}</span>;
+  if (!nv?.configured || !nv.model) return null;
+  const others = (nv.tried || []).filter((t) => t.name !== nv.name);
+  return <span className="nv-out good" title={others.map((t) => `${t.name}: ${t.ok ? `${t.secs} s` : t.error}`).join("\n")}>
+    <Icon name="check" size={13} />Works. Using {nv.name} for prompts{nv.secs ? ` (answers in ${nv.secs} s)` : ""}{others.length ? `, best of ${others.length + 1} tried` : ""}.</span>;
+}
+
+function Settings({ focus }) {
+  const { state, saveSettings, aiCheck, toast, setModal } = useStore();
+  const [nv, setNv] = useState({});
   const [vals, setVals] = useState({});
   const [kag, setKag] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -125,8 +138,19 @@ function Settings() {
     for (const [key] of KEYS) { const v = (vals[key] || "").trim(); if (v) body[key] = key === "HOMEFIELD_COUNTRY" ? v.toUpperCase() : v; }
     if (!Object.keys(body).length) { setModal(null); return; }
     setSaving(true);
-    try { await saveSettings(body); toast("Saved", "good"); setModal(null); } catch (e) { toast(e.message, "bad"); }
+    try {
+      await saveSettings(body);
+      toast("Saved", "good");
+      if (body.NVIDIA_API_KEY) { setVals({}); await checkNvidia(); } else setModal(null);      // stay open: show if the key works
+    } catch (e) { toast(e.message, "bad"); }
     setSaving(false);
+  };
+  const checkNvidia = async () => {
+    setNv({ busy: true });
+    try { await aiCheck(); setNv({}); } catch (e) { setNv({ error: e.message }); }
+  };
+  const takeFound = async () => {
+    try { await api("/api/ai/use-found", { method: "POST" }); await checkNvidia(); } catch (e) { setNv({ error: e.message }); }
   };
   const check = async () => {
     setKag({ busy: true });
@@ -142,16 +166,21 @@ function Settings() {
         {KEYS.map(([key, label, help, type]) => (
           <label key={key} className="field">
             <span className="f-label">{label}{k[key]?.set && <span className="badge good">saved</span>}</span>
-            <input type={type} autoComplete="off" spellCheck={false} value={vals[key] || ""}
+            <input type={type} autoComplete="off" spellCheck={false} value={vals[key] || ""} autoFocus={focus === key}
                    placeholder={k[key]?.set ? `saved (${k[key].preview || "•••"}) · type to replace` : "not set"}
                    onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))} />
             <small>{help}</small>
+            {key === "NVIDIA_API_KEY" && k[key]?.found && !nv.busy && (
+              <span className="nv-found"><Icon name="key" size={15} /><span>Another program on this PC already has an NVIDIA key. Homefield only uses it if you say so.</span>
+                <button type="button" className="btn sm" onClick={(e) => { e.preventDefault(); takeFound(); }}>Use this key</button></span>)}
+            {key === "NVIDIA_API_KEY" && <NvidiaSummary {...nv} nv={state.nvidia} />}
           </label>
         ))}
       </div>
       {kag && <div className="kag-out">{kag.busy ? "Checking…" : kag.error ? <span className="bad">{kag.error}</span>
         : <KaggleSummary d={kag.data} />}</div>}
       <div className="sheet-foot">
+        {state.nvidia?.configured && <button className="btn ghost" onClick={checkNvidia} disabled={nv.busy}><Icon name="bolt" size={15} />Test NVIDIA key</button>}
         <button className="btn ghost" onClick={check}><Icon name="cloud" size={15} />Check Kaggle</button>
         <button className="btn accent" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
       </div>
@@ -210,18 +239,21 @@ function Viewer({ id, list }) {
         )}
         <div className="v-actions">
           {o && <a className="btn accent" href={o.url} download><Icon name="down" size={15} />Download</a>}
+          {canFix(j) && <button className="btn fixit" onClick={() => setModal({ type: "fix", id: j.id })}><Icon name="redo" size={15} />Not right? Fix it</button>}
           <button className="btn" onClick={() => jobAction(j, "retry")}><Icon name="redo" size={15} />Rerun</button>
           <button className="btn" onClick={() => jobAction(j, "reuse")}><Icon name="layers" size={15} />Reuse settings</button>
           {o?.kind === "image" && <>
             <button className="btn" onClick={() => jobAction(j, "animate")}><Icon name="film" size={15} />Animate</button>
             <button className="btn" onClick={() => jobAction(j, "upscale")}><Icon name="sparkle" size={15} />Upscale</button>
-            <button className="btn" onClick={() => jobAction(j, "edit")}><Icon name="wand" size={15} />Edit</button></>}
+            <button className="btn" onClick={() => jobAction(j, "edit")}><Icon name="wand" size={15} />Edit</button>
+            <button className="btn" onClick={() => jobAction(j, "cutout")}><Icon name="cut" size={15} />Remove background</button></>}
           {o?.kind === "video" && <>
             <button className="btn" onClick={() => jobAction(j, "upscale")}><Icon name="sparkle" size={15} />Upscale</button>
-            <button className="btn" onClick={() => jobAction(j, "smooth")}><Icon name="smooth" size={15} />Smoother</button></>}
+            <button className="btn" onClick={() => jobAction(j, "smooth")}><Icon name="smooth" size={15} />Smoother</button>
+            <button className="btn" onClick={() => jobAction(j, "restyle")}><Icon name="wand" size={15} />Restyle</button></>}
           <button className="btn danger-ghost" onClick={() => jobAction(j, "delete")}><Icon name="trash" size={15} />Delete</button>
         </div>
-        {j.took && <small className="dim v-took">Made in {fmtSecs(j.took)} on {j.backend === "local" ? "this PC" : j.backend}</small>}
+        {j.took && <small className="dim v-took">Made in {fmtSecs(j.took)} on {j.backend === "local" ? "this PC" : providerName(j.backend)}</small>}
       </aside>
     </div>
   );
@@ -239,7 +271,8 @@ export function ModalHost() {
   if (!modal) return null;
   return (
     <div className={`overlay ov-${modal.type}`} onClick={() => setModal(null)}>
-      {modal.type === "settings" && <Settings />}
+      {modal.type === "settings" && <Settings focus={modal.focus} />}
+      {modal.type === "fix" && <FixSheet key={modal.id} id={modal.id} />}
       {modal.type === "viewer" && <Viewer id={modal.id} list={modal.list} />}
     </div>
   );

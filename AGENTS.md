@@ -48,7 +48,7 @@ motion transfer, lip-sync, voice, music, upscaling). The person you help is usua
   `comfy.py` (runs official ComfyUI templates), `smoketest.py`, `doctor.py`, `server/` (studio), `web/` (dashboard).
 - `catalog/models.yaml` every local model: which official ComfyUI template it runs, what it needs, its licence, and the
   fixed **Kaggle menu** (`kaggle_*` fields). `catalog/templates/` pinned copies of those templates.
-- `catalog/paid.yaml` optional paid models (fal.ai, Gemini). `catalog/presets.yaml` prompt presets.
+- `catalog/paid.yaml` optional paid models (fal.ai, Gemini). `catalog/nvidia.yaml` free NVIDIA cloud models (own key). `catalog/presets.yaml` prompt presets.
 - `engines/` ComfyUI + voice engines (created by install). `data/` results. `state/` profile, plan, test results.
 
 ## Setup (the /setup command)
@@ -89,7 +89,10 @@ Follow these steps in order. Don't skip the tests.
    For failures, follow "Fixing problems" below.
 9. **Start the studio** (background): `uv run homefield start` (opens http://127.0.0.1:7860). Tell them they can next
    time just double-click **Start Homefield** (Windows `Start Homefield.bat`, Mac `Start Homefield.command`).
-10. **Kaggle** (if the plan has Kaggle picks, or the PC has no usable GPU): run the /kaggle steps.
+10. **NVIDIA key in the studio** (optional, free): it writes prompt ideas and makes cloud pictures. Tell the user: gear
+   icon (Settings) → NVIDIA key → paste → Save; the studio tests it and picks the best model. If Settings says another
+   program already has a key, the user can press "Use this key". Never copy a key yourself.
+11. **Kaggle** (if the plan has Kaggle picks, or the PC has no usable GPU): run the /kaggle steps.
 
 ## Kaggle (the /kaggle command)
 Kaggle gives about 30 free GPU hours a week (2× T4). Homefield sends jobs as a private background notebook; there is no
@@ -114,6 +117,10 @@ Start with `uv run homefield doctor`. Also read `state/comfyui.log` (last 200 li
 `data/jobs/<id>/job.json` → `error`. Then:
 - **"CUDA driver version is insufficient" / torch can't see the GPU** → update the NVIDIA driver (NVIDIA App or
   nvidia.com/drivers), restart, then `uv run homefield install --force` (background).
+- **"My result looks generic"** → on the result press **Not right? Fix it** and pick what is wrong, or use **Improve**
+  before generating. Suggest the model marked "Best quality".
+- **A model is greyed out** → the card says why (GPU memory, RAM, disk space or licence). Don't work around it: suggest
+  the best model that runs, or Kaggle.
 - **Out of memory** → use Draft quality, a shorter clip, close other apps (games, browsers with many tabs), or pick the
   lighter model the studio suggests. On 8-12 GB cards, video models offload to RAM: 32 GB RAM is recommended.
 - **401/403 when downloading** → gated model: licence not accepted or HF token missing (step 7 of Setup).

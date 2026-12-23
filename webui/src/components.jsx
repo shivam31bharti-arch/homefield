@@ -4,7 +4,9 @@ import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, timeAgo } from "./api";
-import { ACCEPT, estimateCost, money, providerName, slotLabel, TOOL, voiceLabel } from "./tools";
+import { ACCEPT, estimateCost, isPaid, money, providerName, slotLabel, TOOL, voiceLabel } from "./tools";
+import { modelThumb } from "./showcase";
+import { canFix } from "./help";
 
 // ------------------------------------------------------------------ popover
 export function usePop() {
@@ -88,9 +90,11 @@ export function Seg({ value, options, onPick, small }) {
 // ------------------------------------------------------------------ model badges + picker
 export function ModelBadges({ o, backend, compact }) {
   const out = [];
-  if (o.backend !== "local") {
-    out.push(<span key="p" className="badge paid">{providerName(o.backend)} · {o.price}</span>);
-    if (o.beta) out.push(<span key="b" className="badge warn" title="Not yet tested with a real key">beta</span>);
+  const beta = o.beta && <span key="b" className="badge warn" title="Not yet tested with a real key">beta</span>;
+  if (o.backend === "nvidia") {
+    out.push(<span key="n" className="badge kaggle">NVIDIA cloud · free key</span>, beta);
+  } else if (o.backend !== "local") {
+    out.push(<span key="p" className="badge paid">{providerName(o.backend)} · {o.price}</span>, beta);
   } else {
     if (backend === "kaggle") out.push(<span key="k" className="badge kaggle">Kaggle · free</span>);
     if (backend === "kaggle" && o.kaggle_beta) out.push(<span key="kb" className="badge warn" title="Expected to work on Kaggle, not measured yet">beta</span>);
@@ -110,45 +114,111 @@ export function ModelArt({ tool, size = 40 }) {
   return <span className={`m-art t-${tool}`} style={{ width: size, height: size }}><Icon name={TOOL[tool]?.icon} size={size * 0.48} /></span>;
 }
 
-export function ModelPicker({ tool, pop, prefer = "auto", align = "start" }) {
-  const { toolOptions, resolve, chooseModel } = useStore();
-  const opts = toolOptions(tool);
-  const r = resolve(tool);
-  const groups = [
-    ["Picked for your computer", opts.filter((o) => o.recommended)],
-    ["Runs on this computer", opts.filter((o) => o.backend === "local" && o.fits && !o.recommended)],
-    ["Free on Kaggle", opts.filter((o) => o.backend === "local" && !o.fits && o.kaggle && !o.recommended)],
-    ["Paid, with your own key", opts.filter((o) => o.backend !== "local")],
-    ["Too big for this computer", opts.filter((o) => o.backend === "local" && !o.fits && !o.kaggle && !o.recommended)],
-  ].filter(([, l]) => l.length);
+// One small label that says whether a model can be used right now, and what is missing if not.
+export function StateBadge({ st, o }) {
+  const gb = o.download_gb ?? o.needs?.disk;
+  if (st === "ready") return <span className="badge good"><Icon name="check" size={11} />{o.backend === "nvidia" ? "NVIDIA · free" : "Ready"}</span>;
+  if (st === "download") return <span className="badge"><Icon name="down" size={11} />{gb} GB</span>;
+  if (st === "nodisk") return <span className="badge bad" title={`The download is ${gb} GB and this disk doesn't have that much free space.`}>needs {Math.ceil(gb + 2)} GB of free disk</span>;
+  if (st === "kaggle") return <span className="badge kaggle"><Icon name="cloud" size={11} />Kaggle · free</span>;
+  if (st === "nvidia") return <span className="badge kaggle"><Icon name="key" size={11} />free NVIDIA key</span>;
+  if (st === "locked") return <span className="badge bad" title={o.why_not || ""}><Icon name="lock" size={11} />{o.why_not || "too big"}</span>;
+  return <span className="badge paid">{o.price}</span>;
+}
+
+// "Best quality" and "Fastest" among the free models that can really be used here.
+function tagsOf(list) {
+  const own = list.filter((x) => x.o.backend === "local" && !x.o.not_default && ["ready", "download", "kaggle"].includes(x.st));
+  if (own.length < 2) return {};
+  const best = own.reduce((a, b) => (b.o.quality > a.o.quality ? b : a));
+  const fast = own.reduce((a, b) => (b.o.speed > a.o.speed ? b : a));
+  return { [fast.o.id]: "Fastest", [best.o.id]: "Best quality" };
+}
+
+function ModelRow({ x, tool, on, tag, params, onPick }) {
+  const { howLong } = useStore();
+  const { o, mode, st } = x;
+  const off = st === "locked" || st === "nodisk";
+  const secs = st === "ready" ? howLong(o, mode, params) : null;
   return (
-    <Popover pop={pop} width={460} prefer={prefer} align={align} className="picker">
-      <div className="pop-title">Choose a model<span>Free models run official ComfyUI workflows. Beta = not measured yet.</span></div>
-      {groups.map(([title, list]) => (
-        <div key={title}>
-          <div className="pick-group">{title}</div>
-          {list.map((o) => {
-            const disabled = title.startsWith("Too big");
-            return (
-              <button key={o.id} className={`pick ${o.id === r?.o.id ? "sel" : ""}`} disabled={disabled}
-                      onClick={() => { chooseModel(tool, o); pop.close(); }}>
-                <ModelArt tool={tool} size={42} />
-                <span className="pick-body">
-                  <span className="pick-name">{o.name}{o.by && <small>by {o.by}</small>}</span>
-                  <span className="pick-blurb">{o.blurb}{disabled && o.why_not ? ` · ${o.why_not}` : ""}</span>
-                  <span className="badges">
-                    <ModelBadges o={o} backend={o.backend === "local" && !o.fits && o.kaggle ? "kaggle" : "local"} compact />
-                    {o.backend === "local" && <span className="badge ghost">quality {"●".repeat(o.quality)}<i>{"●".repeat(5 - o.quality)}</i></span>}
-                    {o.backend === "local" && <span className="badge ghost">speed {"●".repeat(o.speed)}<i>{"●".repeat(5 - o.speed)}</i></span>}
-                  </span>
-                </span>
-                {o.id === r?.o.id && <Icon name="check" size={18} className="pi-check" />}
-              </button>
-            );
-          })}
-        </div>
-      ))}
-    </Popover>
+    <button type="button" className={`mrow ${on ? "on" : ""} ${off ? "off" : ""}`} disabled={off} aria-pressed={on} title={o.blurb} onClick={() => onPick(o)}>
+      <img src={modelThumb(o.id, tool)} alt="" loading="lazy" />
+      <span className="mrow-body">
+        <span className="mrow-name"><b>{o.name}</b></span>
+        <span className="mrow-meta"><StateBadge st={st} o={o} />
+          {tag && <span className="badge tag-best">{tag}</span>}
+          {secs != null && <span className="badge">about {fmtSecs(secs)}</span>}
+          {o.audio && <span className="badge"><Icon name="volume" size={11} />sound</span>}</span>
+      </span>
+      {on && <Icon name="check" size={16} className="pi-check" />}
+    </button>
+  );
+}
+
+// Every model for the open tab, in the page itself. Models that can't run on this computer are listed last, switched
+// off, with the reason: nobody downloads 60 GB for something that will never start.
+export function ModelList({ tool, limit = 4 }) {
+  const { tabModels, resolve, chooseModel } = useStore();
+  const [more, setMore] = useState(false);
+  const { s, o, tab } = resolve(tool);
+  const all = tabModels(tool, tab);
+  const tags = tagsOf(all);
+  const paid = all.filter((x) => isPaid(x.o.backend));
+  const locked = all.filter((x) => x.st === "locked" || x.st === "nodisk");
+  const open = all.filter((x) => !paid.includes(x) && !locked.includes(x));
+  let first = open.slice(0, limit);
+  const cur = all.find((x) => x.o.id === o.id);
+  if (cur && !first.includes(cur)) first = [...first.slice(0, limit - 1), cur];
+  const rest = open.filter((x) => !first.includes(x));
+  const row = (x) => <ModelRow key={x.o.id} x={x} tool={tool} on={x.o.id === o.id} tag={tags[x.o.id]} params={s.params} onPick={(m) => chooseModel(tool, m, tab.id)} />;
+  const hidden = rest.length + paid.filter((x) => !first.includes(x)).length + locked.filter((x) => !first.includes(x)).length;
+  return (
+    <div className="fgroup">
+      <div className="flabel"><span>Model</span><span className="dim">{open.length === 1 ? "1 runs here" : `${open.length} to choose from`}</span></div>
+      <div className="mlist">
+        {first.map(row)}
+        {more && rest.map(row)}
+        {more && paid.some((x) => !first.includes(x)) && <><div className="pick-group">Paid, with your own key</div>{paid.filter((x) => !first.includes(x)).map(row)}</>}
+        {more && locked.some((x) => !first.includes(x)) && <><div className="pick-group">Can't run on this computer</div>{locked.filter((x) => !first.includes(x)).map(row)}</>}
+      </div>
+      {hidden > 0 && <button type="button" className="mlist-more" onClick={() => setMore((v) => !v)}>{more ? "Show fewer" : `Show ${hidden} more`}<Icon name="chevD" size={14} className={more ? "up" : ""} /></button>}
+    </div>
+  );
+}
+
+// The same list as a row of cards, above the picture prompt bar.
+export function ModelRail({ tool }) {
+  const { tabModels, resolve, chooseModel } = useStore();
+  const { s, o, tab } = resolve(tool);
+  const all = tabModels(tool, tab);
+  const tags = tagsOf(all);
+  return (
+    <div className="mrail" role="group" aria-label="Models">
+      {all.map((x) => <ModelRow key={x.o.id} x={x} tool={tool} on={x.o.id === o.id} tag={tags[x.o.id]} params={s.params} onPick={(m) => chooseModel(tool, m, tab.id)} />)}
+    </div>
+  );
+}
+
+// The big "how do I start" tabs: text to video, image to video, first + last frame…
+export function ModeTabs({ tool, wide }) {
+  const { tabModels, resolve, chooseTab, tabsOf } = useStore();
+  const { tab } = resolve(tool);
+  const tabs = tabsOf(tool);
+  if (tabs.length < 2) return null;
+  return (
+    <div className={`mtabs n${tabs.length} ${wide ? "row" : ""}`} role="tablist" aria-label="How to start">
+      {tabs.map((t) => {
+        const list = tabModels(tool, t);
+        const runs = list.some((x) => !["locked", "nodisk", "paidkey"].includes(x.st));
+        const why = runs ? t.hint : list.find((x) => x.st === "locked")?.o.why_not || "needs free disk space";
+        return (
+          <button key={t.id} type="button" role="tab" aria-selected={t.id === tab.id} disabled={!runs && t.id !== tab.id} className={t.id === tab.id ? "on" : ""}
+                  title={runs ? t.hint : why} onClick={() => chooseTab(tool, t.id)}>
+            <Icon name={runs ? t.icon : "lock"} size={16} /><b>{t.label}</b><small>{why}</small>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -193,26 +263,26 @@ export function Slot({ tool, k, modeId, variant = "card" }) {
 
 // ------------------------------------------------------------------ generate button
 // What the big button should do right now: download the model, connect a key, or generate.
-export function readiness(state, s, o) {
-  // A free model that can't run here (too big) and has no Kaggle path: say so, never offer its download.
-  if (o.backend === "local" && !o.fits && !(s.backend === "kaggle" && o.kaggle)) return "unavailable";
-  if (o.backend === "local" && s.backend === "local" && !o.installed)
-    return (state.downloads || {})[o.id]?.status === "running" ? "downloading" : "download";
-  if ((o.backend === "fal" && !state.paid.fal) || (o.backend === "gemini" && !state.paid.gemini) || (s.backend === "kaggle" && !state.kaggle.configured)) return "key";
+export function readiness(state, { s, o, st }) {
+  if (s.backend === "kaggle") return state.kaggle.configured ? "ready" : "key";
+  if (st === "locked") return "unavailable";       // never offer the download of a model that can't run here
+  if (st === "nodisk" || st === "nvidia" || st === "paidkey") return st === "nodisk" ? "nodisk" : "key";
+  if (st === "download") return (state.downloads || {})[o.id]?.status === "running" ? "downloading" : "download";
   return "ready";
 }
 
 export function GenerateButton({ tool, variant = "block" }) {
-  const { state, resolve, generate, download, setModal } = useStore();
+  const { state, resolve, generate, download, howLong, setModal } = useStore();
   const [busy, setBusy] = useState(false);
-  const { s, o } = resolve(tool);
+  const r = resolve(tool);
+  const { s, o, mode } = r;
   const cls = `gen ${variant}`;
-  const ready = readiness(state, s, o);
-  if (ready === "unavailable") {
+  const ready = readiness(state, r);
+  if (ready === "unavailable" || ready === "nodisk") {
     return (
-      <button className={`${cls} off`} disabled title={o.why_not || "Too big for this computer"}>
-        <span className="gen-main"><Icon name="cpu" size={16} />Needs a GPU</span>
-        <span className="gen-sub">or change model to a paid one</span>
+      <button className={`${cls} off`} disabled title={o.why_not || "Not enough free disk space"}>
+        <span className="gen-main"><Icon name={ready === "nodisk" ? "folder" : "cpu"} size={16} />{ready === "nodisk" ? "Disk is full" : "Can't run here"}</span>
+        <span className="gen-sub">{ready === "nodisk" ? `needs ${Math.ceil(o.download_gb + 2)} GB free` : "pick another model"}</span>
       </button>
     );
   }
@@ -230,23 +300,25 @@ export function GenerateButton({ tool, variant = "block" }) {
     return (
       <button className={`${cls} dl`} onClick={() => download(o)} title={d?.status === "failed" ? d.error : `Download ${o.name}`}>
         <span className="gen-main"><Icon name="down" size={17} />{d?.status === "failed" ? "Retry download" : "Download"}</span>
-        <span className="gen-sub">{o.needs.disk} GB · one time</span>
+        <span className="gen-sub">{o.download_gb ?? o.needs.disk} GB · one time</span>
       </button>
     );
   }
-  const keyMissing = (o.backend === "fal" && !state.paid.fal) ? "fal.ai key" : (o.backend === "gemini" && !state.paid.gemini) ? "Gemini key"
-    : (s.backend === "kaggle" && !state.kaggle.configured) ? "Kaggle token" : null;
-  if (keyMissing) {
+  if (ready === "key") {
+    const [name, focus] = s.backend === "kaggle" ? ["Kaggle token", "KAGGLE_API_TOKEN"] : o.backend === "nvidia" ? ["free NVIDIA key", "NVIDIA_API_KEY"]
+      : o.backend === "fal" ? ["fal.ai key", "FAL_KEY"] : ["Gemini key", "GEMINI_API_KEY"];
     return (
-      <button className={`${cls} key`} onClick={() => setModal({ type: "settings" })}>
+      <button className={`${cls} key`} onClick={() => setModal({ type: "settings", focus })}>
         <span className="gen-main"><Icon name="key" size={16} />Connect</span>
-        <span className="gen-sub">add your {keyMissing}</span>
+        <span className="gen-sub">add your {name}</span>
       </button>
     );
   }
   const est = estimateCost(o, s.params, s.params.count);
-  const cost = o.backend !== "local" ? (est != null ? `≈ ${money(est)} · beta` : `${o.price} · beta`)
-    : s.backend === "kaggle" ? "Free · Kaggle GPU" : "Free · this PC";
+  const secs = s.backend === "local" ? howLong(o, mode, s.params) : null;
+  const n = Number(s.params.count || 1);
+  const cost = isPaid(o.backend) ? (est != null ? `≈ ${money(est)} · beta` : `${o.price} · beta`)
+    : o.backend === "nvidia" ? "Free · NVIDIA" : s.backend === "kaggle" ? "Free · Kaggle GPU" : secs ? `Free · about ${fmtSecs(secs * n)}` : "Free · this PC";
   return (
     <button className={cls} disabled={busy} onClick={async () => { setBusy(true); await generate(tool); setTimeout(() => setBusy(false), 700); }}>
       <span className="gen-main">Generate<Icon name="sparkle" size={16} /></span>
@@ -390,14 +462,19 @@ function AudioArt({ j }) {
 }
 
 function QuickActions({ j }) {
-  const { jobAction } = useStore();
+  const { jobAction, setModal } = useStore();
   const out = j.outputs?.[0];
   if (j.status !== "done" || !out) return null;
-  const acts = out.kind === "image" ? [["animate", "Animate", "film"], ["upscale", "Upscale", "sparkle"], ["edit", "Edit", "wand"]]
-    : out.kind === "video" ? [["upscale", "Upscale", "sparkle"], ["smooth", "Smoother", "smooth"]] : [["lipsync", "Lip-sync", "mouth"]];
-  return acts.map(([a, l, ic]) => (
-    <button key={a} className="qa" onClick={(e) => { e.stopPropagation(); jobAction(j, a); }}><Icon name={ic} size={13} />{l}</button>
-  ));
+  const acts = out.kind === "image" ? [["animate", "Animate", "film"], ["edit", "Edit", "wand"], ["upscale", "Upscale", "sparkle"], ["cutout", "Cut out", "cut"]]
+    : out.kind === "video" ? [["upscale", "Upscale", "sparkle"], ["smooth", "Smoother", "smooth"], ["restyle", "Restyle", "wand"]] : [["lipsync", "Lip-sync", "mouth"]];
+  return (
+    <>
+      {canFix(j) && <button className="qa fixit" onClick={(e) => { e.stopPropagation(); setModal({ type: "fix", id: j.id }); }}><Icon name="redo" size={13} />Not right? Fix it</button>}
+      {acts.map(([a, l, ic]) => (
+        <button key={a} className="qa" onClick={(e) => { e.stopPropagation(); jobAction(j, a); }}><Icon name={ic} size={13} />{l}</button>
+      ))}
+    </>
+  );
 }
 
 // Masonry tile: media first, actions on hover.
@@ -437,7 +514,7 @@ export function SettingChips({ j }) {
   const p = j.params || {};
   const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale
   const items = [visual && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
-                 voiceLabel(p.voice), p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : j.backend),
+                 voiceLabel(p.voice), p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : providerName(j.backend)),
                  j.took && fmtSecs(j.took)].filter(Boolean);
   return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
 }

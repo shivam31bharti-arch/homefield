@@ -4,8 +4,9 @@ import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, shortGpu } from "./api";
 import { NEW_BADGE, TOOL, TOOLS } from "./tools";
-import { Masonry, ModelArt } from "./components";
-import { ArtMedia, FEATURE_ART, Inspiration, MotionShow, SAMPLE_NOTE, SAMPLES, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
+import { AppGrid } from "./appcards";
+import { Masonry } from "./components";
+import { ArtMedia, FEATURE_ART, H3Strip, Inspiration, MotionShow, SAMPLE_NOTE, modelThumb, SAMPLES, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
 
 // ------------------------------------------------------------------ explore
 function Art({ art, tool, className = "ex-art" }) {
@@ -18,15 +19,17 @@ function Art({ art, tool, className = "ex-art" }) {
   );
 }
 
-const FEATURES = [["image", "Create image", "turn words into pictures"], ["video", "Create video", "text or image to video"],
-                  ["motion", "Motion control", "copy any move"]];
+const FEATURES = [["animate", "video", { tab: "i2v" }, "Image to video", "bring any photo to life"],
+                  ["video", "video", { tab: "t2v" }, "Text to video", "type a scene, get a clip with sound"],
+                  ["motion", "motion", { tab: "motion" }, "Motion control", "copy any move"]];
 
 function FeatureRow() {
+  const { openTool } = useStore();
   return (
     <div className="feat-row">
-      {FEATURES.map(([t, a, b]) => (
-        <a key={t} href={`#/${t}`} className="feat">
-          <Art art={FEATURE_ART[t]} tool={t} className="feat-art" />
+      {FEATURES.map(([key, tool, opts, a, b]) => (
+        <a key={key} href={`#/${tool}`} className="feat" onClick={(e) => { e.preventDefault(); openTool(tool, opts); }}>
+          <Art art={FEATURE_ART[key]} tool={tool} className="feat-art" />
           <span className="feat-cap">{a}: <span>{b}</span></span>
         </a>
       ))}
@@ -45,7 +48,7 @@ function PromoRow() {
     go(p.tool);
   };
   const tiles = picks.length
-    ? picks.slice(0, 6).map((p) => ({ key: p.model + p.tool, tool: p.tool, name: p.name, sub: p.why || p.label,
+    ? picks.slice(0, 6).map((p) => ({ key: p.model + p.tool, model: p.model, tool: p.tool, name: p.name, sub: p.why || p.label,
         badge: p.where === "local" ? ["good", "This PC"] : p.where === "kaggle" ? ["kaggle", "Kaggle"] : ["paid", p.where], onClick: () => open(p) }))
     : TOOLS.slice(0, 6).map((t) => ({ key: t, tool: t, name: TOOL[t].name, sub: TOOL[t].desc, badge: NEW_BADGE.has(t) ? ["acc", "New"] : null, onClick: () => go(t) }));
   return (
@@ -59,7 +62,7 @@ function PromoRow() {
       <div className="tiles">
         {tiles.map((t) => (
           <button key={t.key} className="mtile" onClick={t.onClick}>
-            <img src={toolThumb(t.tool)} alt="" />
+            <img src={t.model ? modelThumb(t.model, t.tool) : toolThumb(t.tool)} alt="" />
             {t.badge && <span className={`badge ${t.badge[0]}`}>{t.badge[1]}</span>}
             <b>{t.name}</b>
             <small>{t.sub}</small>
@@ -91,10 +94,14 @@ function WideRow() {
       <div className="wide">
         <div className="wide-art"><ArtMedia art={WIDE_ART.cloud} /></div>
         <div className="wide-k">Weak PC? <span>About 30 h a week</span><span>Free</span></div>
-        <h2>Free cloud GPUs</h2>
-        <p>No strong graphics card? Homefield sends the job to your own Kaggle account and brings the result back here.</p>
-        <button className="btn white lg" onClick={() => setModal({ type: "settings" })}>
-          <Icon name={state.kaggle.configured ? "check" : "cloud"} size={16} />{state.kaggle.configured ? "Kaggle is connected" : "Connect Kaggle"}</button>
+        <h2>Free cloud, two ways</h2>
+        <p>Kaggle runs images, video, voice and music on a free GPU in your own account. NVIDIA makes pictures and writes prompts in seconds with a free key.</p>
+        <div className="wide-btns">
+          <button className="btn white lg" onClick={() => setModal({ type: "settings", focus: "KAGGLE_API_TOKEN" })}>
+            <Icon name={state.kaggle.configured ? "check" : "cloud"} size={16} />{state.kaggle.configured ? "Kaggle is connected" : "Connect Kaggle"}</button>
+          <button className="btn glass lg" onClick={() => setModal({ type: "settings", focus: "NVIDIA_API_KEY" })}>
+            <Icon name={state.nvidia?.configured ? "check" : "key"} size={16} />{state.nvidia?.configured ? "NVIDIA is connected" : "Add NVIDIA key"}</button>
+        </div>
       </div>
       <div className="wide alt">
         <div className="wide-art"><ArtMedia art={WIDE_ART.upscale} /></div>
@@ -112,7 +119,7 @@ function Footer() {
     <footer className="footer">
       <div className="foot-brand">
         <div className="brand"><Logo size={28} /><span>Homefield</span></div>
-        <p>A free, open-source AI studio that runs on your own computer. Nothing leaves this PC unless you pick Kaggle or a paid key.</p>
+        <p>A free, open-source AI studio that runs on your own computer. Nothing leaves this PC unless you pick Kaggle, NVIDIA or a paid key.</p>
       </div>
       <div className="foot-col"><b>Create</b>{TOOLS.map((t) => <a key={t} href={`#/${t}`}>{TOOL[t].name}</a>)}</div>
       <div className="foot-col"><b>Library</b><a href="#/assets">Assets</a><a href="#/models">Models</a><a href="#/explore">Explore</a></div>
@@ -123,12 +130,16 @@ function Footer() {
 }
 
 export function Explore() {
-  const { jobList } = useStore();
+  const { jobList, toolOptions } = useStore();
+  const h3 = toolOptions("video").some((o) => o.id === "h3-flex" && o.fits);      // hidden where the licence or the PC doesn't allow it
   const recent = jobList.filter((j) => j.status !== "cancelled" && j.status !== "failed").slice(0, 24);
   return (
     <div className="page explore">
       <FeatureRow />
+      <AppGrid />
       <PromoRow />
+      {h3 && <><div className="sec-head"><h2>Made with MiniMax H3</h2><span className="dim">Video with sound, made on a home PC. Runs on 8 GB cards in small size, 12 GB in full. Powered by MiniMax H3.</span></div>
+        <H3Strip /></>}
       <div className="sec-head"><h2>Create anything</h2><a href="#/models">All models<Icon name="chev" size={14} /></a></div>
       <ToolGrid />
       <MotionShow />
@@ -190,8 +201,8 @@ export function Models() {
     if (o.tested && Object.values(o.tested).some((t) => t.ok)) return "tested";
     if (o.installed) return "installed";
     if (d?.status === "running") return "downloading";
-    if (o.fits) return "available";
-    return o.kaggle ? "kaggle" : state.machine.runtime === "cpu" ? "needs a GPU" : "too big";
+    if (o.fits) return o.disk_ok === false ? "disk full" : "available";
+    return o.kaggle ? "kaggle" : o.why_not || (state.machine.runtime === "cpu" ? "needs a GPU" : "too big");
   };
   const shown = rows.filter((r) => filter === "all" || (filter === "mine" ? ["tested", "installed", "downloading"].includes(status(r.o)) : r.tools.includes(filter)));
   const totalGb = rows.filter((r) => r.o.installed).reduce((a, r) => a + (r.o.needs.disk || 0), 0);
@@ -217,18 +228,19 @@ export function Models() {
           const st = status(o);
           const d = state.downloads?.[o.id];
           const ok = o.tested && Object.values(o.tested).find((t) => t.ok);
+          const off = !o.fits && !o.kaggle;
           return (
-            <div key={o.id} className={`mcard ${st.replace(" ", "-")}`}>
+            <div key={o.id} className={`mcard ${off ? "too-big" : ""}`}>
               <div className="mcard-top">
-                <ModelArt tool={tools[0]} size={44} />
+                <img className="mcard-art" src={modelThumb(o.id, tools[0])} alt="" loading="lazy" />
                 <div className="mcard-title"><b>{o.name}</b>{o.by && <small>by {o.by}</small>}</div>
-                <span className={`badge ${st === "tested" || st === "installed" ? "good" : st === "kaggle" ? "kaggle" : st === "too big" || st === "needs a GPU" ? "bad" : st === "downloading" ? "acc" : ""}`}>
+                <span className={`badge ${st === "tested" || st === "installed" ? "good" : st === "kaggle" ? "kaggle" : off || st === "disk full" ? "bad" : st === "downloading" ? "acc" : ""}`}>
                   {st === "tested" ? `✓ tested${ok?.secs ? ` · ${fmtSecs(ok.secs)}` : ""}` : st}</span>
               </div>
               <p>{o.blurb}</p>
               <div className="mcard-meta">
                 <span><Icon name="cpu" size={13} />{o.needs.vram} GB GPU</span>
-                <span><Icon name="folder" size={13} />{o.needs.disk} GB</span>
+                <span><Icon name="folder" size={13} />{o.needs.disk} GB{!o.installed && o.download_gb < o.needs.disk - 1 ? ` (${o.download_gb} GB left to download)` : ""}</span>
                 <span title={o.license_detail}><Icon name="shield" size={13} />{o.license}</span>
               </div>
               <div className="mcard-meta">
@@ -239,9 +251,10 @@ export function Models() {
               {st === "downloading" && <div className="mcard-log">{(d.log || []).slice(-1)[0] || "Starting…"}</div>}
               {d?.status === "failed" && !o.installed && <div className="mcard-log bad">{d.error}</div>}
               <div className="mcard-actions">
-                {o.fits && !o.installed && st !== "downloading" && <button className="btn sm accent" onClick={() => download(o)}><Icon name="down" size={14} />Download</button>}
+                {st === "disk full" && <span className="dim">Free {Math.ceil(o.download_gb + 2 - (state.disk_free || 0))} GB more on this disk to download it.</span>}
+                {o.fits && !o.installed && st !== "downloading" && st !== "disk full" && <button className="btn sm accent" onClick={() => download(o)}><Icon name="down" size={14} />Download</button>}
                 {st === "downloading" && <button className="btn sm" disabled><span className="spin sm" />Downloading</button>}
-                {(o.fits || o.kaggle) && <button className="btn sm ghost" onClick={() => { chooseModel(tools[0], o); go(tools[0]); }}>Use<Icon name="chev" size={13} /></button>}
+                {!off && st !== "disk full" && <button className="btn sm ghost" onClick={() => { chooseModel(tools[0], o); go(tools[0]); }}>Use<Icon name="chev" size={13} /></button>}
               </div>
             </div>
           );

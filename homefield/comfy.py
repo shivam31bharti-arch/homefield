@@ -18,6 +18,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Callable, Iterator
@@ -25,6 +26,7 @@ from typing import Callable, Iterator
 import httpx
 
 from . import ENGINES, ROOT, STATE, catalog, settings
+from .awake import awake
 
 settings.load_env()   # .env may set HOMEFIELD_COMFY_PORT: load it before PORT is read (the CLI does not load it first)
 
@@ -141,6 +143,16 @@ def is_running() -> bool:
         return False
 
 
+def _answers(secs: float) -> bool:
+    """Does a ComfyUI of ours answer within this time?"""
+    t0 = time.time()
+    while time.time() - t0 < secs:
+        if is_running():
+            return other_install() is None
+        time.sleep(1)
+    return False
+
+
 def other_install() -> str | None:
     """If the ComfyUI answering on our port belongs to another install, return its folder (else None).
     Without this check Homefield would send jobs to the user's other ComfyUI, which lacks our models."""
@@ -180,8 +192,17 @@ def _log_tail(path: Path, lines: int = 25) -> str:
     return "\n".join(text.splitlines()[-lines:])
 
 
+_start_lock = threading.Lock()
+
+
 def start(wait: int = 180) -> bool:
-    """Start ComfyUI in the background if it is not running. Returns True when ready."""
+    """Start ComfyUI in the background if it is not running. Returns True when ready.
+    The studio starts it on opening, and a job asks for it too: whoever comes second waits for the first."""
+    with _start_lock:
+        return _start(wait)
+
+
+def _start(wait: int) -> bool:
     if is_running():
         other = other_install()
         if other:
@@ -198,11 +219,15 @@ def start(wait: int = 180) -> bool:
         kwargs["start_new_session"] = True
     proc = subprocess.Popen([str(comfy_python()), *launch_args()], cwd=COMFY_DIR, stdout=log, stderr=log,
                             env=ENV, **kwargs)
+    before = catalog.read_state("comfyui_pid") or {}
     catalog.write_state("comfyui_pid", {"pid": proc.pid, "port": PORT, "started": time.time()})
     t0 = time.time()
     while time.time() - t0 < wait:
         if proc.poll() is not None:
             log.close()
+            catalog.write_state("comfyui_pid", before)      # keep the one that runs, or stop() could never end it
+            if _answers(20):        # it was there all along, only too busy to answer the first question
+                return True
             raise RuntimeError(f"ComfyUI stopped while starting (exit {proc.returncode}). Last lines of state/comfyui.log:\n"
                                + _log_tail(STATE / "comfyui.log"))
         if is_running():
@@ -292,6 +317,61 @@ def dims(aspect: str, megapixels: float, multiple: int = 16) -> tuple[int, int]:
     return max(multiple, int(round(w / multiple)) * multiple), max(multiple, int(round(h / multiple)) * multiple)
 
 
+def image_ratio(name: str) -> str | None:
+    """'1920:1080' for a picture in ComfyUI's input folder (turned the way the camera held it), None if unreadable."""
+    from PIL import Image, ImageOps
+    try:
+        with Image.open(COMFY_DIR / "input" / name) as im:
+            w, h = ImageOps.exif_transpose(im).size
+    except (OSError, ValueError):
+        return None
+    r = min(max(w / h, 0.4), 2.5)      # a very long panorama would make an unusable sliver
+    return f"{r:.4f}:1"
+
+
+def video_info(name: str) -> tuple[str, float] | None:
+    """('1080:1920', 12.4) = shape and seconds of a clip in ComfyUI's input folder. Read with ComfyUI's Python, which has
+    a video reader (PyAV); None if it can't be read."""
+    code = ("import av,sys\nc=av.open(sys.argv[1]);s=c.streams.video[0];f=next(c.decode(s));w,h=f.width,f.height\n"
+            "if abs(int(getattr(f,'rotation',0) or 0))%180==90: w,h=h,w\nprint(w,h,float(c.duration or 0)/1e6)")
+    try:
+        out = subprocess.run([str(comfy_python()), "-I", "-c", code, str(COMFY_DIR / "input" / name)],
+                             capture_output=True, text=True, timeout=40, env=ENV).stdout.split()
+        w, h, secs = float(out[0]), float(out[1]), float(out[2])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
+    return f"{min(max(w / h, 0.4), 2.5):.4f}:1", secs
+
+
+def first_frame(video: Path, dest: Path) -> Path | None:
+    """The clip's first picture as a PNG, turned the way it plays. None if the clip can't be read."""
+    code = ("import av,sys\nf=next(av.open(sys.argv[1]).decode(video=0));i=f.to_image()\n"
+            "r=int(getattr(f,'rotation',0) or 0)%360\n(i.rotate(r,expand=True) if r else i).save(sys.argv[2])")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        subprocess.run([str(comfy_python()), "-I", "-c", code, str(video), str(dest)], capture_output=True, timeout=60,
+                       env=ENV, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return dest if dest.exists() else None
+
+
+def ready_model(model_ids: list[str]) -> str | None:
+    """The first of these models that is downloaded and fits this GPU."""
+    have = catalog.read_state("installed", {}) or {}
+    vram = float(((catalog.read_state("profile", {}) or {}).get("primary_gpu") or {}).get("vram_gb") or 0)
+    return next((m for m in model_ids if m in have and vram + 0.4 >= catalog.model(m)["needs"]["vram"]), None)
+
+
+def fill_prompt(template: str, prompt: str, duration: float) -> str:
+    """A model's own prompt layout (`prompt_template` in models.yaml). {end} = the time of the last frame in seconds."""
+    if "integrated_multimodal_description" in prompt:      # already written in the model's layout
+        return prompt
+    n = max(5, round(duration * 24))
+    n += (5 - n % 17) % 17
+    return template.replace("{end}", f"{n / 24:.2f}").replace("{prompt}", prompt.strip())
+
+
 def frames_for(duration: float, fps: int, rule: str) -> int:
     n = duration * fps
     if rule == "4n+1":
@@ -326,6 +406,8 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
     prompt = params.get("prompt")
     if mode.get("prompt_suffix"):   # e.g. keep LTX image-to-video in one shot (it cuts away when the prompt is vague)
         prompt = f"{(prompt or '').strip().rstrip('.')}. {mode['prompt_suffix']}".lstrip(". ")
+    if mode.get("prompt_template") and (prompt or "").strip():
+        prompt = fill_prompt(mode["prompt_template"], prompt or "", float(params.get("duration") or 5))
     put("prompt", prompt)
     put("negative", params.get("negative"))
     put("lyrics", params.get("lyrics"))
@@ -338,6 +420,11 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
     put("seed", int(seed))
 
     aspect = params.get("aspect") or "16:9"
+    clip = video_info(files["video"]) if size.get("shape_of") == "video" and files.get("video") else None
+    if clip:
+        aspect = clip[0]
+    elif size.get("shape_of") == "image" and files.get("image"):    # keep the photo's own shape, at a size that fits the GPU
+        aspect = image_ratio(files["image"]) or aspect
     quality = params.get("quality") or "standard"
     mp = float(size.get(quality, size.get("standard", 1.0))) if size else None
     if "aspect" in ins:
@@ -352,6 +439,8 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
 
     if "duration" in params and params["duration"] not in (None, ""):
         dur = float(params["duration"])
+        if clip and clip[1] > 0.5:
+            dur = min(dur, clip[1])      # never ask for more seconds than the clip has
         put("duration", int(dur) if dur.is_integer() else dur)   # ints are fine for FLOAT slots too
         put("frames", dur)
     elif "duration" in ins and isinstance(ins["duration"], str) and ins["duration"].endswith("202.duration"):
@@ -373,12 +462,26 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
     return slots, ui_edits
 
 
-def prepare_workflow(model: dict, mode_name: str, params: dict, files: dict[str, str], job_dir: Path) -> Path:
+def prepare_workflow(model: dict, mode_name: str, params: dict, files: dict[str, str], job_dir: Path,
+                     fixed: dict | None = None) -> Path:
     mode = catalog.effective_mode(model, mode_name)
+    if fixed:
+        mode["fixed"] = {**mode.get("fixed", {}), **fixed}
     src = fetch_template(mode["template"])
     wf = json.loads(src.read_text(encoding="utf-8"))
     slots, ui_edits = build_slots(model, mode, params, files)
 
+    unlink = set(mode.get("unlink", []))      # links to cut, e.g. the optional last frame of a first/last-frame template
+    if unlink:
+        wf["links"] = [ln for ln in wf.get("links", []) if ln[0] not in unlink]
+        for n in wf.get("nodes", []):
+            for i in n.get("inputs") or []:
+                if i.get("link") in unlink:
+                    i["link"] = None
+            for o in n.get("outputs") or []:
+                o["links"] = [x for x in o.get("links") or [] if x not in unlink]
+    drop = set(mode.get("drop_nodes", []))    # nodes that would load the template's example files
+    wf["nodes"] = [n for n in wf.get("nodes", []) if n["id"] not in drop]
     enable = set(mode.get("enable_nodes", []))
     bypass = set(mode.get("bypass_nodes", []))
     for n in wf.get("nodes", []):
@@ -425,6 +528,7 @@ def run_workflow(wf_path: Path, output_nodes: list[int] | None, on_event: Callab
     outputs: list[Path] = []
     last_error = None
     envelope = None
+    pid = None
     assert proc.stdout
     for line in proc.stdout:
         line = line.strip()
@@ -434,6 +538,7 @@ def run_workflow(wf_path: Path, output_nodes: list[int] | None, on_event: Callab
             ev = json.loads(line)
         except json.JSONDecodeError:
             continue
+        pid = ev.get("prompt_id") or pid
         if ev.get("type") == "executed":
             for o in ev.get("outputs") or []:
                 if o.get("type") == "output" and o.get("filename"):
@@ -449,12 +554,45 @@ def run_workflow(wf_path: Path, output_nodes: list[int] | None, on_event: Callab
     proc.wait()
     err = proc.stderr.read() if proc.stderr else ""
     if envelope and not envelope.get("ok"):
-        raise RuntimeError(_explain_error(envelope.get("error"), err))
+        problem = envelope.get("error")
+        if pid and isinstance(problem, dict) and problem.get("code") == "ws_timeout":
+            return _follow(pid, output_nodes)
+        raise RuntimeError(_explain_error(problem, err))
     if last_error and not outputs:
         raise RuntimeError(_explain_error(last_error, err))
     if proc.returncode != 0 and not outputs:
         raise RuntimeError(_explain_error(None, err))
     return [p for p in outputs if p.exists()]
+
+
+def _follow(pid: str, output_nodes: list[int] | None, hours: float = 3) -> list[Path]:
+    """The watcher gave up after a long silence (usually because the computer slept), but ComfyUI may still be working on
+    the job: wait for it here instead of calling it failed while the GPU is still busy with it."""
+    def ask(path: str) -> dict:
+        try:
+            return httpx.get(url(path), timeout=30).json()
+        except (httpx.HTTPError, ValueError):
+            return {}
+    end = time.time() + hours * 3600
+    missing = 0
+    while time.time() < end:
+        done = ask(f"/history/{pid}").get(pid)
+        if done:
+            status = done.get("status") or {}
+            if status.get("status_str") == "error":
+                bad = [m[1] for m in status.get("messages") or [] if len(m) > 1 and m[0] in ("execution_error", "execution_interrupted")]
+                raise RuntimeError(_explain_error(bad[-1] if bad else None, "ComfyUI stopped this job."))
+            return [p for node, out in (done.get("outputs") or {}).items() if not output_nodes or node in {str(n) for n in output_nodes}
+                    for files in out.values() if isinstance(files, list)
+                    for o in files if isinstance(o, dict) and o.get("type") == "output" and o.get("filename")
+                    if (p := COMFY_DIR / "output" / (o.get("subfolder") or "") / o["filename"]).exists()]
+        queue = ask("/queue")
+        here = any(len(q) > 1 and q[1] == pid for k in ("queue_running", "queue_pending") for q in queue.get(k) or [])
+        missing = 0 if here else missing + 1
+        if missing > 15:      # about half a minute: neither finished, running nor waiting
+            break
+        time.sleep(2)
+    raise RuntimeError("The computer went to sleep or the engine restarted, and this job was lost. Press Rerun.")
 
 
 def _explain_error(ev, stderr: str) -> str:
@@ -504,11 +642,29 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
         if secs:
             params = {**params, "duration": max(1, math.ceil(secs))}
     start()
+    fixed = None
+    look = mode.get("first_look")
+    if look and files.get("video") and not files.get("image") and (editor := ready_model(look["edit_with"])):
+        # restyle: a photo editor draws the clip's first picture in the new look, then the video follows that picture
+        tell = on_event or (lambda ev: None)
+        tell({"type": "stage", "from": 0.04, "to": 0.34, "label": "Drawing the new look"})
+        if frame := first_frame(Path(files["video"]), job_dir / "first.png"):
+            words = look["prompt"].replace("{prompt}", (params.get("prompt") or "").strip().rstrip("."))
+            made = run_job(editor, "edit", {"prompt": words, "seed": params.get("seed")}, {"image": frame},
+                           job_dir / f"{job_dir.name}-look", on_event)
+            if made:
+                files = {**files, "image": made[0]}
+                fixed = mode.get("fixed")        # the restyle's own outlines and "avoid" list, also for the step that follows
+                if look.get("follow"):
+                    params = {**params, "prompt": look["follow"].replace("{prompt}", (params.get("prompt") or "").strip().rstrip("."))}
+                mode = catalog.effective_mode(model, mode_name := look["then"])
+        tell({"type": "stage", "from": 0.36, "to": 0.96, "label": "Generating"})
     job_id = job_dir.name
     staged = {k: stage_input(Path(v), job_id, k) for k, v in files.items() if v}
-    wf = prepare_workflow(model, mode_name, params, staged, job_dir)
+    wf = prepare_workflow(model, mode_name, params, staged, job_dir, fixed)
     try:
-        outs = run_workflow(wf, mode.get("outputs"), on_event)
+        with awake():
+            outs = run_workflow(wf, mode.get("outputs"), on_event)
     except RuntimeError as e:   # name the model in "homefield download <model>" so /fix and the user know what to run
         raise RuntimeError(str(e).replace("download <model>", f"download {model_id}")) from None
     final = []

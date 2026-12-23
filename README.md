@@ -2,14 +2,15 @@
 
 **Your own AI studio. Free, on your computer.**
 
-![The Homefield studio: image, video and motion results made on an RTX 5070](docs/images/studio.jpg)
+![The Homefield studio: the home page with its one-click apps](docs/images/studio.jpg)
 
 Images, photo edits, video, motion transfer, lip-sync, voiceovers, music and upscaling, all in one dashboard.
 Homefield checks your computer, asks what you want to make, and installs the **best free open model that actually runs
 on your hardware**. Then it **tests the first ones on your PC**; the rest are checked the first time you use them.
 No credits, no subscription.
 
-No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week). Want premium models anyway?
+No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week), and a free **NVIDIA key** makes
+pictures and writes prompts in the cloud. Want premium models anyway?
 Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labelled with their price and are in
 **beta** (not yet tested with real keys).
 
@@ -100,6 +101,11 @@ There are other free AI studios. This is what Homefield does differently (checke
   package fits your GPU, but you still have to know which package you want.
 - **No graphics card? Kaggle's free GPUs, not a paid cloud.** Most "no GPU" options are RunPod, Vast, Modal or a
   paid ComfyUI cloud. Homefield sends jobs to your own free Kaggle account (about 30 GPU hours a week).
+- **It only offers what your computer can run.** Models that are too big, or that don't fit on your disk, are switched
+  off with the reason, and the studio refuses to start or download them. It learns from your finished jobs how long a
+  setting takes on your PC, and suggests a quick Draft before a very long run.
+- **A generic result isn't a dead end.** Ideas and Improve write a stronger prompt before you generate, and "Not right?
+  Fix it" rewrites the prompt for what went wrong and makes new versions.
 - **Free means free.** The local and Kaggle models need no API key or credits. Paid models (fal.ai, Gemini) are
   optional, use your own key, and show their price before you generate.
 - **A free AI agent installs it and fixes it.** OpenCode with a free NVIDIA key runs the setup, tests the quick-start
@@ -126,7 +132,7 @@ Other good projects: [Openjutsu](https://github.com/D3voz/openjutsu) (motion tra
 |---|---|---|---|---|
 | Laptop, no graphics card | Kaggle (Z-Image Turbo) | Kaggle (Wan 2.2 5B + FastWan, beta) | Kokoro, on your CPU | Kaggle menu or paid key |
 | Mac M1 8 GB | Z-Image Turbo (MLX) | Kaggle | Kokoro | Kaggle menu |
-| RTX 4060 8 GB | Z-Image Turbo | Wan 2.2 5B | VoxCPM2 | FLUX.2 Klein edits, SeedVR2 upscaling |
+| RTX 4060 8 GB | Z-Image Turbo | Wan 2.2 5B, or MiniMax H3 (small size) where licensed | VoxCPM2 | FLUX.2 Klein edits, SeedVR2 upscaling |
 | RTX 5070 12 GB | Z-Image Turbo / FLUX.3 Klein | LTX-2.5, or MiniMax H3 where licensed | VoxCPM2 | Wan Animate 2 motion, LTX lip-sync, ACE music |
 | RTX 4090 24 GB | + Ming Image, H3-Image | H3 / LTX-2.5 | VoxCPM2 | + SCAIL-2, InfiniteTalk |
 
@@ -136,14 +142,18 @@ Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` t
 ## Tools in the studio
 | Tool | Free local models |
 |---|---|
-| **Image** | Z-Image Turbo, FLUX.3 Klein, Krea 2, Ming Image 0.2, MiniMax-H3-Image |
-| **Edit** | FLUX.3 Klein, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, H3-Image (incl. Character Swap) |
-| **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound), Wan 2.2 5B (+ FastWan, 4 steps), Wan 2.1 Fun Camera (pick a camera move: pan, zoom, rotate) |
-| **Motion** | Wan Animate 2, SCAIL-2 character replacement, Wan 2.2 Fun Control (8 GB / Kaggle) |
+| **Image** | Z-Image Turbo, FLUX.3 Klein, Krea 2, Ming Image 0.2, MiniMax-H3-Image. With a free NVIDIA key: FLUX.3 and FLUX.2 Klein in the cloud |
+| **Edit** | FLUX.3 Klein, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, H3-Image (incl. Character Swap), BiRefNet (remove a background) |
+| **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound; text to video, image to video, first + last frame), Wan 2.2 5B (+ FastWan, 4 steps), Wan 2.1 Fun Camera (pick a camera move: pan, zoom, rotate) |
+| **Motion** | Wan Animate 2, SCAIL-2 character replacement, Wan 2.2 Fun Control (8 GB / Kaggle; also restyles a video) |
 | **Lip Sync** | LTX-2.3 talking avatar, InfiniteTalk (two speakers) |
 | **Voice** | VoxCPM2 (30 languages incl. Hindi, cloning, voice design), Kokoro (any CPU) |
 | **Music** | ACE Music V1 Flash, ACE-Step 1.5, MiniMax Music 3, Stable Audio 3 (sound effects) |
 | **Upscale** | SeedVR2 3B/7B, RelayVSR 2×/4×, FILM frame interpolation, Real-ESRGAN |
+
+The home page has one-click apps on top of these: photo to video, first to last frame, restyle a video, camera moves,
+talking photo, new background, remove background, change outfit, new hairstyle, relight, swap or remove an object, toy
+in a box, clay figure, anime, product ad, thumbnail, voice clone, full song and sound effects.
 
 Paid (your key): fal.ai and Gemini models, always labelled with their price.
 
@@ -168,6 +178,13 @@ minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
 motion (Wan Fun Control), sound effects (Stable Audio 3) and video upscaling (RelayVSR) are expected to work but
 haven't been measured yet, so the studio marks them **beta**.
 
+## NVIDIA key (free, optional)
+Paste a free key from [build.nvidia.com](https://build.nvidia.com) in **Settings**. Homefield tries NVIDIA's text models,
+keeps the best one that answers quickly, and uses it for **Ideas**, **Improve** and **Fix it**. The same key adds two cloud
+image models. Your prompts are then sent to NVIDIA. NVIDIA calls this free access a trial, with limits it doesn't publish.
+Without a key, a small text model already on your PC writes the prompts, or Homefield's own idea list does.
+If another program on your PC already has an NVIDIA key, Homefield asks before using it.
+
 ## How it works
 - `homefield detect` reads your GPU, RAM and disk. `homefield recommend` scores every model in
   [`catalog/models.yaml`](catalog/models.yaml) for your hardware, use case, country and licence needs.
@@ -183,6 +200,12 @@ haven't been measured yet, so the studio marks them **beta**.
 - **Video on your own PC needs an NVIDIA card with 8 GB or more.** On 8-12 GB cards the big video models borrow
   system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds. On cards under 16 GB, Wan Animate 2
   runs at 368×640 (its default 482×854 runs out of memory on 12 GB).
+- **MiniMax H3 on 8 GB cards** makes smaller clips (up to 832×480) and needs 32 GB RAM. This was tested by limiting a
+  12 GB card to 8 GB, not on a real 8 GB card yet.
+- **MiniMax H3 on 12 GB cards** makes clips of up to 5 seconds in High, 8 in Standard and 10 in Draft. Longer ones got stuck or ran
+  out of memory in our tests, so the studio switches them off.
+- **Restyle a video** keeps the moves and changes the look. It is at its best with FLUX.2 or FLUX.3 Klein downloaded too: they draw the
+  first picture in the new look. It is a small model, so hands and small face details can still wobble.
 - **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). AMD and Intel
   graphics cards are not tested yet.
 - **Lip sync** (LTX-2.3) works best with a head-and-shoulders photo looking at the camera. With a full-body photo the
@@ -204,7 +227,13 @@ and camera-move prompts comes from [Freefield](https://github.com/neuregex/freef
 Homefield's preset texts are its own. The studio UI is built with React and Vite and uses the Inter, Inter Tight and
 Space Grotesk fonts (SIL Open Font Licence, via Fontsource).
 
-The sample pictures and clips on the studio's home page are AI-generated with Homefield's own local models
-(Z-Image Turbo and Wan 2.2, both Apache-2.0). The people in them are not real.
+The idea of offering restyle, swap and first-to-last-frame as separate one-click tools comes from
+[Openjutsu](https://github.com/D3voz/openjutsu); no code was taken from it. Background removal uses
+[BiRefNet](https://github.com/ZhengPeng7/BiRefNet) (MIT).
+
+The sample pictures and clips on the studio's home page are AI-generated, most of them with Homefield's own local models
+(Z-Image Turbo, Wan 2.2, FLUX.3 Klein and MiniMax H3; the H3 clips are "Powered by MiniMax H3"). Two are not: the horse
+clip was made with commercial AI tools, and the motion demo starts with real footage ("A Woman Dancing" by Yan Krukau,
+Pexels licence) followed by versions made with a commercial AI tool. The AI-made people are not real.
 
 MIT licence for Homefield's own code. Models keep their own licences.
