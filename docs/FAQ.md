@@ -17,14 +17,16 @@ It depends on your graphics card, memory, country and what you want to make. Run
   time of day. At busy times answers can be slow. Press **Tab** to switch to `homefield-backup` (a free OpenCode Zen model).
 - **SMS verification sometimes fails for Indian (+91) numbers** and isn't offered in some countries. If it fails,
   use the `homefield-backup` agent. Homefield works the same.
-- NVIDIA's terms call the free API a trial for evaluation. The setup assistant uses it in OpenCode. The studio only uses
-  it if you add the key in **Settings** yourself.
+- NVIDIA's terms call the free API a trial for evaluation. Only the setup assistant in OpenCode uses it.
+  The studio never does.
 
-## The NVIDIA key in the studio
-- Settings → **NVIDIA key** → paste → Save. Homefield then tries NVIDIA's text models and keeps the best one that answers.
-- It writes prompts (**Ideas**, **Improve**, **Fix it**) and makes pictures with FLUX.3 Klein and FLUX.2 Klein on NVIDIA's
-  servers. It can't edit your photos or make video: NVIDIA's free models don't offer that.
-- Your prompts are sent to NVIDIA when you use it. Without a key, everything is written on your PC.
+## Can I use my NVIDIA key in the studio?
+- No. It was tested with a real key in December 2026 and taken out, because **NVIDIA's free picture service doesn't work**:
+  23 harmless requests, 0 pictures. Its content filter blocks every prompt and sends back a black image
+  ([same report on NVIDIA's forum](https://forums.developer.nvidia.com/t/392005)).
+- You don't need a key for **Ideas**, **Improve** and **Fix it**. They are written on your PC.
+- An `NVIDIA_API_KEY` line in `.env` does nothing. You can delete it.
+- For free pictures without a strong graphics card, use Kaggle (see below).
 
 ## My result looks generic
 - Short prompts give stock-photo results. Press **Improve** before you generate, or **Ideas** for a starting point.
@@ -65,6 +67,55 @@ On 12 GB cards, the big video models (LTX-2.5, MiniMax H3) don't fully fit, so t
 games and other GPU apps, and have 32 GB RAM. Pika H3 Flex and FastH3 are the fast H3 variants.
 Measured with H3 Flex on an RTX 5070 12 GB: 4 seconds in Draft about 2.7 minutes, 5 seconds in Standard about 5.4 minutes.
 The studio offers up to 5 seconds in High, 8 in Standard and 10 in Draft on 12 GB cards. Longer clips didn't fit in our tests.
+
+## Will it run on an 8 GB or 6 GB graphics card?
+**Homefield was tested on one 12 GB card only**, so on a smaller card a model may not fit, even one the studio shows as ready.
+What we did instead: we held that card to 8 GB and then 6 GB, ran every installed model, and collected reports from people who
+own such cards. Every number and link is in the [GPU memory record](GPU-MEMORY.md); the studio shows the same table
+(Models page → **See what we measured**).
+
+If a job stops or the engine closes without a message on a small card:
+- **Computer memory (RAM) matters as much as the card.** Big models are parked there. 16 GB is often not enough for video; 32 GB is.
+- **Give Windows room for its page file:** keep 50 GB free on the system disk and leave the page file on "System managed" (search
+  Windows for "Adjust the appearance and performance of Windows" → Advanced → Virtual memory). A person with 8 GB of GPU memory and
+  16 GB of RAM fixed silent crashes with Wan 2.2 5B this way.
+- Use **Draft** and short clips first, and close games and browsers.
+- Use **Kaggle** for that tool: its free cards have 16 GB.
+
+What didn't fit in our tests, so the studio keeps it switched off on such cards:
+
+| Card | Switched off |
+|---|---|
+| 12 GB and smaller | Enlarging a video with SeedVR2 3B (not done after 15 minutes). RelayVSR did the same 4-second clip in 43 seconds. |
+| 8 GB and smaller | Wan Animate 2 (motion transfer), 4x video enlarging. Enlarging a short clip 2x works (see below). |
+| 6 GB | VoxCPM2 (voice) and talking photos. Kokoro (voice) works. |
+
+## How long can a talking photo be?
+As long as your voice clip, up to what your card can hold. Measured on our 12 GB card, also held to 8 GB:
+
+| Card | Standard or High | Draft |
+|---|---|---|
+| 12 GB | 20 seconds (about 9 minutes to make) | 45 seconds (we measured 30: about 4 minutes) |
+| 8 GB | 8 seconds (about 3 minutes to make) | 20 seconds |
+
+With a longer voice clip the studio stops at once and tells you the limit. Cut the clip into parts, make one video per part, and join them.
+
+## How long can a video be that I want to enlarge?
+It depends on the size of your clip. Worked out from 17 test runs with RelayVSR on our 12 GB card, also held to 8 and 6 GB (24 frames a
+second; a clip with 60 frames a second can only be less than half as long):
+
+| Card | 540p clip | 720p clip | Full HD clip |
+|---|---|---|---|
+| 12 GB, 2x | 20 seconds | 11 seconds | 5 seconds |
+| 12 GB, 4x | 7 seconds | 4 seconds | 1 second |
+| 8 GB, 2x | 8 seconds | 5 seconds | 2 seconds |
+| 6 GB, 2x | 7 seconds | 4 seconds | 1 second |
+
+A clip that is too long is refused at once, with the longest length for its size. Cut it into parts, enlarge each part, and join them.
+
+## Why is my enlarged photo less than 4x bigger?
+Photos are enlarged 4x until the result reaches 24 megapixels, or 8 megapixels (about 4K) on cards under 10 GB. A big photo reaches that
+sooner, so it grows less. Without this limit a 4 megapixel photo ran out of memory even on our 12 GB card.
 
 ## Can I use MiniMax H3 with 8 GB?
 Yes, in a smaller size, where its licence allows it (not in the US, EU, UK or South Korea). With a 12 GB card limited to

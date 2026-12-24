@@ -120,6 +120,8 @@ def pick_for(use_case: dict, machine: Machine, country: str | None, commercial: 
     if not kaggle_only:
         for m in candidates:
             ok, tight, why = check_fit(m, machine, country, commercial)
+            if ok and (big := next((d for d in m["modes"].values() if d.get("style") == style and not catalog.mode_fits(d, machine.vram)), None)):
+                ok, why = False, f"needs {big['min_vram']} GB GPU memory for this"
             if ok:
                 fits.append(Fit(m, score(m, style, priority, tight), tight))
             else:
@@ -242,6 +244,8 @@ def summary(plan: dict) -> str:
             names = [catalog.model(a)["name"] for a in p["alternatives"]]
             lines.append(f"       also fits: {', '.join(names)}")
     lines.append("")
+    if catalog.small_card(m["runtime"], m["vram_gb"]):
+        lines.append(f"ALERT: {catalog.small_card_alert(m['vram_gb'])} What was measured: docs/GPU-MEMORY.md")
     if plan["local_models"]:
         lines.append(f"Download for this PC: up to ~{plan['download_gb_max']} GB "
                      "(models share files, so usually less). Each model downloads the first time you use it.")

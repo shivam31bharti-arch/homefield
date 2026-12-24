@@ -308,7 +308,8 @@ function SidePanel({ tool }) {
   const capped = showLen && local && s.backend !== "kaggle" && mode.max_work;      // this GPU has a measured limit
   const tooLong = (d) => (capped && !fitsGpu(mode, p.quality || "standard", d)
     ? { disabled: true, sub: fitsGpu(mode, "standard", d) ? "Pick Standard for this" : fitsGpu(mode, "draft", d) ? "Pick Draft for this" : "Needs a bigger GPU" } : {});
-  const qualitySub = (q, sub) => (capped && longest(mode, q) < Math.max(...durations) ? `${sub} · up to ${longest(mode, q)}s on this PC` : sub);
+  const voiceCap = local && s.backend !== "kaggle" && !durations && inputs.has("audio") && inputs.has("duration") && mode.max_work;   // as long as the voice clip
+  const qualitySub = (q, sub) => (voiceCap ? `${sub} · voice up to ${Math.floor(voiceCap / Number(mode.size?.[q] ?? mode.size?.standard ?? 1) + 0.01)}s on this PC` : capped && longest(mode, q) < Math.max(...durations) ? `${sub} · up to ${longest(mode, q)}s on this PC` : sub);
   const tabs = GROUP_TABS[tool];
   return (
     <aside className="side">
@@ -331,6 +332,9 @@ function SidePanel({ tool }) {
 
         {slots.length > 0 && (
           <div className={`slots n${slots.length}`}>{slots.map((k) => <Slot key={k} tool={tool} k={k} modeId={mode.id} />)}</div>
+        )}
+        {mode.max_clip && local && s.backend !== "kaggle" && (
+          <small className="hint">This PC can take up to {[["540p", 0.518], ["720p", 0.922], ["Full HD", 2.074]].map(([n, mp]) => `${Math.floor(mode.max_clip / mp + 0.01)}s at ${n}`).join(", ").replace(/, ([^,]*)$/, " or $1")} (24 frames a second). Longer clip? Cut it into parts.</small>
         )}
 
         {wantsPrompt && (

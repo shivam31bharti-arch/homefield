@@ -94,13 +94,11 @@ function WideRow() {
       <div className="wide">
         <div className="wide-art"><ArtMedia art={WIDE_ART.cloud} /></div>
         <div className="wide-k">Weak PC? <span>About 30 h a week</span><span>Free</span></div>
-        <h2>Free cloud, two ways</h2>
-        <p>Kaggle runs images, video, voice and music on a free GPU in your own account. NVIDIA makes pictures and writes prompts in seconds with a free key.</p>
+        <h2>Free GPUs in the cloud</h2>
+        <p>Kaggle runs images, video, voice and music on a free GPU in your own account.</p>
         <div className="wide-btns">
           <button className="btn white lg" onClick={() => setModal({ type: "settings", focus: "KAGGLE_API_TOKEN" })}>
             <Icon name={state.kaggle.configured ? "check" : "cloud"} size={16} />{state.kaggle.configured ? "Kaggle is connected" : "Connect Kaggle"}</button>
-          <button className="btn glass lg" onClick={() => setModal({ type: "settings", focus: "NVIDIA_API_KEY" })}>
-            <Icon name={state.nvidia?.configured ? "check" : "key"} size={16} />{state.nvidia?.configured ? "NVIDIA is connected" : "Add NVIDIA key"}</button>
         </div>
       </div>
       <div className="wide alt">
@@ -119,7 +117,7 @@ function Footer() {
     <footer className="footer">
       <div className="foot-brand">
         <div className="brand"><Logo size={28} /><span>Homefield</span></div>
-        <p>A free, open-source AI studio that runs on your own computer. Nothing leaves this PC unless you pick Kaggle, NVIDIA or a paid key.</p>
+        <p>A free, open-source AI studio that runs on your own computer. Nothing leaves this PC unless you pick Kaggle or a paid key.</p>
       </div>
       <div className="foot-col"><b>Create</b>{TOOLS.map((t) => <a key={t} href={`#/${t}`}>{TOOL[t].name}</a>)}</div>
       <div className="foot-col"><b>Library</b><a href="#/assets">Assets</a><a href="#/models">Models</a><a href="#/explore">Explore</a></div>
@@ -186,7 +184,7 @@ export function Assets() {
 
 // ------------------------------------------------------------------ models
 export function Models() {
-  const { state, toolOptions, download, chooseModel, go, startEngine } = useStore();
+  const { state, toolOptions, download, chooseModel, go, startEngine, setModal } = useStore();
   const [filter, setFilter] = useState("all");
   const m = state.machine;
   const rows = [];
@@ -209,7 +207,8 @@ export function Models() {
   return (
     <div className="page models">
       <div className="page-head">
-        <div><h1>Models</h1><p>Open models that run on this computer, each with an official ComfyUI workflow. Download only what you use.</p></div>
+        <div><h1>Models</h1><p>Open models that run on this computer, each with an official ComfyUI workflow. Download only what you use.</p>
+          <p className="mem-line"><Icon name="info" size={14} />Tested on one 12 GB card only. On 8 GB or 6 GB cards a model may not fit. <button className="link" onClick={() => setModal({ type: "memory" })}>See what we measured</button></p></div>
         <div className="machine-card">
           <Icon name="cpu" size={22} />
           <div><b>{m.name}</b><small>{m.vram_gb} GB GPU · {m.ram_gb} GB RAM · {totalGb.toFixed(0)} GB of models</small></div>
@@ -248,6 +247,7 @@ export function Models() {
                 {o.recommended && <span className="tag acc">picked</span>}
                 {o.gated && !o.installed && <span className="tag warn" title={`Accept the licence on huggingface.co/${o.gated} and add a token in Settings`}>needs HF token</span>}
               </div>
+              {o.fits && o.memory_note && <div className={`mcard-mem ${o.memory_note.ok ? "" : "warn"}`} title={o.memory_note.text}><Icon name={o.memory_note.ok ? "check" : "info"} size={13} />{o.memory_note.short}</div>}
               {st === "downloading" && <div className="mcard-log">{(d.log || []).slice(-1)[0] || "Starting…"}</div>}
               {d?.status === "failed" && !o.installed && <div className="mcard-log bad">{d.error}</div>}
               <div className="mcard-actions">

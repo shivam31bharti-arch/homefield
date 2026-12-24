@@ -1,0 +1,3266 @@
+[
+ {
+  "when": "2026-12-23 16:23",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "kokoro",
+  "model": "kokoro",
+  "mode": "tts",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 2.4,
+  "gpu_peak_gb": 0,
+  "gpu_shared_gb": 0,
+  "ram_before_gb": 9.2,
+  "ram_peak_gb": 9.8,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 8.6,
+    "max_db": -5.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:29",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "kokoro",
+  "model": "kokoro",
+  "mode": "tts",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 2.4,
+  "gpu_peak_gb": 0,
+  "gpu_shared_gb": 0,
+  "ram_before_gb": 10.8,
+  "ram_peak_gb": 11.4,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 8.6,
+    "max_db": -5.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:54",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "kokoro",
+  "model": "kokoro",
+  "mode": "tts",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 3.4,
+  "gpu_peak_gb": 0,
+  "gpu_shared_gb": 0,
+  "ram_before_gb": 8.9,
+  "ram_peak_gb": 9.5,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 8.6,
+    "max_db": -5.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:24",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "voxcpm2",
+  "model": "voxcpm2",
+  "mode": "tts",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 41.6,
+  "gpu_peak_gb": 5.75,
+  "gpu_shared_gb": 0.08,
+  "ram_before_gb": 9.2,
+  "ram_peak_gb": 20.2,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 7.7,
+    "max_db": -5.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:30",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "voxcpm2",
+  "model": "voxcpm2",
+  "mode": "tts",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 38.1,
+  "gpu_peak_gb": 5.71,
+  "gpu_shared_gb": 0.08,
+  "ram_before_gb": 10.9,
+  "ram_peak_gb": 22.4,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 7.2,
+    "max_db": -2.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:55",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "voxcpm2",
+  "model": "voxcpm2",
+  "mode": "tts",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 34.0,
+  "gpu_peak_gb": 5.22,
+  "gpu_shared_gb": 0.08,
+  "ram_before_gb": 8.9,
+  "ram_peak_gb": 19.9,
+  "outputs": [],
+  "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB. GPU 0 has a total capacity of 11.94 GiB of which 5.70 GiB is free. Process 2212 has 17179869"
+ },
+ {
+  "when": "2026-12-23 16:24",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "birefnet",
+  "model": "birefnet",
+  "mode": "cutout",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 3.1,
+  "gpu_peak_gb": 2.32,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 9.4,
+  "ram_peak_gb": 10.3,
+  "outputs": [
+   {
+    "size": "1120x837",
+    "secs": 0.0,
+    "contrast": 23.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:30",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "birefnet",
+  "model": "birefnet",
+  "mode": "cutout",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 3.4,
+  "gpu_peak_gb": 2.33,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 10.9,
+  "ram_peak_gb": 12.0,
+  "outputs": [
+   {
+    "size": "1120x837",
+    "secs": 0.0,
+    "contrast": 23.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:55",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "birefnet",
+  "model": "birefnet",
+  "mode": "cutout",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 3.4,
+  "gpu_peak_gb": 3.29,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 9.0,
+  "ram_peak_gb": 10.0,
+  "outputs": [
+   {
+    "size": "1120x837",
+    "secs": 0.0,
+    "contrast": 23.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:24",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "zimage",
+  "model": "z-image-turbo",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 17.6,
+  "gpu_peak_gb": 9.55,
+  "gpu_shared_gb": 0.33,
+  "ram_before_gb": 10.3,
+  "ram_peak_gb": 12.3,
+  "outputs": [
+   {
+    "size": "992x992",
+    "secs": 0.0,
+    "contrast": 67.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:30",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "zimage",
+  "model": "z-image-turbo",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 17.0,
+  "gpu_peak_gb": 7.15,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 12.0,
+  "ram_peak_gb": 14.1,
+  "outputs": [
+   {
+    "size": "992x992",
+    "secs": 0.0,
+    "contrast": 67.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:55",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "zimage",
+  "model": "z-image-turbo",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 17.7,
+  "gpu_peak_gb": 5.14,
+  "gpu_shared_gb": 2.91,
+  "ram_before_gb": 10.0,
+  "ram_peak_gb": 13.9,
+  "outputs": [
+   {
+    "size": "992x992",
+    "secs": 0.0,
+    "contrast": 67.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:24",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "zimage-high",
+  "model": "z-image-turbo",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 24.6,
+  "gpu_peak_gb": 9.96,
+  "gpu_shared_gb": 0.33,
+  "ram_before_gb": 12.0,
+  "ram_peak_gb": 14.3,
+  "outputs": [
+   {
+    "size": "1680x944",
+    "secs": 0.0,
+    "contrast": 61.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:31",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "zimage-high",
+  "model": "z-image-turbo",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 24.4,
+  "gpu_peak_gb": 7.25,
+  "gpu_shared_gb": 1.02,
+  "ram_before_gb": 12.9,
+  "ram_peak_gb": 15.0,
+  "outputs": [
+   {
+    "size": "1680x944",
+    "secs": 0.0,
+    "contrast": 61.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:56",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "zimage-high",
+  "model": "z-image-turbo",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 23.6,
+  "gpu_peak_gb": 5.23,
+  "gpu_shared_gb": 3.64,
+  "ram_before_gb": 10.6,
+  "ram_peak_gb": 15.6,
+  "outputs": [
+   {
+    "size": "1680x944",
+    "secs": 0.0,
+    "contrast": 61.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:25",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "seedvr7",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 13.8,
+  "gpu_peak_gb": 10.52,
+  "gpu_shared_gb": 0.33,
+  "ram_before_gb": 12.8,
+  "ram_peak_gb": 14.1,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 32.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:31",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "seedvr7",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 14.4,
+  "gpu_peak_gb": 7.23,
+  "gpu_shared_gb": 3.39,
+  "ram_before_gb": 12.8,
+  "ram_peak_gb": 17.4,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 32.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:56",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "seedvr7",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 14.1,
+  "gpu_peak_gb": 5.21,
+  "gpu_shared_gb": 5.21,
+  "ram_before_gb": 10.6,
+  "ram_peak_gb": 17.2,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 34.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:25",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "flux2",
+  "model": "flux2-klein-4b",
+  "mode": "edit",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 10.5,
+  "gpu_peak_gb": 10.45,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.6,
+  "ram_peak_gb": 13.7,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 27.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:31",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "flux2",
+  "model": "flux2-klein-4b",
+  "mode": "edit",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 10.5,
+  "gpu_peak_gb": 7.2,
+  "gpu_shared_gb": 0.99,
+  "ram_before_gb": 13.6,
+  "ram_peak_gb": 14.2,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 27.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:56",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "flux2",
+  "model": "flux2-klein-4b",
+  "mode": "edit",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 10.9,
+  "gpu_peak_gb": 5.29,
+  "gpu_shared_gb": 3.34,
+  "ram_before_gb": 11.4,
+  "ram_peak_gb": 15.1,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 27.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:26",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "krea2",
+  "model": "krea2-turbo",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 34.1,
+  "gpu_peak_gb": 9.88,
+  "gpu_shared_gb": 6.55,
+  "ram_before_gb": 13.4,
+  "ram_peak_gb": 20.0,
+  "outputs": [
+   {
+    "size": "1024x1024",
+    "secs": 0.0,
+    "contrast": 33.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:32",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "krea2",
+  "model": "krea2-turbo",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 34.5,
+  "gpu_peak_gb": 7.32,
+  "gpu_shared_gb": 9.28,
+  "ram_before_gb": 13.0,
+  "ram_peak_gb": 22.7,
+  "outputs": [
+   {
+    "size": "1024x1024",
+    "secs": 0.0,
+    "contrast": 33.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:57",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "krea2",
+  "model": "krea2-turbo",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 33.7,
+  "gpu_peak_gb": 5.32,
+  "gpu_shared_gb": 11.09,
+  "ram_before_gb": 11.5,
+  "ram_peak_gb": 22.7,
+  "outputs": [
+   {
+    "size": "1024x1024",
+    "secs": 0.0,
+    "contrast": 33.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:26",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "flux3-t2i",
+  "model": "flux3-klein",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 23.1,
+  "gpu_peak_gb": 10.55,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 12.9,
+  "ram_peak_gb": 13.4,
+  "outputs": [
+   {
+    "size": "1024x1024",
+    "secs": 0.0,
+    "contrast": 48.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:33",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "flux3-t2i",
+  "model": "flux3-klein",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 23.8,
+  "gpu_peak_gb": 7.15,
+  "gpu_shared_gb": 0.73,
+  "ram_before_gb": 13.1,
+  "ram_peak_gb": 14.3,
+  "outputs": [
+   {
+    "size": "1024x1024",
+    "secs": 0.0,
+    "contrast": 48.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:57",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "flux3-t2i",
+  "model": "flux3-klein",
+  "mode": "t2i",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 23.6,
+  "gpu_peak_gb": 4.93,
+  "gpu_shared_gb": 2.68,
+  "ram_before_gb": 11.3,
+  "ram_peak_gb": 14.4,
+  "outputs": [
+   {
+    "size": "1024x1024",
+    "secs": 0.0,
+    "contrast": 48.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:27",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "flux3-edit",
+  "model": "flux3-klein",
+  "mode": "edit",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 39.9,
+  "gpu_peak_gb": 9.83,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.1,
+  "ram_peak_gb": 15.3,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 25.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:33",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "flux3-edit",
+  "model": "flux3-klein",
+  "mode": "edit",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 40.4,
+  "gpu_peak_gb": 7.27,
+  "gpu_shared_gb": 1.46,
+  "ram_before_gb": 13.2,
+  "ram_peak_gb": 16.5,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 25.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:58",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "flux3-edit",
+  "model": "flux3-klein",
+  "mode": "edit",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 39.8,
+  "gpu_peak_gb": 5.3,
+  "gpu_shared_gb": 3.58,
+  "ram_before_gb": 11.3,
+  "ram_peak_gb": 16.7,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 25.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:27",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "smooth",
+  "model": "frame-interp",
+  "mode": "smooth",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 11.6,
+  "gpu_peak_gb": 2.16,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.2,
+  "ram_peak_gb": 14.9,
+  "outputs": [
+   {
+    "size": "832x480",
+    "secs": 4.4,
+    "contrast": 55.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:34",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "smooth",
+  "model": "frame-interp",
+  "mode": "smooth",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 12.4,
+  "gpu_peak_gb": 2.16,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.3,
+  "ram_peak_gb": 15.0,
+  "outputs": [
+   {
+    "size": "832x480",
+    "secs": 4.4,
+    "contrast": 55.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:58",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "smooth",
+  "model": "frame-interp",
+  "mode": "smooth",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 11.5,
+  "gpu_peak_gb": 2.16,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 11.3,
+  "ram_peak_gb": 13.0,
+  "outputs": [
+   {
+    "size": "832x480",
+    "secs": 4.4,
+    "contrast": 55.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:30",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "ace",
+  "model": "ace-music-flash",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 60,
+  "result": "ok",
+  "took_s": 151.1,
+  "gpu_peak_gb": 8.39,
+  "gpu_shared_gb": 0.44,
+  "ram_before_gb": 13.3,
+  "ram_peak_gb": 14.0,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 60.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:36",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "ace",
+  "model": "ace-music-flash",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 60,
+  "result": "ok",
+  "took_s": 153.3,
+  "gpu_peak_gb": 7.17,
+  "gpu_shared_gb": 0.44,
+  "ram_before_gb": 13.4,
+  "ram_peak_gb": 14.2,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 60.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:01",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "ace",
+  "model": "ace-music-flash",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 60,
+  "result": "ok",
+  "took_s": 149.8,
+  "gpu_peak_gb": 5.28,
+  "gpu_shared_gb": 1.21,
+  "ram_before_gb": 11.4,
+  "ram_peak_gb": 12.9,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 60.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:31",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "camera",
+  "model": "wan21-fun-camera",
+  "mode": "camera",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 104.9,
+  "gpu_peak_gb": 10.11,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.3,
+  "ram_peak_gb": 15.9,
+  "outputs": [
+   {
+    "size": "592x672",
+    "secs": 3.1,
+    "contrast": 33.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:38",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "camera",
+  "model": "wan21-fun-camera",
+  "mode": "camera",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 106.4,
+  "gpu_peak_gb": 7.26,
+  "gpu_shared_gb": 0.3,
+  "ram_before_gb": 13.7,
+  "ram_peak_gb": 16.5,
+  "outputs": [
+   {
+    "size": "592x672",
+    "secs": 3.1,
+    "contrast": 33.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:03",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "camera",
+  "model": "wan21-fun-camera",
+  "mode": "camera",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 105.1,
+  "gpu_peak_gb": 5.31,
+  "gpu_shared_gb": 3.72,
+  "ram_before_gb": 11.5,
+  "ram_peak_gb": 17.5,
+  "outputs": [
+   {
+    "size": "592x672",
+    "secs": 3.1,
+    "contrast": 33.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:32",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "wanfast",
+  "model": "wan22-5b-fast",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 49.6,
+  "gpu_peak_gb": 10.78,
+  "gpu_shared_gb": 3.4,
+  "ram_before_gb": 15.6,
+  "ram_peak_gb": 21.7,
+  "outputs": [
+   {
+    "size": "896x1024",
+    "secs": 3.0,
+    "contrast": 44.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:39",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "wanfast",
+  "model": "wan22-5b-fast",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 62.6,
+  "gpu_peak_gb": 7.3,
+  "gpu_shared_gb": 5.61,
+  "ram_before_gb": 15.5,
+  "ram_peak_gb": 23.3,
+  "outputs": [
+   {
+    "size": "896x1024",
+    "secs": 3.0,
+    "contrast": 44.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:04",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "wanfast",
+  "model": "wan22-5b-fast",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 61.1,
+  "gpu_peak_gb": 5.36,
+  "gpu_shared_gb": 9.73,
+  "ram_before_gb": 13.5,
+  "ram_peak_gb": 25.4,
+  "outputs": [
+   {
+    "size": "896x1024",
+    "secs": 3.0,
+    "contrast": 44.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:35",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "wanfast-5s",
+  "model": "wan22-5b-fast",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 140.7,
+  "gpu_peak_gb": 10.42,
+  "gpu_shared_gb": 8.33,
+  "ram_before_gb": 17.2,
+  "ram_peak_gb": 27.4,
+  "outputs": [
+   {
+    "size": "896x1024",
+    "secs": 5.0,
+    "contrast": 46.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:41",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "wanfast-5s",
+  "model": "wan22-5b-fast",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 105.1,
+  "gpu_peak_gb": 7.51,
+  "gpu_shared_gb": 7.65,
+  "ram_before_gb": 16.5,
+  "ram_peak_gb": 25.8,
+  "outputs": [
+   {
+    "size": "896x1024",
+    "secs": 5.0,
+    "contrast": 46.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:05",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "wanfast-5s",
+  "model": "wan22-5b-fast",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 102.9,
+  "gpu_peak_gb": 5.26,
+  "gpu_shared_gb": 11.2,
+  "ram_before_gb": 14.7,
+  "ram_peak_gb": 27.0,
+  "outputs": [
+   {
+    "size": "896x1024",
+    "secs": 5.0,
+    "contrast": 46.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:40",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "h3flex",
+  "model": "h3-flex",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 340.8,
+  "gpu_peak_gb": 10.16,
+  "gpu_shared_gb": 10.69,
+  "ram_before_gb": 18.2,
+  "ram_peak_gb": 29.2,
+  "outputs": [
+   {
+    "size": "1120x640",
+    "secs": 5.2,
+    "contrast": 39.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:43",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "h3flex",
+  "model": "h3-flex",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 152.3,
+  "gpu_peak_gb": 7.26,
+  "gpu_shared_gb": 10.9,
+  "ram_before_gb": 17.5,
+  "ram_peak_gb": 29.8,
+  "outputs": [
+   {
+    "size": "736x416",
+    "secs": 5.2,
+    "contrast": 41.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:08",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "h3flex",
+  "model": "h3-flex",
+  "mode": "i2v",
+  "quality": "standard",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 154.7,
+  "gpu_peak_gb": 5.36,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 15.5,
+  "ram_peak_gb": 29.2,
+  "outputs": [
+   {
+    "size": "736x416",
+    "secs": 5.2,
+    "contrast": 41.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:41",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "relay",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 42.2,
+  "gpu_peak_gb": 8.83,
+  "gpu_shared_gb": 0.3,
+  "ram_before_gb": 14.7,
+  "ram_peak_gb": 16.7,
+  "outputs": [
+   {
+    "size": "1664x960",
+    "secs": 4.5,
+    "contrast": 55.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:44",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "relay",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 42.8,
+  "gpu_peak_gb": 7.24,
+  "gpu_shared_gb": 1.87,
+  "ram_before_gb": 14.8,
+  "ram_peak_gb": 18.8,
+  "outputs": [
+   {
+    "size": "1664x960",
+    "secs": 4.5,
+    "contrast": 55.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:09",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "relay",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 42.6,
+  "gpu_peak_gb": 5.24,
+  "gpu_shared_gb": 3.7,
+  "ram_before_gb": 13.8,
+  "ram_peak_gb": 19.7,
+  "outputs": [
+   {
+    "size": "1664x960",
+    "secs": 4.5,
+    "contrast": 55.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:44",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "ltxavatar",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 153.1,
+  "gpu_peak_gb": 10.17,
+  "gpu_shared_gb": 12.35,
+  "ram_before_gb": 15.6,
+  "ram_peak_gb": 29.8,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 8.0,
+    "contrast": 14.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:47",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "ltxavatar",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 184.5,
+  "gpu_peak_gb": 7.34,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 16.1,
+  "ram_peak_gb": 29.9,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 8.0,
+    "contrast": 14.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:12",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "ltxavatar",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "over the limit",
+  "took_s": 194.8,
+  "gpu_peak_gb": 6.37,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 15.1,
+  "ram_peak_gb": 30.0,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 8.0,
+    "contrast": 14.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:46",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "control",
+  "model": "wan22-5b-control",
+  "mode": "motion",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 112.7,
+  "gpu_peak_gb": 10.3,
+  "gpu_shared_gb": 2.81,
+  "ram_before_gb": 16.8,
+  "ram_peak_gb": 21.8,
+  "outputs": [
+   {
+    "size": "928x544",
+    "secs": 3.0,
+    "contrast": 50.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:49",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "control",
+  "model": "wan22-5b-control",
+  "mode": "motion",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 112.6,
+  "gpu_peak_gb": 7.25,
+  "gpu_shared_gb": 6.75,
+  "ram_before_gb": 16.4,
+  "ram_peak_gb": 25.0,
+  "outputs": [
+   {
+    "size": "928x544",
+    "secs": 3.0,
+    "contrast": 50.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:14",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "control",
+  "model": "wan22-5b-control",
+  "mode": "motion",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 137.7,
+  "gpu_peak_gb": 5.34,
+  "gpu_shared_gb": 10.77,
+  "ram_before_gb": 16.1,
+  "ram_peak_gb": 29.8,
+  "outputs": [
+   {
+    "size": "928x544",
+    "secs": 3.0,
+    "contrast": 50.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:49",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "wan5b",
+  "model": "wan22-5b",
+  "mode": "t2v",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 201.1,
+  "gpu_peak_gb": 10.54,
+  "gpu_shared_gb": 5.03,
+  "ram_before_gb": 17.9,
+  "ram_peak_gb": 23.9,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 3.0,
+    "contrast": 57.6,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:53",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "wan5b",
+  "model": "wan22-5b",
+  "mode": "t2v",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 215.2,
+  "gpu_peak_gb": 7.5,
+  "gpu_shared_gb": 8.14,
+  "ram_before_gb": 17.0,
+  "ram_peak_gb": 26.0,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 3.0,
+    "contrast": 57.6,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:18",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "wan5b",
+  "model": "wan22-5b",
+  "mode": "t2v",
+  "quality": "standard",
+  "seconds_asked": 3,
+  "result": "ok",
+  "took_s": 216.0,
+  "gpu_peak_gb": 5.39,
+  "gpu_shared_gb": 9.26,
+  "ram_before_gb": 17.7,
+  "ram_peak_gb": 27.1,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 3.0,
+    "contrast": 57.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:00",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "animate2",
+  "model": "wan-animate-2",
+  "mode": "motion",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 264.0,
+  "gpu_peak_gb": 11.2,
+  "gpu_shared_gb": 12.88,
+  "ram_before_gb": 14.3,
+  "ram_peak_gb": 29.2,
+  "outputs": [
+   {
+    "size": "368x640",
+    "secs": 3.2,
+    "contrast": 44.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 15:53",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "animate2",
+  "model": "wan-animate-2",
+  "mode": "motion",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 25.7,
+  "gpu_peak_gb": 7.76,
+  "gpu_shared_gb": 4.53,
+  "ram_before_gb": 17.3,
+  "ram_peak_gb": 23.5,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 16:20",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "animate2",
+  "model": "wan-animate-2",
+  "mode": "motion",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 15.0,
+  "gpu_peak_gb": 5.18,
+  "gpu_shared_gb": 2.8,
+  "ram_before_gb": 16.7,
+  "ram_peak_gb": 20.8,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 16:50",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "krea2-high",
+  "model": "krea2-turbo",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 44.3,
+  "gpu_peak_gb": 10.13,
+  "gpu_shared_gb": 6.71,
+  "ram_before_gb": 18.3,
+  "ram_peak_gb": 24.6,
+  "outputs": [
+   {
+    "size": "1672x944",
+    "secs": 0.0,
+    "contrast": 35.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:21",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "krea2-high",
+  "model": "krea2-turbo",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 45.8,
+  "gpu_peak_gb": 7.29,
+  "gpu_shared_gb": 9.47,
+  "ram_before_gb": 9.2,
+  "ram_peak_gb": 20.8,
+  "outputs": [
+   {
+    "size": "1672x944",
+    "secs": 0.0,
+    "contrast": 35.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:19",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "krea2-high",
+  "model": "krea2-turbo",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 43.7,
+  "gpu_peak_gb": 5.32,
+  "gpu_shared_gb": 11.49,
+  "ram_before_gb": 15.8,
+  "ram_peak_gb": 26.9,
+  "outputs": [
+   {
+    "size": "1672x944",
+    "secs": 0.0,
+    "contrast": 35.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:51",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "flux3-high",
+  "model": "flux3-klein",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 32.1,
+  "gpu_peak_gb": 10.62,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 17.6,
+  "ram_peak_gb": 17.8,
+  "outputs": [
+   {
+    "size": "1664x944",
+    "secs": 0.0,
+    "contrast": 34.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:22",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "flux3-high",
+  "model": "flux3-klein",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 32.9,
+  "gpu_peak_gb": 6.85,
+  "gpu_shared_gb": 1.47,
+  "ram_before_gb": 11.0,
+  "ram_peak_gb": 13.3,
+  "outputs": [
+   {
+    "size": "1664x944",
+    "secs": 0.0,
+    "contrast": 34.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:20",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "flux3-high",
+  "model": "flux3-klein",
+  "mode": "t2i",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 32.4,
+  "gpu_peak_gb": 5.09,
+  "gpu_shared_gb": 3.38,
+  "ram_before_gb": 15.1,
+  "ram_peak_gb": 19.0,
+  "outputs": [
+   {
+    "size": "1664x944",
+    "secs": 0.0,
+    "contrast": 34.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:52",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "seedvr7-big",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 67.3,
+  "gpu_peak_gb": 10.85,
+  "gpu_shared_gb": 13.32,
+  "ram_before_gb": 17.4,
+  "ram_peak_gb": 30.7,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 16:22",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "seedvr7-big",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 26.4,
+  "gpu_peak_gb": 5.57,
+  "gpu_shared_gb": 0.34,
+  "ram_before_gb": 11.5,
+  "ram_peak_gb": 15.0,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 16:20",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "seedvr7-big",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 25.7,
+  "gpu_peak_gb": 3.56,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 15.2,
+  "ram_peak_gb": 17.3,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 16:55",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "relay4",
+  "model": "relayvsr",
+  "mode": "video4x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 204.9,
+  "gpu_peak_gb": 10.73,
+  "gpu_shared_gb": 5.01,
+  "ram_before_gb": 14.8,
+  "ram_peak_gb": 28.5,
+  "outputs": [
+   {
+    "size": "3328x1920",
+    "secs": 4.5,
+    "contrast": 55.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 16:23",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "relay4",
+  "model": "relayvsr",
+  "mode": "video4x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 3.5,
+  "gpu_peak_gb": 5.96,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 12.4,
+  "ram_peak_gb": 13.1,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-24 22:43",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "relay4",
+  "model": "relayvsr",
+  "mode": "video4x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 8.0,
+  "gpu_peak_gb": 5.55,
+  "gpu_shared_gb": 0.35,
+  "ram_before_gb": 17.9,
+  "ram_peak_gb": 18.8,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 17:01",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "up16",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 73.1,
+  "gpu_peak_gb": 10.96,
+  "gpu_shared_gb": 14.12,
+  "ram_before_gb": 9.1,
+  "ram_peak_gb": 25.4,
+  "outputs": [
+   {
+    "size": "3716x4266",
+    "secs": 0.0,
+    "contrast": 31.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:04",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "up16",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 10.5,
+  "gpu_peak_gb": 6.96,
+  "gpu_shared_gb": 0.46,
+  "ram_before_gb": 12.1,
+  "ram_peak_gb": 13.1,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 17:02",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "up24",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 67.2,
+  "gpu_peak_gb": 10.83,
+  "gpu_shared_gb": 14.21,
+  "ram_before_gb": 11.7,
+  "ram_peak_gb": 25.7,
+  "outputs": [
+   {
+    "size": "4562x5238",
+    "secs": 0.0,
+    "contrast": 34.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:03",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "up6",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 20.0,
+  "gpu_peak_gb": 7.17,
+  "gpu_shared_gb": 4.09,
+  "ram_before_gb": 8.9,
+  "ram_peak_gb": 16.9,
+  "outputs": [
+   {
+    "size": "2282x2618",
+    "secs": 0.0,
+    "contrast": 33.6,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:05",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "up6",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 19.1,
+  "gpu_peak_gb": 5.24,
+  "gpu_shared_gb": 5.98,
+  "ram_before_gb": 11.5,
+  "ram_peak_gb": 19.3,
+  "outputs": [
+   {
+    "size": "2282x2618",
+    "secs": 0.0,
+    "contrast": 33.6,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:03",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "up8",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 23.0,
+  "gpu_peak_gb": 7.23,
+  "gpu_shared_gb": 4.83,
+  "ram_before_gb": 11.1,
+  "ram_peak_gb": 18.0,
+  "outputs": [
+   {
+    "size": "2630x3020",
+    "secs": 0.0,
+    "contrast": 33.7,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:06",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "up8",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 22.8,
+  "gpu_peak_gb": 5.23,
+  "gpu_shared_gb": 6.76,
+  "ram_before_gb": 11.4,
+  "ram_peak_gb": 20.2,
+  "outputs": [
+   {
+    "size": "2630x3020",
+    "secs": 0.0,
+    "contrast": 33.7,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:04",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "up12",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 31.0,
+  "gpu_peak_gb": 7.2,
+  "gpu_shared_gb": 6.91,
+  "ram_before_gb": 11.5,
+  "ram_peak_gb": 20.6,
+  "outputs": [
+   {
+    "size": "3220x3696",
+    "secs": 0.0,
+    "contrast": 33.6,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:05",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "up4",
+  "model": "seedvr2-7b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 15.3,
+  "gpu_peak_gb": 5.24,
+  "gpu_shared_gb": 5.38,
+  "ram_before_gb": 9.3,
+  "ram_peak_gb": 18.9,
+  "outputs": [
+   {
+    "size": "1858x2132",
+    "secs": 0.0,
+    "contrast": 33.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:35",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-flux2",
+  "model": "flux2-klein-4b",
+  "mode": "edit",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 11.5,
+  "gpu_peak_gb": 7.22,
+  "gpu_shared_gb": 0.99,
+  "ram_before_gb": 11.2,
+  "ram_peak_gb": 14.0,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 34.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:39",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-flux2",
+  "model": "flux2-klein-4b",
+  "mode": "edit",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 15.1,
+  "gpu_peak_gb": 5.3,
+  "gpu_shared_gb": 3.39,
+  "ram_before_gb": 9.5,
+  "ram_peak_gb": 13.0,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 34.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:35",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-flux3",
+  "model": "flux3-klein",
+  "mode": "edit",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 41.2,
+  "gpu_peak_gb": 7.23,
+  "gpu_shared_gb": 1.46,
+  "ram_before_gb": 12.8,
+  "ram_peak_gb": 15.0,
+  "outputs": [
+   {
+    "size": "944x1088",
+    "secs": 0.0,
+    "contrast": 24.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:35",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-biref",
+  "model": "birefnet",
+  "mode": "cutout",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 3.2,
+  "gpu_peak_gb": 3.34,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.0,
+  "ram_peak_gb": 13.4,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 32.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:40",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-biref",
+  "model": "birefnet",
+  "mode": "cutout",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 7.0,
+  "gpu_peak_gb": 2.39,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 9.4,
+  "ram_peak_gb": 9.7,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 32.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:37",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-krearef",
+  "model": "krea2-turbo",
+  "mode": "style_ref",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 79.4,
+  "gpu_peak_gb": 7.31,
+  "gpu_shared_gb": 10.42,
+  "ram_before_gb": 13.4,
+  "ram_peak_gb": 24.0,
+  "outputs": [
+   {
+    "size": "1672x944",
+    "secs": 0.0,
+    "contrast": 43.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:40",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-camera",
+  "model": "wan21-fun-camera",
+  "mode": "camera",
+  "quality": "high",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 212.3,
+  "gpu_peak_gb": 7.24,
+  "gpu_shared_gb": 1.69,
+  "ram_before_gb": 13.2,
+  "ram_peak_gb": 19.1,
+  "outputs": [
+   {
+    "size": "592x672",
+    "secs": 5.1,
+    "contrast": 36.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:47",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-camera",
+  "model": "wan21-fun-camera",
+  "mode": "camera",
+  "quality": "high",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 212.0,
+  "gpu_peak_gb": 5.29,
+  "gpu_shared_gb": 3.3,
+  "ram_before_gb": 17.9,
+  "ram_peak_gb": 22.0,
+  "outputs": [
+   {
+    "size": "592x672",
+    "secs": 5.1,
+    "contrast": 36.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:43",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-h3high",
+  "model": "h3-flex",
+  "mode": "i2v",
+  "quality": "high",
+  "seconds_asked": 4,
+  "result": "ok",
+  "took_s": 176.6,
+  "gpu_peak_gb": 7.23,
+  "gpu_shared_gb": 11.83,
+  "ram_before_gb": 17.2,
+  "ram_peak_gb": 29.1,
+  "outputs": [
+   {
+    "size": "832x480",
+    "secs": 4.5,
+    "contrast": 42.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:46",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-h3draft",
+  "model": "h3-flex",
+  "mode": "i2v",
+  "quality": "draft",
+  "seconds_asked": 8,
+  "result": "ok",
+  "took_s": 153.5,
+  "gpu_peak_gb": 7.19,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 14.1,
+  "ram_peak_gb": 29.1,
+  "outputs": [
+   {
+    "size": "608x320",
+    "secs": 8.0,
+    "contrast": 39.3,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:48",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-wanfast",
+  "model": "wan22-5b-fast",
+  "mode": "t2v",
+  "quality": "high",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 104.4,
+  "gpu_peak_gb": 7.34,
+  "gpu_shared_gb": 7.37,
+  "ram_before_gb": 12.4,
+  "ram_peak_gb": 22.1,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 5.0,
+    "contrast": 61.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:53",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-ace",
+  "model": "ace-music-flash",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 120,
+  "result": "ok",
+  "took_s": 279.0,
+  "gpu_peak_gb": 7.27,
+  "gpu_shared_gb": 0.44,
+  "ram_before_gb": 13.6,
+  "ram_peak_gb": 14.9,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 120.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 17:54",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-vox",
+  "model": "voxcpm2",
+  "mode": "tts",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 66.1,
+  "gpu_peak_gb": 7.12,
+  "gpu_shared_gb": 0.08,
+  "ram_before_gb": 14.5,
+  "ram_peak_gb": 25.0,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 49.9,
+    "max_db": -11.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 18:01",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-control",
+  "model": "wan22-5b-control",
+  "mode": "motion",
+  "quality": "high",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 441.1,
+  "gpu_peak_gb": 7.4,
+  "gpu_shared_gb": 8.06,
+  "ram_before_gb": 14.0,
+  "ram_peak_gb": 26.0,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 5.0,
+    "contrast": 46.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 18:09",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-restyle",
+  "model": "wan22-5b-control",
+  "mode": "restyle",
+  "quality": "high",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 476.1,
+  "gpu_peak_gb": 7.4,
+  "gpu_shared_gb": 8.06,
+  "ram_before_gb": 16.5,
+  "ram_peak_gb": 25.6,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 5.0,
+    "contrast": 43.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 23:40",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-avatar",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 516.8,
+  "gpu_peak_gb": 10.59,
+  "gpu_shared_gb": 14.76,
+  "ram_before_gb": 8.5,
+  "ram_peak_gb": 31.1,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 20.0,
+    "contrast": 15.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-23 18:12",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-avatar",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "high",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 142.1,
+  "gpu_peak_gb": 7.75,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 16.0,
+  "ram_peak_gb": 29.1,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-23 18:18",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-wan5b",
+  "model": "wan22-5b",
+  "mode": "t2v",
+  "quality": "high",
+  "seconds_asked": 5,
+  "result": "ok",
+  "took_s": 407.2,
+  "gpu_peak_gb": 7.41,
+  "gpu_shared_gb": 7.4,
+  "ram_before_gb": 12.5,
+  "ram_peak_gb": 21.4,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 5.0,
+    "contrast": 55.4,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:47",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "s3",
+  "model": "seedvr2-3b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 16.6,
+  "gpu_peak_gb": 8.94,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 7.1,
+  "ram_peak_gb": 9.5,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 33.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:19",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "s3",
+  "model": "seedvr2-3b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 17.3,
+  "gpu_peak_gb": 6.61,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 10.9,
+  "ram_peak_gb": 13.6,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 33.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:38",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "s3",
+  "model": "seedvr2-3b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 17.3,
+  "gpu_peak_gb": 5.24,
+  "gpu_shared_gb": 0.52,
+  "ram_before_gb": 6.5,
+  "ram_peak_gb": 9.6,
+  "outputs": [
+   {
+    "size": "1840x2112",
+    "secs": 0.0,
+    "contrast": 35.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:48",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "s3-big",
+  "model": "seedvr2-3b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 63.2,
+  "gpu_peak_gb": 10.21,
+  "gpu_shared_gb": 15.08,
+  "ram_before_gb": 9.4,
+  "ram_peak_gb": 24.9,
+  "outputs": [
+   {
+    "size": "4562x5238",
+    "secs": 0.0,
+    "contrast": 34.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:20",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "s3-big",
+  "model": "seedvr2-3b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 24.6,
+  "gpu_peak_gb": 7.11,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.3,
+  "ram_peak_gb": 14.4,
+  "outputs": [
+   {
+    "size": "2630x3020",
+    "secs": 0.0,
+    "contrast": 34.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:38",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "s3-big",
+  "model": "seedvr2-3b",
+  "mode": "image",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 24.8,
+  "gpu_peak_gb": 5.22,
+  "gpu_shared_gb": 2.11,
+  "ram_before_gb": 9.0,
+  "ram_peak_gb": 11.6,
+  "outputs": [
+   {
+    "size": "2630x3020",
+    "secs": 0.0,
+    "contrast": 34.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:49",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "as15",
+  "model": "ace-step-1.5",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 60,
+  "result": "ok",
+  "took_s": 16.1,
+  "gpu_peak_gb": 9.72,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 10.1,
+  "ram_peak_gb": 11.4,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 60.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:20",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "as15",
+  "model": "ace-step-1.5",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 60,
+  "result": "ok",
+  "took_s": 14.9,
+  "gpu_peak_gb": 7.14,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.3,
+  "ram_peak_gb": 14.4,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 60.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:39",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "as15",
+  "model": "ace-step-1.5",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 60,
+  "result": "ok",
+  "took_s": 15.2,
+  "gpu_peak_gb": 5.14,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 8.9,
+  "ram_peak_gb": 10.2,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 60.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:49",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-as15",
+  "model": "ace-step-1.5",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 120,
+  "result": "ok",
+  "took_s": 22.2,
+  "gpu_peak_gb": 10.23,
+  "gpu_shared_gb": 7.64,
+  "ram_before_gb": 10.5,
+  "ram_peak_gb": 20.1,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 120.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:20",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-as15",
+  "model": "ace-step-1.5",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 120,
+  "result": "ok",
+  "took_s": 23.7,
+  "gpu_peak_gb": 7.13,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.5,
+  "ram_peak_gb": 15.8,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 120.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:39",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-as15",
+  "model": "ace-step-1.5",
+  "mode": "song",
+  "quality": "standard",
+  "seconds_asked": 120,
+  "result": "ok",
+  "took_s": 24.0,
+  "gpu_peak_gb": 5.21,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 9.4,
+  "ram_peak_gb": 11.8,
+  "outputs": [
+   {
+    "size": "audio",
+    "secs": 120.0,
+    "max_db": 0.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 23:04",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "s3-video",
+  "model": "seedvr2-3b",
+  "mode": "video",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "too slow",
+  "took_s": 900.0,
+  "gpu_peak_gb": 11.24,
+  "gpu_shared_gb": 8.28,
+  "ram_before_gb": 10.6,
+  "ram_peak_gb": 29.2,
+  "outputs": [],
+  "error": "{\"code\": \"cancelled\", \"message\": \"Workflow execution was interrupted\", \"hint\": null, \"details\": null}"
+ },
+ {
+  "when": "2026-12-24 22:22",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "s3-video",
+  "model": "seedvr2-3b",
+  "mode": "video",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 76.9,
+  "gpu_peak_gb": 7.25,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 13.5,
+  "ram_peak_gb": 23.0,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-24 22:41",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "s3-video",
+  "model": "seedvr2-3b",
+  "mode": "video",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 77.2,
+  "gpu_peak_gb": 5.21,
+  "gpu_shared_gb": 2.09,
+  "ram_before_gb": 9.5,
+  "ram_peak_gb": 20.2,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-24 23:31",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-s3-video",
+  "model": "seedvr2-3b",
+  "mode": "video",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "too slow",
+  "took_s": 1500.0,
+  "gpu_peak_gb": 10.5,
+  "gpu_shared_gb": 15.49,
+  "ram_before_gb": 22.5,
+  "ram_peak_gb": 31.1,
+  "outputs": [],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:24",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-s3-video",
+  "model": "seedvr2-3b",
+  "mode": "video",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 113.3,
+  "gpu_peak_gb": 6.72,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 22.3,
+  "ram_peak_gb": 31.1,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-24 22:43",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-s3-video",
+  "model": "seedvr2-3b",
+  "mode": "video",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 109.5,
+  "gpu_peak_gb": 4.3,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 19.4,
+  "ram_peak_gb": 30.7,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-24 22:28",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-av-s12",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "over the limit",
+  "took_s": 232.3,
+  "gpu_peak_gb": 8.24,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 15.7,
+  "ram_peak_gb": 30.5,
+  "outputs": [
+   {
+    "size": "1280x704",
+    "secs": 12.0,
+    "contrast": 15.2,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:31",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-av-d20",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "draft",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 189.9,
+  "gpu_peak_gb": 7.33,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 15.9,
+  "ram_peak_gb": 30.5,
+  "outputs": [
+   {
+    "size": "832x448",
+    "secs": 20.0,
+    "contrast": 13.5,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 23:44",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-av-d30",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "draft",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 219.8,
+  "gpu_peak_gb": 10.44,
+  "gpu_shared_gb": 12.76,
+  "ram_before_gb": 11.2,
+  "ram_peak_gb": 31.0,
+  "outputs": [
+   {
+    "size": "832x448",
+    "secs": 30.0,
+    "contrast": 14.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:35",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-av-d30",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "draft",
+  "seconds_asked": null,
+  "result": "over the limit",
+  "took_s": 236.1,
+  "gpu_peak_gb": 8.38,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 13.5,
+  "ram_peak_gb": 31.1,
+  "outputs": [
+   {
+    "size": "832x448",
+    "secs": 30.0,
+    "contrast": 14.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-24 22:37",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-av-s15",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 124.5,
+  "gpu_peak_gb": 8.42,
+  "gpu_shared_gb": 12.69,
+  "ram_before_gb": 10.9,
+  "ram_peak_gb": 26.7,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-24 23:56",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-av-s30",
+  "model": "ltx-2.3-avatar",
+  "mode": "avatar",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 720.4,
+  "gpu_peak_gb": 11.02,
+  "gpu_shared_gb": 15.1,
+  "ram_before_gb": 11.1,
+  "ram_peak_gb": 31.1,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-25 00:03",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-r2-480-10s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 92.8,
+  "gpu_peak_gb": 7.22,
+  "gpu_shared_gb": 3.41,
+  "ram_before_gb": 7.4,
+  "ram_peak_gb": 18.1,
+  "outputs": [
+   {
+    "size": "1664x960",
+    "secs": 10.0,
+    "contrast": 59.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-25 00:07",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-r2-480-10s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 92.0,
+  "gpu_peak_gb": 5.18,
+  "gpu_shared_gb": 4.81,
+  "ram_before_gb": 7.6,
+  "ram_peak_gb": 19.5,
+  "outputs": [
+   {
+    "size": "1664x960",
+    "secs": 10.0,
+    "contrast": 59.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-25 00:05",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-r2-720-5s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 125.7,
+  "gpu_peak_gb": 7.19,
+  "gpu_shared_gb": 4.32,
+  "ram_before_gb": 8.9,
+  "ram_peak_gb": 20.7,
+  "outputs": [
+   {
+    "size": "2560x1440",
+    "secs": 5.0,
+    "contrast": 57.0,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-25 00:07",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-r2-720-5s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 7.5,
+  "gpu_peak_gb": 4.57,
+  "gpu_shared_gb": 0.35,
+  "ram_before_gb": 8.5,
+  "ram_peak_gb": 10.6,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-25 00:12",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-r2-720-10s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 244.4,
+  "gpu_peak_gb": 10.24,
+  "gpu_shared_gb": 3.63,
+  "ram_before_gb": 7.2,
+  "ram_peak_gb": 25.5,
+  "outputs": [
+   {
+    "size": "2560x1440",
+    "secs": 10.0,
+    "contrast": 59.8,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-25 00:05",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-r2-720-10s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 8.3,
+  "gpu_peak_gb": 7.72,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 9.2,
+  "ram_peak_gb": 12.7,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-25 00:17",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-r2-1080-5s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 343.1,
+  "gpu_peak_gb": 11.2,
+  "gpu_shared_gb": 7.57,
+  "ram_before_gb": 8.4,
+  "ram_peak_gb": 28.4,
+  "outputs": [
+   {
+    "size": "3840x2160",
+    "secs": 5.0,
+    "contrast": 57.1,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-25 00:05",
+  "limit_gb": 8,
+  "budget_gb": 7.1,
+  "job": "x-r2-1080-5s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 8.9,
+  "gpu_peak_gb": 7.25,
+  "gpu_shared_gb": 0.27,
+  "ram_before_gb": 9.9,
+  "ram_peak_gb": 13.2,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-25 00:07",
+  "limit_gb": 6,
+  "budget_gb": 5.1,
+  "job": "x-r2-1080-5s",
+  "model": "relayvsr",
+  "mode": "video2x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 8.2,
+  "gpu_peak_gb": 5.22,
+  "gpu_shared_gb": 0.33,
+  "ram_before_gb": 8.9,
+  "ram_peak_gb": 12.7,
+  "outputs": [],
+  "error": "The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, or pick a lighter model. Details: {\"code\": \"execution_error\","
+ },
+ {
+  "when": "2026-12-25 00:25",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-r4-480-10s",
+  "model": "relayvsr",
+  "mode": "video4x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "ok",
+  "took_s": 429.1,
+  "gpu_peak_gb": 10.58,
+  "gpu_shared_gb": 5.05,
+  "ram_before_gb": 8.2,
+  "ram_peak_gb": 31.0,
+  "outputs": [
+   {
+    "size": "3328x1920",
+    "secs": 10.0,
+    "contrast": 58.9,
+    "real": true
+   }
+  ],
+  "error": null
+ },
+ {
+  "when": "2026-12-25 00:28",
+  "limit_gb": 12,
+  "budget_gb": 12.0,
+  "job": "x-r4-720-5s",
+  "model": "relayvsr",
+  "mode": "video4x",
+  "quality": "standard",
+  "seconds_asked": null,
+  "result": "out of memory",
+  "took_s": 172.4,
+  "gpu_peak_gb": 11.19,
+  "gpu_shared_gb": 15.2,
+  "ram_before_gb": 7.0,
+  "ram_peak_gb": 30.8,
+  "outputs": [],
+  "error": "{\"code\": \"execution_error\", \"message\": \"VSRDecode (node 108:104): The RelayVSR Flash decoder needs the low-quality frames, decode with the VSR Decode node.\", \"h"
+ }
+]

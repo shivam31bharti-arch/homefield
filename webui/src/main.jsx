@@ -5,7 +5,7 @@ import "@fontsource-variable/inter-tight";
 import "@fontsource-variable/space-grotesk";
 import "./styles.css";
 import { StoreProvider, useStore } from "./store";
-import { ModalHost, Toasts, TopNav } from "./shell";
+import { ModalHost, SmallCardAlert, Toasts, TopNav } from "./shell";
 import { ImageStudio, PanelStudio } from "./studio";
 import { Assets, Explore, Models } from "./pages";
 import { Logo } from "./icons";
@@ -35,6 +35,7 @@ function App() {
   return (
     <>
       <TopNav />
+      <SmallCardAlert />
       <main><Page /></main>
       <ModalHost />
       <Toasts />

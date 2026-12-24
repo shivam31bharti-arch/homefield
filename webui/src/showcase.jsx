@@ -33,7 +33,7 @@ export const artOf = (name, moving) => (moving ? clip(name) : img(name));
 
 // The picture beside each model name. Models without their own picture take their tool's.
 const MODEL_ART = { "z-image-turbo": "fashion", "flux3-klein": "goldface", "krea2-turbo": "anime", "ming-image": "shoe", "h3-image": "rain",
-                    "nvidia-flux3-klein": "food", "nvidia-flux2-klein": "house", "flux2-klein-4b": "rain", "qwen-image-edit": "app-outfit", birefnet: "app-cutout",
+                    "flux2-klein-4b": "rain", "qwen-image-edit": "app-outfit", birefnet: "app-cutout",
                     "h3-flex": "bike", h3: "whale", fasth3: "astronaut", "wan22-5b": "dragonflf", "wan22-5b-fast": "dragonflf", "wan21-fun-camera": "whale", "ltx-2.5": "horse",
                     "wan-animate-2": "motion", "wan22-5b-control": "app-restyle-poster", "scail-2": "astronaut", "ltx-2.3-avatar": "anchor", infinitetalk: "goldface",
                     voxcpm2: "voice", kokoro: "anchor", "ace-music-flash": "music", "ace-step-1.5": "anime", "minimax-music-3": "bike", "stable-audio-3": "lighthouse",
