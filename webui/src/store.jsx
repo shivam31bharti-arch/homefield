@@ -320,7 +320,7 @@ export function StoreProvider({ children }) {
     } catch (e) { toast(e.message, "bad"); return false; }
   }, [go, refs, toast, toolOptions]);
 
-  // Ideas and better prompts: {prompts: [{title, prompt}], by, source, note}. NVIDIA key, else this PC, else the built-in list.
+  // Ideas and better prompts: {prompts: [{title, prompt}], by, source, note}. This PC's text model, else the built-in list.
   const aiPrompt = useCallback((action, tool, body = {}) => api("/api/ai/prompt", { method: "POST", body: { action, tool, ...body } }), []);
 
   // Open a page with everything filled in (home page cards and one-click apps).
@@ -346,11 +346,6 @@ export function StoreProvider({ children }) {
     setState(await api("/api/state"));
     await refreshCatalog();
   }, [refreshCatalog]);
-
-  // Tries NVIDIA's text models with the saved key and keeps the best one that answers.
-  const aiCheck = useCallback(async () => {
-    try { return await api("/api/ai/check", { method: "POST" }); } finally { setState(await api("/api/state")); }
-  }, []);
 
   const startEngine = useCallback(async () => {
     await api("/api/engine/start", { method: "POST" });
@@ -379,7 +374,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     state, cat, jobs, jobList, refs, voices, bootError, toasts, modal, route,
-    toast, go, setModal, toolOptions, tabModels, tabsOf, resolve, patchSel, chooseTab, chooseModel, openTool, remake, aiPrompt, aiCheck, upload, clearSlot, generate, download, howLong,
+    toast, go, setModal, toolOptions, tabModels, tabsOf, resolve, patchSel, chooseTab, chooseModel, openTool, remake, aiPrompt, upload, clearSlot, generate, download, howLong,
     jobAction, copyText, saveSettings, startEngine, loadVoices, refreshCatalog,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

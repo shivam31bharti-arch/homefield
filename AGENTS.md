@@ -27,6 +27,8 @@ motion transfer, lip-sync, voice, music, upscaling). The person you help is usua
   run anything as administrator without asking first.
 - Don't install anything that is not listed in this file without asking first.
 - Only use `uv run homefield ...` for Homefield actions. All commands run from the repo root.
+- NVIDIA's free API doesn't work in the studio (tested: it makes no pictures, see README). If the user wants to add it, say so.
+  Their NVIDIA key is only for this chat in OpenCode.
 - Respect model licences: if a model is blocked in the user's country, don't work around it.
 - Homefield refuses adult content on Kaggle (Kaggle bans accounts for it). Don't help make content of real people
   without their consent.
@@ -48,7 +50,7 @@ motion transfer, lip-sync, voice, music, upscaling). The person you help is usua
   `comfy.py` (runs official ComfyUI templates), `smoketest.py`, `doctor.py`, `server/` (studio), `web/` (dashboard).
 - `catalog/models.yaml` every local model: which official ComfyUI template it runs, what it needs, its licence, and the
   fixed **Kaggle menu** (`kaggle_*` fields). `catalog/templates/` pinned copies of those templates.
-- `catalog/paid.yaml` optional paid models (fal.ai, Gemini). `catalog/nvidia.yaml` free NVIDIA cloud models (own key). `catalog/presets.yaml` prompt presets.
+- `catalog/paid.yaml` optional paid models (fal.ai, Gemini). `catalog/presets.yaml` prompt presets.
 - `engines/` ComfyUI + voice engines (created by install). `data/` results. `state/` profile, plan, test results.
 
 ## Setup (the /setup command)
@@ -60,6 +62,8 @@ Follow these steps in order. Don't skip the tests.
    If `uv` isn't found afterwards, use `scripts/hf.ps1` / `scripts/hf.sh` (see "Running commands").
 2. **Explain the PC check** from `uv run homefield detect` in 2-3 sentences: GPU, memory, tier, and what that means
    (e.g. "12 GB card: images, video and voice all run on your PC").
+   **Card with less than 12 GB:** also say this in plain words: "Homefield was tested on a 12 GB card only, so on your card a
+   model may not fit, even one marked as OK." `docs/GPU-MEMORY.md` has what we measured per model for 8 GB and 6 GB.
    If the PC already has ComfyUI with models (detect prints "Existing ComfyUI found"), ask with the question tool:
    "Reuse the models you already downloaded (saves space)?" If yes: `uv run homefield link-models` (or
    `uv run homefield link-models --path "<folder>"`).
@@ -70,7 +74,7 @@ Follow these steps in order. Don't skip the tests.
    - Faster results or best quality? → `fast | balanced | best`
    - Will you use the results in monetised videos or client work? → `--commercial yes|no`
 4. **Recommend**: `uv run homefield recommend --use-cases <ids> --country <CC> --priority <p> --commercial <yes|no>`
-   Show the picks as a short list. Mention the quick-start size, anything marked "tight", Kaggle picks and gated models.
+   Show the picks as a short list. Mention the quick-start size, anything marked "tight", Kaggle picks, gated models and any line that starts with `ALERT:`.
    If the PC is weak (no NVIDIA GPU with 6 GB+, or a Mac with 8 GB), the plan uses the **Kaggle menu** for most tools:
    say so in one line. Ask: "Install these now?" (yes / change something).
 5. **Install the engine** (background): `uv run homefield install` (5-15 min: ComfyUI + the right PyTorch for this GPU).
@@ -89,10 +93,7 @@ Follow these steps in order. Don't skip the tests.
    For failures, follow "Fixing problems" below.
 9. **Start the studio** (background): `uv run homefield start` (opens http://127.0.0.1:7860). Tell them they can next
    time just double-click **Start Homefield** (Windows `Start Homefield.bat`, Mac `Start Homefield.command`).
-10. **NVIDIA key in the studio** (optional, free): it writes prompt ideas and makes cloud pictures. Tell the user: gear
-   icon (Settings) → NVIDIA key → paste → Save; the studio tests it and picks the best model. If Settings says another
-   program already has a key, the user can press "Use this key". Never copy a key yourself.
-11. **Kaggle** (if the plan has Kaggle picks, or the PC has no usable GPU): run the /kaggle steps.
+10. **Kaggle** (if the plan has Kaggle picks, or the PC has no usable GPU): run the /kaggle steps.
 
 ## Kaggle (the /kaggle command)
 Kaggle gives about 30 free GPU hours a week (2× T4). Homefield sends jobs as a private background notebook; there is no

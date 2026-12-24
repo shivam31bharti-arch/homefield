@@ -1,10 +1,9 @@
 """Prompt help: ideas, "improve my prompt", and "this looks generic, fix it".
 
-Three writers, best first:
-  1. NVIDIA's free hosted models, when the user saved a key (the prompt leaves this computer)
-  2. a small text model that is already on this computer (the text encoder of an installed image model), when the GPU
+Two writers, best first (nothing leaves this computer):
+  1. a small text model that is already on this computer (the text encoder of an installed image model), when the GPU
      is free
-  3. Homefield's own idea lists and phrase book below: always works, needs nothing
+  2. Homefield's own idea lists and phrase book below: always works, needs nothing
 """
 from __future__ import annotations
 

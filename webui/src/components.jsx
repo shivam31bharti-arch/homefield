@@ -91,9 +91,7 @@ export function Seg({ value, options, onPick, small }) {
 export function ModelBadges({ o, backend, compact }) {
   const out = [];
   const beta = o.beta && <span key="b" className="badge warn" title="Not yet tested with a real key">beta</span>;
-  if (o.backend === "nvidia") {
-    out.push(<span key="n" className="badge kaggle">NVIDIA cloud · free key</span>, beta);
-  } else if (o.backend !== "local") {
+  if (o.backend !== "local") {
     out.push(<span key="p" className="badge paid">{providerName(o.backend)} · {o.price}</span>, beta);
   } else {
     if (backend === "kaggle") out.push(<span key="k" className="badge kaggle">Kaggle · free</span>);
@@ -117,11 +115,10 @@ export function ModelArt({ tool, size = 40 }) {
 // One small label that says whether a model can be used right now, and what is missing if not.
 export function StateBadge({ st, o }) {
   const gb = o.download_gb ?? o.needs?.disk;
-  if (st === "ready") return <span className="badge good"><Icon name="check" size={11} />{o.backend === "nvidia" ? "NVIDIA · free" : "Ready"}</span>;
+  if (st === "ready") return <span className="badge good"><Icon name="check" size={11} />Ready</span>;
   if (st === "download") return <span className="badge"><Icon name="down" size={11} />{gb} GB</span>;
   if (st === "nodisk") return <span className="badge bad" title={`The download is ${gb} GB and this disk doesn't have that much free space.`}>needs {Math.ceil(gb + 2)} GB of free disk</span>;
   if (st === "kaggle") return <span className="badge kaggle"><Icon name="cloud" size={11} />Kaggle · free</span>;
-  if (st === "nvidia") return <span className="badge kaggle"><Icon name="key" size={11} />free NVIDIA key</span>;
   if (st === "locked") return <span className="badge bad" title={o.why_not || ""}><Icon name="lock" size={11} />{o.why_not || "too big"}</span>;
   return <span className="badge paid">{o.price}</span>;
 }
@@ -266,7 +263,7 @@ export function Slot({ tool, k, modeId, variant = "card" }) {
 export function readiness(state, { s, o, st }) {
   if (s.backend === "kaggle") return state.kaggle.configured ? "ready" : "key";
   if (st === "locked") return "unavailable";       // never offer the download of a model that can't run here
-  if (st === "nodisk" || st === "nvidia" || st === "paidkey") return st === "nodisk" ? "nodisk" : "key";
+  if (st === "nodisk" || st === "paidkey") return st === "nodisk" ? "nodisk" : "key";
   if (st === "download") return (state.downloads || {})[o.id]?.status === "running" ? "downloading" : "download";
   return "ready";
 }
@@ -305,7 +302,7 @@ export function GenerateButton({ tool, variant = "block" }) {
     );
   }
   if (ready === "key") {
-    const [name, focus] = s.backend === "kaggle" ? ["Kaggle token", "KAGGLE_API_TOKEN"] : o.backend === "nvidia" ? ["free NVIDIA key", "NVIDIA_API_KEY"]
+    const [name, focus] = s.backend === "kaggle" ? ["Kaggle token", "KAGGLE_API_TOKEN"]
       : o.backend === "fal" ? ["fal.ai key", "FAL_KEY"] : ["Gemini key", "GEMINI_API_KEY"];
     return (
       <button className={`${cls} key`} onClick={() => setModal({ type: "settings", focus })}>
@@ -318,7 +315,7 @@ export function GenerateButton({ tool, variant = "block" }) {
   const secs = s.backend === "local" ? howLong(o, mode, s.params) : null;
   const n = Number(s.params.count || 1);
   const cost = isPaid(o.backend) ? (est != null ? `≈ ${money(est)} · beta` : `${o.price} · beta`)
-    : o.backend === "nvidia" ? "Free · NVIDIA" : s.backend === "kaggle" ? "Free · Kaggle GPU" : secs ? `Free · about ${fmtSecs(secs * n)}` : "Free · this PC";
+    : s.backend === "kaggle" ? "Free · Kaggle GPU" : secs ? `Free · about ${fmtSecs(secs * n)}` : "Free · this PC";
   return (
     <button className={cls} disabled={busy} onClick={async () => { setBusy(true); await generate(tool); setTimeout(() => setBusy(false), 700); }}>
       <span className="gen-main">Generate<Icon name="sparkle" size={16} /></span>
@@ -333,6 +330,7 @@ export function DownloadNote({ tool }) {
   const d = (state.downloads || {})[o.id];
   const notes = [];
   if (o.backend === "local" && s.backend === "local" && o.tight?.length) notes.push(<div key="t" className="note warn"><Icon name="info" size={14} />{o.tight.join(" · ")}</div>);
+  if (o.backend === "local" && s.backend === "local" && o.fits && o.memory_note) notes.push(<div key="m" className={`note ${o.memory_note.ok ? "" : "warn"}`} title={o.memory_note.text}><Icon name="cpu" size={14} />{o.memory_note.ok ? o.memory_note.short : o.memory_note.text}</div>);
   if (d?.status === "failed" && !o.installed) notes.push(<div key="f" className="note bad"><Icon name="info" size={14} />{d.error || "Download failed"}</div>);
   if (o.gated && !o.installed && s.backend === "local")
     notes.push(<div key="g" className="note"><Icon name="key" size={14} />Needs a free Hugging Face token (Settings) and the licence accepted on huggingface.co/{o.gated}.</div>);

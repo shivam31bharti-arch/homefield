@@ -10,12 +10,11 @@ const HAS_HELP = new Set(["image", "edit", "video", "motion", "lipsync", "voice"
 
 // Who writes the prompts right now, in plain words.
 export function writerName(state) {
-  if (state.nvidia?.configured) return state.nvidia.name ? `${state.nvidia.name} (your free NVIDIA key)` : "your free NVIDIA key";
   return state.writer?.local ? "the small text model on this PC" : "Homefield's own idea list";
 }
 
 function IdeasPop({ tool, pop }) {
-  const { aiPrompt, patchSel, resolve, setModal, state } = useStore();
+  const { aiPrompt, patchSel, resolve, state } = useStore();
   const { s, mode } = resolve(tool);
   const [res, setRes] = useState(null);
   const [topic, setTopic] = useState("");
@@ -30,7 +29,7 @@ function IdeasPop({ tool, pop }) {
   const use = (p) => { patchSel(tool, (x) => { x.before = s.params.prompt || ""; x.params.prompt = p.prompt; x.preset = null; }); pop.close(); };
   return (
     <Popover pop={pop} width={430} prefer="auto" className="ideas">
-      <div className="pop-title">Ideas<span>{busy ? `Asking ${topic.trim() || state.nvidia?.configured ? writerName(state) : "Homefield"}…` : `From ${res?.by || "Homefield"}. Click one to use it.`}</span></div>
+      <div className="pop-title">Ideas<span>{busy ? `Asking ${topic.trim() ? writerName(state) : "Homefield"}…` : `From ${res?.by || "Homefield"}. Click one to use it.`}</span></div>
       <form className="seed-row" onSubmit={(e) => { e.preventDefault(); load(topic); }}>
         <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="A topic, e.g. coffee shop, space, my dog" aria-label="Topic for the ideas" />
         <button className="btn sm accent" disabled={busy}>{busy ? <span className="spin sm" /> : <Icon name="bulb" size={14} />}{topic.trim() ? "Get ideas" : "New ideas"}</button>
@@ -39,10 +38,6 @@ function IdeasPop({ tool, pop }) {
       {(res?.prompts || []).map((p, i) => (
         <button key={i} className="idea" onClick={() => use(p)}><b>{p.title || "Idea"}</b><small>{p.prompt}</small></button>
       ))}
-      {res?.note && <div className="note"><Icon name="info" size={14} />{res.note}</div>}
-      {!state.nvidia?.configured && (
-        <button className="idea-key" onClick={() => { pop.close(); setModal({ type: "settings", focus: "NVIDIA_API_KEY" }); }}>
-          <Icon name="key" size={14} />Add a free NVIDIA key for smarter ideas on any topic</button>)}
     </Popover>
   );
 }
@@ -99,7 +94,7 @@ const reasonsFor = (j) => [...(j.tool === "video" && j.files?.image ? ["changed"
 export const canFix = (j) => !j.sample && j.status === "done" && !!REASONS_FOR[j.tool] && !!j.params?.prompt;
 
 export function FixSheet({ id }) {
-  const { aiPrompt, howLong, jobAction, jobs, remake, setModal, state, tabModels, toast } = useStore();
+  const { aiPrompt, howLong, jobAction, jobs, remake, setModal, tabModels, toast } = useStore();
   const j = jobs.get(id);
   const [why, setWhy] = useState(null);
   const [text, setText] = useState(j?.params?.prompt || "");
@@ -157,7 +152,6 @@ export function FixSheet({ id }) {
           <Icon name="redo" size={15} />{many ? "Make 3 new versions" : "Make a new version"}{secs ? ` · about ${fmtSecs(secs * (many ? 3 : 1))}` : ""}</button>
       </div>
       {isPaid(cur?.o.backend || j.backend) && <p className="hint">This was made with a paid model. Use “Reuse” on the result to run it again, so you see the price first.</p>}
-      {!state.nvidia?.configured && !state.writer?.local && <p className="hint">Tip: a free NVIDIA key in Settings writes better fixes than the built-in phrase book.</p>}
     </div>
   );
 }

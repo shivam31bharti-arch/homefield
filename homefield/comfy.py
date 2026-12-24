@@ -321,30 +321,57 @@ def dims(aspect: str, megapixels: float, multiple: int = 16) -> tuple[int, int]:
     return max(multiple, int(round(w / multiple)) * multiple), max(multiple, int(round(h / multiple)) * multiple)
 
 
-def image_ratio(name: str) -> str | None:
-    """'1920:1080' for a picture in ComfyUI's input folder (turned the way the camera held it), None if unreadable."""
+def image_dims(name: str) -> tuple[int, int] | None:
+    """Width and height of a picture in ComfyUI's input folder (turned the way the camera held it), None if unreadable."""
     from PIL import Image, ImageOps
     try:
         with Image.open(COMFY_DIR / "input" / name) as im:
-            w, h = ImageOps.exif_transpose(im).size
+            return ImageOps.exif_transpose(im).size
     except (OSError, ValueError):
         return None
+
+
+def enlarge_by(name: str, rule: dict) -> float | None:
+    """How many times to enlarge this picture: `times`, or less when the result would pass `max_mp` megapixels. The upscaler
+    templates always do 4x, which turns a phone photo into 190 megapixels: out of memory on every card."""
+    wh = image_dims(name)
+    if not wh:
+        return None
+    mp = wh[0] * wh[1] / 1e6
+    if mp > rule["max_mp"]:
+        raise RuntimeError(f"This picture is already {mp:.0f} megapixels. On this graphics card this model can make pictures of up to "
+                           f"{rule['max_mp']} megapixels, so there is nothing left to enlarge.")
+    return math.floor(min(rule["times"], math.sqrt(rule["max_mp"] / mp)) * 100) / 100
+
+
+def image_ratio(name: str) -> str | None:
+    """'1.7778:1' for a picture in ComfyUI's input folder, None if unreadable."""
+    wh = image_dims(name)
+    if not wh:
+        return None
+    w, h = wh
     r = min(max(w / h, 0.4), 2.5)      # a very long panorama would make an unusable sliver
     return f"{r:.4f}:1"
 
 
-def video_info(name: str) -> tuple[str, float] | None:
-    """('1080:1920', 12.4) = shape and seconds of a clip in ComfyUI's input folder. Read with ComfyUI's Python, which has
-    a video reader (PyAV); None if it can't be read."""
+def read_clip(path: Path) -> tuple[float, float, float, float] | None:
+    """(width, height, seconds, frames per second) of a clip, the way it plays. Read with ComfyUI's Python, which has a
+    video reader (PyAV); None if it can't be read."""
     code = ("import av,sys\nc=av.open(sys.argv[1]);s=c.streams.video[0];f=next(c.decode(s));w,h=f.width,f.height\n"
-            "if abs(int(getattr(f,'rotation',0) or 0))%180==90: w,h=h,w\nprint(w,h,float(c.duration or 0)/1e6)")
+            "if abs(int(getattr(f,'rotation',0) or 0))%180==90: w,h=h,w\nprint(w,h,float(c.duration or 0)/1e6,float(s.average_rate or 24))")
     try:
-        out = subprocess.run([str(comfy_python()), "-I", "-c", code, str(COMFY_DIR / "input" / name)],
+        out = subprocess.run([str(comfy_python()), "-I", "-c", code, str(path)],
                              capture_output=True, text=True, timeout=40, env=ENV).stdout.split()
-        w, h, secs = float(out[0]), float(out[1]), float(out[2])
-    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        w, h, secs, fps = (float(x) for x in out[:4])
+    except (OSError, ValueError, subprocess.SubprocessError):
         return None
-    return f"{min(max(w / h, 0.4), 2.5):.4f}:1", secs
+    return w, h, secs, fps
+
+
+def video_info(name: str) -> tuple[str, float] | None:
+    """('0.5625:1', 12.4) = shape and seconds of a clip in ComfyUI's input folder, or None."""
+    clip = read_clip(COMFY_DIR / "input" / name)
+    return (f"{min(max(clip[0] / clip[1], 0.4), 2.5):.4f}:1", clip[2]) if clip else None
 
 
 def first_frame(video: Path, dest: Path) -> Path | None:
@@ -453,6 +480,9 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
     for key in ("image", "image2", "video", "audio", "audio2"):
         if files.get(key):
             put(key, files[key])
+    grow = mode.get("enlarge")
+    if grow and files.get("image") and (times := enlarge_by(files["image"], grow)):
+        slots[grow["slot"]] = times
     # any other input the mode lists (e.g. `camera` for Fun Camera), only if it is one of the mode's choices
     handled = {"prompt", "negative", "lyrics", "pose_prompt", "target", "multiplier", "seed", "aspect", "megapixels",
                "width", "height", "duration", "frames", "image", "image2", "video", "audio", "audio2"}
@@ -602,7 +632,8 @@ def _follow(pid: str, output_nodes: list[int] | None, hours: float = 3) -> list[
 def _explain_error(ev, stderr: str) -> str:
     text = json.dumps(ev)[:1500] if ev else (stderr or "")[-1500:]
     low = text.lower()
-    if "out of memory" in low or "outofmemory" in low or "allocation on device" in low:
+    # the last one is what RelayVSR says after its decoder ran out of memory (ComfyUI then tries a way it can't use)
+    if "out of memory" in low or "outofmemory" in low or "allocation on device" in low or "decoder needs the low-quality frames" in low:
         return ("The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, "
                 "or pick a lighter model. Details: " + text[:400])
     # ComfyUI 0.49 says "'x.safetensors' is unavailable: the server reports 0 installed options" (code
@@ -636,6 +667,36 @@ def audio_seconds(path: Path) -> float | None:
     return None
 
 
+def check_voice_length(model: dict, mode: dict, quality: str, secs: float) -> None:
+    """A talking photo is as long as its voice clip: say so at once when that needs more GPU memory than this card has."""
+    size, limit = mode.get("size") or {}, catalog.max_work(model)
+    if not size or not limit or catalog.on_kaggle():
+        return
+    most = {q: int(limit / float(size[q]) + 0.01) for q in ("draft", "standard", "high") if q in size}
+    if secs <= most.get(quality, most["standard"]) + 0.5:
+        return
+    draft = f" Draft can do up to {most['draft']} seconds." if quality != "draft" and most["draft"] > most.get(quality, 0) else ""
+    raise RuntimeError(f"This voice clip is {secs:.0f} seconds long. On this graphics card a talking photo in {quality.title()} can be up to "
+                       f"{most.get(quality, most['standard'])} seconds.{draft} Use a shorter clip, or cut it into parts.")
+
+
+def check_clip_size(mode: dict, video: Path) -> None:
+    """Enlarging works on the whole clip: say so at once when it is too big or too long for this card (measured per GPU size)."""
+    limit = catalog.max_work(mode)
+    clip = read_clip(video) if limit and not catalog.on_kaggle() else None
+    if not limit or not clip:
+        return
+    w, h, secs, fps = clip
+    most = limit * 24 / (w * h / 1e6 * max(fps, 1))
+    if secs <= most + 0.25:
+        return
+    size = f"{w:.0f}×{h:.0f}, {fps:.0f} frames a second"
+    if most < 1:
+        raise RuntimeError(f"This clip ({size}) is too big for this graphics card. Make it smaller first, for example 720p.")
+    raise RuntimeError(f"This clip is {secs:.0f} seconds long ({size}). At that size this graphics card can take up to {int(most)} "
+                       f"second{'s' if int(most) > 1 else ''}. Use a shorter or smaller clip, or cut it into parts.")
+
+
 def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path], job_dir: Path,
             on_event: Callable[[dict], None] | None = None) -> list[Path]:
     """Full local job: stage inputs, prepare the workflow, run it, collect outputs into job_dir."""
@@ -645,6 +706,9 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
         secs = audio_seconds(Path(files["audio"]))     # lip sync: the video is as long as the voice clip
         if secs:
             params = {**params, "duration": max(1, math.ceil(secs))}
+            check_voice_length(model, mode, str(params.get("quality") or "standard"), secs)
+    if mode.get("gpu_limit") and files.get("video"):
+        check_clip_size(mode, Path(files["video"]))
     start()
     fixed = None
     look = mode.get("first_look")

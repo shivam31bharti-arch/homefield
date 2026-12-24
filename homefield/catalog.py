@@ -82,10 +82,60 @@ def effective_mode(m: dict, mode_name: str, kaggle: bool | None = None) -> dict:
 
 def max_work(m: dict, vram: float | None = None) -> float | None:
     """The longest clip this GPU can make, as megapixels x seconds (`gpu_limit` in models.yaml, measured on real cards or
-    with a card limited to that size). None = no limit known. More than this ends in "out of memory"."""
+    with a card limited to that size). None = no limit known. More than this ends in "out of memory".
+    `m` is a model, or a mode that works on the user's own clip (video enlarging): then it counts that clip's size."""
     if vram is None:
         vram = ((read_state("profile", {}) or {}).get("primary_gpu") or {}).get("vram_gb") or 0
     return next((row["mp_secs"] for row in m.get("gpu_limit", []) if 0 < (vram or 0) < row["below"]), None)
+
+
+TESTED_VRAM = 12       # Homefield was only tested on one 12 GB card: smaller cards get an alert
+
+
+@lru_cache(maxsize=1)
+def gpu_memory() -> dict:
+    """What each model really used, measured on the 12 GB test card, also held to 8 and 6 GB (docs/GPU-MEMORY.md)."""
+    path = CATALOG_FILE.parent / "gpu-memory.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"runs": []}
+
+
+def small_card(runtime: str, vram: float) -> bool:
+    """A graphics card smaller than the one Homefield was tested on."""
+    return runtime in ("cuda", "rocm") and 0 < vram < TESTED_VRAM - 0.5
+
+
+def small_card_alert(vram: float) -> str:
+    return (f"Homefield was tested on a {TESTED_VRAM} GB graphics card only. This one has {vram:.0f} GB, so a model may not fit, "
+            "even one shown as ready.")
+
+
+def memory_note(m: dict, vram: float) -> dict | None:
+    """What the record says about this model on a card smaller than the test card: {ok, short, text}."""
+    if not m["needs"]["vram"]:
+        return None        # runs without a graphics card too
+    limit = 8 if vram >= 7.5 else 6
+    known = [r for r in gpu_memory()["runs"] if r["model"] == m["id"] and not r.get("off")]
+    runs = [r for r in known if r["limit_gb"] == limit]
+    tried = {r["job"] for r in runs}      # a job that failed with more memory counts as failed here too
+    runs += [r for r in known if r["limit_gb"] > limit and r["result"] != "ok" and r["job"] not in tried]
+    if not runs:
+        return {"ok": None, "short": f"Never measured with {limit} GB", "text": f"Never measured with {limit} GB: it may not fit."}
+    bad = [r for r in runs if r["result"] != "ok"]
+    if len(bad) == len(runs):
+        return {"ok": False, "short": f"{limit} GB test: {bad[0]['result']}",
+                "text": f"With the {TESTED_VRAM} GB test card held to {limit} GB it did not work ({bad[0]['result']})."}
+    if bad:
+        jobs = ", ".join(r["label"].split(" · ")[0] for r in bad)
+        return {"ok": False, "short": f"{limit} GB test: worked in part", "text": f"With the {TESTED_VRAM} GB test card held to {limit} GB some jobs worked, but this did not: {jobs}."}
+    return {"ok": True, "short": f"{limit} GB test: worked",
+            "text": f"Worked with the {TESTED_VRAM} GB test card held to {limit} GB. Not tested on a real {limit} GB card, so it may still not fit."}
+
+
+def mode_fits(mode: dict, vram: float | None = None) -> bool:
+    """`min_vram` on a mode: that job needs a bigger card than the rest of the model (measured). Other modes stay on."""
+    if vram is None:
+        vram = ((read_state("profile", {}) or {}).get("primary_gpu") or {}).get("vram_gb") or 0
+    return on_kaggle() or not mode.get("min_vram") or not vram or vram + 0.4 >= mode["min_vram"]
 
 
 def longest(m: dict, mode: dict, quality: str | None, limit: float | None) -> float | None:

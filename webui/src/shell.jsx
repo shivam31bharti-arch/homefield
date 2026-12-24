@@ -94,7 +94,6 @@ export function Toasts() {
 
 // ------------------------------------------------------------------ settings
 const KEYS = [
-  ["NVIDIA_API_KEY", "NVIDIA key", "Free. Writes prompt ideas and better prompts, and makes pictures on NVIDIA's servers when your PC is busy or weak. build.nvidia.com → sign in → Get API key (starts with nvapi-). Free trial use with limits NVIDIA doesn't publish; your prompts are sent to NVIDIA.", "password"],
   ["HF_TOKEN", "Hugging Face token", "Free. Needed for gated models (LTX-2.5, FLUX.3 Klein). Create a “Read” token at huggingface.co/settings/tokens and accept the model licence on its page.", "password"],
   ["KAGGLE_API_TOKEN", "Kaggle API token", "Free GPU path. kaggle.com → Settings → API → Create New Token. Verify your phone on Kaggle first.", "password"],
   ["KAGGLE_USERNAME", "Kaggle username", "Your kaggle.com profile name.", "text"],
@@ -116,19 +115,8 @@ function KaggleSummary({ d }) {
   );
 }
 
-// Which NVIDIA text model won the test, and what the others did.
-function NvidiaSummary({ busy, error, nv }) {
-  if (busy) return <span className="nv-out"><span className="spin sm" /> Trying NVIDIA's text models and keeping the best one that answers…</span>;
-  if (error || nv?.error) return <span className="nv-out bad">{error || nv.error}</span>;
-  if (!nv?.configured || !nv.model) return null;
-  const others = (nv.tried || []).filter((t) => t.name !== nv.name);
-  return <span className="nv-out good" title={others.map((t) => `${t.name}: ${t.ok ? `${t.secs} s` : t.error}`).join("\n")}>
-    <Icon name="check" size={13} />Works. Using {nv.name} for prompts{nv.secs ? ` (answers in ${nv.secs} s)` : ""}{others.length ? `, best of ${others.length + 1} tried` : ""}.</span>;
-}
-
 function Settings({ focus }) {
-  const { state, saveSettings, aiCheck, toast, setModal } = useStore();
-  const [nv, setNv] = useState({});
+  const { state, saveSettings, toast, setModal } = useStore();
   const [vals, setVals] = useState({});
   const [kag, setKag] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -141,16 +129,9 @@ function Settings({ focus }) {
     try {
       await saveSettings(body);
       toast("Saved", "good");
-      if (body.NVIDIA_API_KEY) { setVals({}); await checkNvidia(); } else setModal(null);      // stay open: show if the key works
+      setModal(null);
     } catch (e) { toast(e.message, "bad"); }
     setSaving(false);
-  };
-  const checkNvidia = async () => {
-    setNv({ busy: true });
-    try { await aiCheck(); setNv({}); } catch (e) { setNv({ error: e.message }); }
-  };
-  const takeFound = async () => {
-    try { await api("/api/ai/use-found", { method: "POST" }); await checkNvidia(); } catch (e) { setNv({ error: e.message }); }
   };
   const check = async () => {
     setKag({ busy: true });
@@ -170,17 +151,12 @@ function Settings({ focus }) {
                    placeholder={k[key]?.set ? `saved (${k[key].preview || "•••"}) · type to replace` : "not set"}
                    onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))} />
             <small>{help}</small>
-            {key === "NVIDIA_API_KEY" && k[key]?.found && !nv.busy && (
-              <span className="nv-found"><Icon name="key" size={15} /><span>Another program on this PC already has an NVIDIA key. Homefield only uses it if you say so.</span>
-                <button type="button" className="btn sm" onClick={(e) => { e.preventDefault(); takeFound(); }}>Use this key</button></span>)}
-            {key === "NVIDIA_API_KEY" && <NvidiaSummary {...nv} nv={state.nvidia} />}
           </label>
         ))}
       </div>
       {kag && <div className="kag-out">{kag.busy ? "Checking…" : kag.error ? <span className="bad">{kag.error}</span>
         : <KaggleSummary d={kag.data} />}</div>}
       <div className="sheet-foot">
-        {state.nvidia?.configured && <button className="btn ghost" onClick={checkNvidia} disabled={nv.busy}><Icon name="bolt" size={15} />Test NVIDIA key</button>}
         <button className="btn ghost" onClick={check}><Icon name="cloud" size={15} />Check Kaggle</button>
         <button className="btn accent" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button>
       </div>
@@ -259,6 +235,50 @@ function Viewer({ id, list }) {
   );
 }
 
+// Homefield was only tested on a 12 GB card: people with a smaller one see that first, until they close it.
+export function SmallCardAlert() {
+  const { state, setModal } = useStore();
+  const key = `hf-small-card-${state.machine.vram_gb}`;
+  const [off, setOff] = useState(() => localStorage.getItem(key) === "1");
+  if (!state.machine.alert || off) return null;
+  return (
+    <div className="alertbar" role="alert">
+      <Icon name="info" size={16} /><span>{state.machine.alert}</span>
+      <button className="btn sm" onClick={() => setModal({ type: "memory" })}>See what we measured</button>
+      <button className="ibtn" aria-label="Close this alert" title="Close" onClick={() => { localStorage.setItem(key, "1"); setOff(true); }}><Icon name="x" size={14} /></button>
+    </div>
+  );
+}
+
+// One cell of the record: how much GPU memory a run really used, or why it failed.
+function MemCell({ r }) {
+  if (!r) return <td className="dim">not measured</td>;
+  if (r.result !== "ok") return <td className="bad">{r.result}{r.off && <small>never asked for</small>}</td>;
+  return <td title={`${r.took_s} seconds, computer memory in use up to ${r.ram_peak_gb} GB`}><Icon name="check" size={12} />{r.gpu_peak_gb < 0.1 ? "no GPU" : `${r.gpu_peak_gb.toFixed(1)} GB`}<small>{fmtSecs(r.took_s)}</small></td>;
+}
+
+function MemoryRecord() {
+  const { cat, setModal } = useStore();
+  const mem = cat.memory || { runs: [] };
+  const jobs = [...new Map(mem.runs.map((r) => [r.job, r])).values()];
+  const at = (job, gb) => mem.runs.find((r) => r.job === job && r.limit_gb === gb);
+  return (
+    <div className="sheet memory" role="dialog" aria-modal="true" aria-label="GPU memory record" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet-head">
+        <div><h2>GPU memory record</h2>
+          <p>Measured on one computer: {mem.card} with {mem.ram_gb} GB of RAM. For the 8 GB and 6 GB columns that same card was held to a smaller size. No real 8 GB or 6 GB card was tested, so a model can still fail there.</p></div>
+        <button className="ibtn" aria-label="Close" title="Close" onClick={() => setModal(null)}><Icon name="x" size={16} /></button>
+      </div>
+      <div className="mem-scroll"><table>
+        <thead><tr><th>Model and job</th><th>12 GB card</th><th>held to 8 GB</th><th>held to 6 GB</th></tr></thead>
+        <tbody>{jobs.map((r) => (
+          <tr key={r.job}><td><b>{r.name}</b><small>{r.label}</small></td>{[12, 8, 6].map((gb) => <MemCell key={gb} r={at(r.job, gb)} />)}</tr>))}</tbody>
+      </table></div>
+      <p className="hint">Numbers are the most GPU memory the job used. Every run, and what other people report with links, is in <code>docs/GPU-MEMORY.md</code>.</p>
+    </div>
+  );
+}
+
 export function ModalHost() {
   const { modal, setModal } = useStore();
   useEffect(() => {
@@ -272,6 +292,7 @@ export function ModalHost() {
   return (
     <div className={`overlay ov-${modal.type}`} onClick={() => setModal(null)}>
       {modal.type === "settings" && <Settings focus={modal.focus} />}
+      {modal.type === "memory" && <MemoryRecord />}
       {modal.type === "fix" && <FixSheet key={modal.id} id={modal.id} />}
       {modal.type === "viewer" && <Viewer id={modal.id} list={modal.list} />}
     </div>

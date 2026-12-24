@@ -21,7 +21,6 @@ from .. import detect as detect_mod
 from . import guard
 from .jobs import JOBS_DIR, UPLOADS, JobManager, check_spec, kind_of
 from .providers import kaggle as kaggle_p
-from .providers import nvidia as nvidia_p
 from .providers import paid as paid_p
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -86,6 +85,9 @@ def _runs_here(m: dict, backend: str, mode: str | None = None, params: dict | No
     if backend == "local" and not ok:
         raise ValueError(f"{m['name']} can't run on this computer: {why}. "
                          + ("Switch it to Kaggle (free)." if m.get("kaggle") else "Pick a model from the “Ready” or “Runs here” list."))
+    if backend == "local" and mode in m["modes"] and not catalog.mode_fits(m["modes"][mode], machine.vram):
+        raise ValueError(f"{m['modes'][mode].get('label', mode)} with {m['name']} needs {m['modes'][mode]['min_vram']} GB of GPU memory; "
+                         f"this card has {machine.vram:.0f} GB. Pick another model for it.")
     if backend == "local" and mode and params:
         quality = str(params.get("quality") or "standard")
         most = catalog.longest(m, catalog.effective_mode(m, mode, False), quality, catalog.max_work(m))
@@ -151,7 +153,8 @@ def state():
     return {
         "version": __version__,
         "machine": {"name": machine.name, "runtime": machine.runtime, "vram_gb": machine.vram, "ram_gb": machine.ram,
-                    "tier": prof.get("tier"), "notes": prof.get("notes", [])},
+                    "tier": prof.get("tier"), "notes": prof.get("notes", []),
+                    "alert": catalog.small_card_alert(machine.vram) if catalog.small_card(machine.runtime, machine.vram) else None},
         "engine": {"installed": comfy.is_installed(), "running": _comfy_up()},
         "plan": plan,
         "installed": catalog.read_state("installed", {}) or {},
@@ -159,7 +162,6 @@ def state():
         "keys": settings.masked(),
         "paid": paid_p.available(),
         "kaggle": {"configured": kaggle_p.configured()},
-        "nvidia": nvidia_p.info(),
         "writer": {"local": bool(prompts.local_writer())},      # can this computer write prompts without any key?
         "disk_free": round(engine.free_gb(comfy.COMFY_DIR), 1),
         "downloads": downloads,
@@ -178,6 +180,7 @@ def _mode_info(mode_id: str, mode: dict, model: dict) -> dict:
             "inputs": [k for k in ins.keys()] if isinstance(ins, dict) else [],
             "prompt_hint": hint, "durations": model.get("durations"), "size": mode.get("size"),
             "max_work": catalog.max_work(model),      # megapixels x seconds this GPU can take, None = no limit known
+            "max_clip": catalog.max_work(mode),       # the same for the user's own clip (video enlarging), at 24 frames a second
             "keeps_shape": bool((mode.get("size") or {}).get("shape_of")),     # the result follows the photo's shape
             "kaggle": bool(model.get("kaggle")) and mode.get("kaggle") is not False,
             "choices": mode.get("choices")}     # e.g. {camera: [{value, label}, ...]} for a pick-one input
@@ -215,13 +218,14 @@ def get_catalog():
             left = None if m["id"] in installed else _disk_left(m, on_disk)
             left = 0.0 if m["id"] in installed else m["needs"]["disk"] if left is None else left
             modes = [_mode_info(k, catalog.effective_mode(m, k, False), m) for k, v in m["modes"].items()
-                     if ("edit" if k in ("edit", "swap") else m["tool"]) == tid]
+                     if ("edit" if k in ("edit", "swap") else m["tool"]) == tid and catalog.mode_fits(v, machine.vram)]
             if not modes:
                 continue
             opts.append({"id": m["id"], "name": m["name"], "by": m.get("by"), "blurb": m["blurb"],
                          "backend": "local", "license": lic["label"], "license_detail": lic["detail"],
                          "quality": m["quality"], "speed": m["speed"], "audio": m.get("audio"),
                          "needs": m["needs"], "fits": ok, "tight": tight, "why_not": why,
+                         "memory_note": catalog.memory_note(m, machine.vram) if catalog.small_card(machine.runtime, machine.vram) else None,
                          "download_gb": left, "disk_ok": left == 0 or disk_free - left >= 2,
                          "kaggle": bool(m.get("kaggle")), "installed": left == 0,      # all files here, maybe with another model
                          "kaggle_pick": m["id"] in kaggle_picks,
@@ -229,12 +233,6 @@ def get_catalog():
                          "not_default": bool(m.get("not_default")),
                          "tested": tested.get(m["id"], {}), "recommended": recommended.get(m["id"]),
                          "modes": modes, "gated": m.get("gated")})
-        if tid == "image":
-            opts += [{"id": it["id"], "name": it["name"], "by": it["by"], "blurb": it["blurb"], "backend": "nvidia",
-                      "price": "Free with your NVIDIA key", "fits": True, "license": "NVIDIA free trial",
-                      "beta": True,        # not run with a real key yet, only against a stand-in for NVIDIA's server
-                      "modes": [{"id": "default", "label": "Text to image", "inputs": ["prompt", "width", "height", "seed"],
-                                 "durations": None}]} for it in nvidia_p.menu()["image"]]
         for provider, menu in paid_p.menu().items():
             for it in menu.get(tid, []):
                 opts.append({"id": it["id"], "name": it["name"], "blurb": f"{provider} · {it['price']}",
@@ -245,7 +243,7 @@ def get_catalog():
                                                                "durations": [4, 5, 8, 10] if tid == "video" else None}]})
         tools[tid] = {"label": tool["label"], "icon": tool["icon"], "options": opts}
     return {"tools": tools, "aspects": list(cat["aspect_enum"].keys()), "use_cases": cat["use_cases"],
-            "presets": catalog.presets()}
+            "presets": catalog.presets(), "memory": catalog.gpu_memory()}
 
 
 # --------------------------------------------------------------------------- uploads
@@ -381,38 +379,14 @@ async def save_settings(request: Request):
     if not all(v is None or isinstance(v, str) for v in body.values()):
         raise HTTPException(400, "Settings must be text.")
     values = {k: (v or "").strip() for k, v in body.items()}
-    if values.get("NVIDIA_API_KEY") and not values["NVIDIA_API_KEY"].startswith("nvapi-"):
-        raise HTTPException(400, "That doesn't look like an NVIDIA key: they start with nvapi-")
     try:
         settings.set_values(values)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
-    if "NVIDIA_API_KEY" in values:
-        nvidia_p.forget()       # a new key: the old check no longer counts
     return {"keys": settings.masked(), "paid": paid_p.available()}
 
 
 # --------------------------------------------------------------------------- prompt help
-
-@app.post("/api/ai/use-found")
-def ai_use_found():
-    """The user agreed to use the NVIDIA key another program keeps on this computer."""
-    try:
-        settings.adopt("NVIDIA_API_KEY")
-    except ValueError as e:
-        raise HTTPException(400, str(e)) from e
-    nvidia_p.forget()
-    return {"keys": settings.masked()}
-
-
-@app.post("/api/ai/check")
-def ai_check():
-    """Try NVIDIA's text models with the saved key and keep the best one that answers."""
-    try:
-        return nvidia_p.pick_model()
-    except nvidia_p.NvidiaError as e:
-        raise HTTPException(400, str(e)) from e
-
 
 @app.post("/api/ai/prompt")
 async def ai_prompt(request: Request):
@@ -424,7 +398,7 @@ async def ai_prompt(request: Request):
         raise HTTPException(400, "The prompt must be text of up to 4,000 characters.")
     if action == "improve" and not text.strip():
         raise HTTPException(400, "Type a few words first.")
-    if reason := safety.check(text, "nvidia"):
+    if reason := safety.check(text, "writer"):
         raise HTTPException(400, reason)
     mode = b.get("mode") if isinstance(b.get("mode"), str) else None
     issue = b.get("issue") if b.get("issue") in prompts.ISSUES else None
@@ -435,30 +409,23 @@ _writer_lock = threading.Lock()
 
 
 def _write_prompt(action: str, tool: str, text: str, mode: str | None, issue: str | None) -> dict:
-    """NVIDIA key -> the text model on this computer -> Homefield's own lists. `by` tells the user who wrote it."""
-    note = None
+    """The text model on this computer, else Homefield's own lists. `by` tells the user who wrote it."""
     msgs = prompts.messages(action, tool, text, mode, issue)
-    if nvidia_p.configured():
-        try:
-            answer, name = nvidia_p.write(msgs)
-            return {"prompts": _allowed(prompts.parse(action, answer)), "by": f"{name} on NVIDIA", "source": "nvidia"}
-        except (nvidia_p.NvidiaError, ValueError) as e:
-            note = str(e)
     wants_ai = action == "improve" or text.strip()       # without a topic, the ready-made ideas are as good and instant
     if wants_ai and prompts.local_writer() and not jobs.gpu_busy() and _writer_lock.acquire(blocking=False):
         try:
             answer = prompts.write_local(msgs, 900 if action == "ideas" else 320)
             found = _allowed(prompts.parse(action, answer))
-            return {"prompts": found, "by": "the small text model on this computer", "source": "local", "note": note}
+            return {"prompts": found, "by": "the small text model on this computer", "source": "local"}
         except (RuntimeError, ValueError, OSError, httpx.HTTPError) as e:
             print("local prompt writer:", e)
         finally:
             _writer_lock.release()
-    return {"prompts": prompts.builtin(action, tool, text, issue), "by": "Homefield's own list", "source": "builtin", "note": note}
+    return {"prompts": prompts.builtin(action, tool, text, issue), "by": "Homefield's own list", "source": "builtin"}
 
 
 def _allowed(found: list[dict]) -> list[dict]:
-    ok = [p for p in found if not safety.check(p["prompt"], "nvidia")]
+    ok = [p for p in found if not safety.check(p["prompt"], "writer")]
     if not ok:
         raise ValueError("The writer gave no usable prompt.")
     return ok

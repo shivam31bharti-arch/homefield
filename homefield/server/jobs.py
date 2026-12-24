@@ -1,7 +1,7 @@
 """Job queue. One lane per backend:
   local   one job at a time (the GPU)
   kaggle  queued jobs are batched into one Kaggle notebook run
-  fal / gemini / nvidia  up to 3 at once
+  fal / gemini  up to 3 at once
 Jobs are saved as data/jobs/<id>/job.json so the gallery survives restarts.
 """
 from __future__ import annotations
@@ -22,7 +22,6 @@ from pathlib import Path
 from .. import DATA, catalog, comfy, safety
 from .providers import kaggle as kaggle_p
 from .providers import local as local_p
-from .providers import nvidia as nvidia_p
 from .providers import paid as paid_p
 
 JOBS_DIR = DATA / "jobs"
@@ -152,8 +151,6 @@ class JobManager:
             if self.runs_here:
                 self.runs_here(m, backend, mode, spec.get("params") or {})
             name = m["name"]
-        elif backend == "nvidia":
-            mode, name = "default", nvidia_p.find(model_id)["name"]
         else:
             provider, _, item = paid_p.find(model_id)
             if backend != provider:
@@ -247,8 +244,6 @@ class JobManager:
             files = self._files(j)
             if j["backend"] == "local":
                 paths = local_p.run(j, files, job_dir, report)
-            elif j["backend"] == "nvidia":
-                paths = nvidia_p.run(j, files, job_dir, report)
             else:
                 provider, _, _ = paid_p.find(j["model"])
                 paths = (paid_p.run_fal if provider == "fal" else paid_p.run_gemini)(j, files, job_dir, report)

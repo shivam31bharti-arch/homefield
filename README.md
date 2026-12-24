@@ -9,8 +9,7 @@ Homefield checks your computer, asks what you want to make, and installs the **b
 on your hardware**. Then it **tests the first ones on your PC**; the rest are checked the first time you use them.
 No credits, no subscription.
 
-No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week), and a free **NVIDIA key** makes
-pictures and writes prompts in the cloud. Want premium models anyway?
+No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week). Want premium models anyway?
 Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labelled with their price and are in
 **beta** (not yet tested with real keys).
 
@@ -22,7 +21,7 @@ Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labe
 ## Install: paste one prompt
 
 1. Install **[OpenCode](https://opencode.ai)** (free). Type `/connect`, choose **Nvidia** and paste your free key from
-   [build.nvidia.com](https://build.nvidia.com). Then `/models` → **GLM 5.3 Flash**.
+   [build.nvidia.com](https://build.nvidia.com). Then `/models` → **Nemotron 3.5 Super**.
 2. Make an empty folder: **`C:\AI`** on Windows, **`~/AI`** on a Mac (not inside OneDrive / iCloud Desktop or Documents).
    Open it in OpenCode.
 3. Paste **all** of this (every line) and press Enter:
@@ -126,15 +125,21 @@ Other good projects: [Openjutsu](https://github.com/D3voz/openjutsu) (motion tra
   video model.
 - [OpenCode](https://opencode.ai) (free) and a free NVIDIA API key from [build.nvidia.com](https://build.nvidia.com).
 
+> ⚠️ **Tested on one 12 GB card only** (RTX 5070, 32 GB RAM). On an 8 GB or 6 GB card a model may not fit, even one the studio
+> shows as ready. We held our card to 8 GB and 6 GB, measured every installed model, and collected reports from people who own
+> such cards: see the **[GPU memory record](docs/GPU-MEMORY.md)**.
+
 ## What Homefield picks (examples)
 
 | Your computer | Images | Video | Voice | Everything else |
 |---|---|---|---|---|
 | Laptop, no graphics card | Kaggle (Z-Image Turbo) | Kaggle (Wan 2.2 5B + FastWan, beta) | Kokoro, on your CPU | Kaggle menu or paid key |
 | Mac M1 8 GB | Z-Image Turbo (MLX) | Kaggle | Kokoro | Kaggle menu |
-| RTX 4060 8 GB | Z-Image Turbo | Wan 2.2 5B, or MiniMax H3 (small size) where licensed | VoxCPM2 | FLUX.2 Klein edits, SeedVR2 upscaling |
+| RTX 4060 8 GB ⚠️ | Z-Image Turbo / FLUX.3 Klein / Krea 2 | Wan 2.2 5B, or MiniMax H3 (small size) where licensed | VoxCPM2 | Wan Fun Control motion, LTX lip-sync, ACE music, SeedVR2 upscaling |
 | RTX 5070 12 GB | Z-Image Turbo / FLUX.3 Klein | LTX-2.5, or MiniMax H3 where licensed | VoxCPM2 | Wan Animate 2 motion, LTX lip-sync, ACE music |
 | RTX 4090 24 GB | + Ming Image, H3-Image | H3 / LTX-2.5 | VoxCPM2 | + SCAIL-2, InfiniteTalk |
+
+⚠️ = measured with our 12 GB card held to 8 GB, not on a real 8 GB card.
 
 Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` to see the picks for other PCs
 (`--list-presets` lists them all).
@@ -142,14 +147,14 @@ Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` t
 ## Tools in the studio
 | Tool | Free local models |
 |---|---|
-| **Image** | Z-Image Turbo, FLUX.3 Klein, Krea 2, Ming Image 0.2, MiniMax-H3-Image. With a free NVIDIA key: FLUX.3 and FLUX.2 Klein in the cloud |
+| **Image** | Z-Image Turbo, FLUX.3 Klein, Krea 2, Ming Image 0.2, MiniMax-H3-Image. |
 | **Edit** | FLUX.3 Klein, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, H3-Image (incl. Character Swap), BiRefNet (remove a background) |
 | **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound; text to video, image to video, first + last frame), Wan 2.2 5B (+ FastWan, 4 steps), Wan 2.1 Fun Camera (pick a camera move: pan, zoom, rotate) |
 | **Motion** | Wan Animate 2, SCAIL-2 character replacement, Wan 2.2 Fun Control (8 GB / Kaggle; also restyles a video) |
 | **Lip Sync** | LTX-2.3 talking avatar, InfiniteTalk (two speakers) |
 | **Voice** | VoxCPM2 (30 languages incl. Hindi, cloning, voice design), Kokoro (any CPU) |
 | **Music** | ACE Music V1 Flash, ACE-Step 1.5, MiniMax Music 3, Stable Audio 3 (sound effects) |
-| **Upscale** | SeedVR2 3B/7B, RelayVSR 2×/4×, FILM frame interpolation, Real-ESRGAN |
+| **Upscale** | Photos: SeedVR2 3B/7B. Videos: RelayVSR 2×/4× (4× needs 12 GB), FILM frame interpolation, Real-ESRGAN |
 
 The home page has one-click apps on top of these: photo to video, first to last frame, restyle a video, camera moves,
 talking photo, new background, remove background, change outfit, new hairstyle, relight, swap or remove an object, toy
@@ -178,12 +183,19 @@ minutes. Kaggle sometimes has a queue. See [docs/FAQ.md](docs/FAQ.md).
 motion (Wan Fun Control), sound effects (Stable Audio 3) and video upscaling (RelayVSR) are expected to work but
 haven't been measured yet, so the studio marks them **beta**.
 
-## NVIDIA key (free, optional)
-Paste a free key from [build.nvidia.com](https://build.nvidia.com) in **Settings**. Homefield tries NVIDIA's text models,
-keeps the best one that answers quickly, and uses it for **Ideas**, **Improve** and **Fix it**. The same key adds two cloud
-image models. Your prompts are then sent to NVIDIA. NVIDIA calls this free access a trial, with limits it doesn't publish.
-Without a key, a small text model already on your PC writes the prompts, or Homefield's own idea list does.
-If another program on your PC already has an NVIDIA key, Homefield asks before using it.
+## Please don't add NVIDIA's free API to the studio: it doesn't work
+We built it, tested it with a real key and took it out again in December 2026:
+- **It makes no pictures.** 23 harmless requests (such as "a wooden chair") gave 0 pictures. NVIDIA's content filter blocks
+  every prompt and sends back a black image. Other people [report the same on NVIDIA's forum](https://forums.developer.nvidia.com/t/392005).
+- **It can't edit your photos or make video.** NVIDIA's free models don't offer that.
+- **You don't need it for prompts.** Its text models did answer, but **Ideas**, **Improve** and **Fix it** already work
+  without a key: a small text model on your PC writes them, or Homefield's own idea list does.
+
+An `NVIDIA_API_KEY` in your `.env` does nothing, so you can delete that line. If you want to try it again in your own copy, first
+make one real picture with the API, before you write any code.
+
+This is only about the studio. The free NVIDIA key for the **setup assistant in OpenCode** (Nemotron 3.5 Super) is a
+different thing, and you still use it in [step 1 of the install](#install-paste-one-prompt).
 
 ## How it works
 - `homefield detect` reads your GPU, RAM and disk. `homefield recommend` scores every model in
@@ -200,14 +212,16 @@ If another program on your PC already has an NVIDIA key, Homefield asks before u
 - **Video on your own PC needs an NVIDIA card with 8 GB or more.** On 8-12 GB cards the big video models borrow
   system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds. On cards under 16 GB, Wan Animate 2
   runs at 368×640 (its default 482×854 runs out of memory on 12 GB).
-- **MiniMax H3 on 8 GB cards** makes smaller clips (up to 832×480) and needs 32 GB RAM. This was tested by limiting a
-  12 GB card to 8 GB, not on a real 8 GB card yet.
+- **MiniMax H3 and LTX lip-sync on 8 GB cards** need 32 GB of RAM: at their busiest moment 30 GB was in use. H3 makes smaller clips
+  there (up to 832×480).
+- **6 GB cards:** pictures, photo edits, background removal, photo enlarging and songs are offered, plus Wan camera
+  moves. VoxCPM2 voices ran out of memory at 6 GB, so those cards get Kokoro (or Kaggle).
 - **MiniMax H3 on 12 GB cards** makes clips of up to 5 seconds in High, 8 in Standard and 10 in Draft. Longer ones got stuck or ran
   out of memory in our tests, so the studio switches them off.
 - **Restyle a video** keeps the moves and changes the look. It is at its best with FLUX.2 or FLUX.3 Klein downloaded too: they draw the
   first picture in the new look. It is a small model, so hands and small face details can still wobble.
-- **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). AMD and Intel
-  graphics cards are not tested yet.
+- **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). Real 8 GB and 6 GB cards, and AMD
+  and Intel graphics cards, are not tested yet. What we know about small cards is in the [GPU memory record](docs/GPU-MEMORY.md).
 - **Lip sync** (LTX-2.3) works best with a head-and-shoulders photo looking at the camera. With a full-body photo the
   face is small and the lips barely move. A 7-second clip takes about 2 minutes on an RTX 5070.
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.

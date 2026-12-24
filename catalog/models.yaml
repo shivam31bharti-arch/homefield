@@ -127,7 +127,7 @@ models:
     speed: 4
     license: flux-komm
     gated: "black-forest-labs/flux-3-image-klein-comfy"   # files return 401 without an accepted licence + token
-    needs: {vram: 10, vram_good: 12, ram: 32, disk: 22.2}
+    needs: {vram: 8, vram_good: 12, ram: 32, disk: 22.2}   # 8 GB: worked with the test card held to 8 GB; the maker says so too (docs/GPU-MEMORY.md, 23 Dec 2026)
     runs_on: [cuda, rocm]
     kaggle: false
     modes:
@@ -198,7 +198,7 @@ models:
     quality: 4
     speed: 4
     license: krea2
-    needs: {vram: 10, vram_good: 16, ram: 32, disk: 19.1}
+    needs: {vram: 8, vram_good: 16, ram: 32, disk: 19.1}   # 8 GB: worked with the test card held to 8 GB (docs/GPU-MEMORY.md, 23 Dec 2026)
     runs_on: [cuda, rocm]
     kaggle: true
     kaggle_status: ok   # measured on a Kaggle T4: about 40-60 s at 1 MP
@@ -634,9 +634,13 @@ models:
     quality: 4
     speed: 4
     license: ltx   # Lightricks/LTX-2.3 is not gated (checked 21 Dec 2026); LTX-2.5 is
-    needs: {vram: 10, vram_good: 16, ram: 32, disk: 42.9}
+    needs: {vram: 8, vram_good: 16, ram: 32, disk: 42.9}   # 8 GB: 8 seconds in Standard worked with the test card held to 8 GB, 30 GB of RAM in use (docs/GPU-MEMORY.md, 23 Dec 2026)
     runs_on: [cuda, rocm]
     kaggle: false
+    # The longest talking photo per GPU size, in megapixels x seconds (docs/GPU-MEMORY.md, 24 Dec 2026).
+    # below 11 GB: 8 s Standard and 20 s Draft stayed under 8 GB; 12 s Standard and 30 s Draft went over it, 15 s Standard ran out of memory.
+    # below 14 GB: 20 s Standard (8.6 min) and 30 s Draft worked at 12 GB with 32 GB RAM; 30 s Standard ran out of memory after 12 minutes.
+    gpu_limit: [{below: 11, mp_secs: 8.0}, {below: 14, mp_secs: 18.0}]
     modes:
       avatar:
         template: video_ltx2_3_ia2v
@@ -683,7 +687,7 @@ models:
     quality: 5
     speed: 3
     license: apache
-    needs: {vram: 6, vram_good: 8, ram: 16, disk: 5.0}
+    needs: {vram: 8, vram_good: 8, ram: 16, disk: 5.0}   # 6 GB: ran out of memory; the maker says about 8 GB (docs/GPU-MEMORY.md, 23 Dec 2026)
     runs_on: [cuda, rocm, mps, cpu]
     mac: {engine: voxcpm, min_unified: 16}
     kaggle: true
@@ -796,7 +800,7 @@ models:
     name: SeedVR2 3B
     by: ByteDance Seed
     tool: upscale
-    blurb: "Sharpen and enlarge images and videos. Light enough for 6 GB cards."
+    blurb: "Sharpen and enlarge photos. Light enough for 6 GB cards. Videos need a 24 GB card."
     styles: {upscale_image: 4, upscale_video: 4}
     quality: 3
     speed: 4
@@ -809,25 +813,35 @@ models:
         template: utility_seedvr2_3b_int8_upscale_image
         outputs: [9]
         inputs: {image: "1.image", seed: ["66.seed"]}
+        # 4x, or less when the result would pass max_mp megapixels (62 ran out of memory on 12 GB, 16 on 8 GB: docs/GPU-MEMORY.md)
+        enlarge: {slot: "66.resize_type.multiplier", times: 4, max_mp: 24}
+        small_gpu: {below: 10, enlarge: {slot: "66.resize_type.multiplier", times: 4, max_mp: 8}}
         label: "Upscale an image"
         test: {image: "@sample_image"}
       video:
         template: utility_seedvr2_3b_int8_upscale_video
         outputs: [76]
         inputs: {video: "73.file", seed: ["66.seed_1"]}
+        # "Split latent" on: the clip is worked on in pieces that fit the card. Off (the template's default) every frame of a 4 s clip
+        # goes in at once, which asked for 24 GB (24 Dec 2026).
+        fixed: {"66.value": true, "66.temporal_overlap_1": 1}
         label: "Upscale a video"
+        style: upscale_video
+        # 4 s clip: out of memory at 8 and 6 GB, not done after 15 minutes at 12 GB (docs/GPU-MEMORY.md, 24 Dec 2026). RelayVSR needs 43 s.
+        # 24 GB is a careful guess: we had no bigger card to measure.
+        min_vram: 24
         kaggle: false   # far too slow on a T4: RelayVSR does video on Kaggle
 
   - id: seedvr2-7b
     name: SeedVR2 7B
     by: ByteDance Seed
     tool: upscale
-    blurb: "Best image upscaler for 12 GB+ cards."
+    blurb: "Best image upscaler: up to 4x, for 8 GB+ cards."
     styles: {upscale_image: 5}
     quality: 5
     speed: 3
     license: apache
-    needs: {vram: 10, vram_good: 12, ram: 16, disk: 8.8}
+    needs: {vram: 8, vram_good: 12, ram: 16, disk: 8.8}   # 8 GB: measured, docs/GPU-MEMORY.md
     runs_on: [cuda, rocm]
     kaggle: false
     modes:
@@ -835,6 +849,9 @@ models:
         template: utility_seedvr2_7b_int8_upscale_image
         outputs: [9]
         inputs: {image: "1.image", seed: ["66.seed"]}
+        # 4x, or less when the result would pass max_mp megapixels (62 ran out of memory on 12 GB, 16 on 8 GB: docs/GPU-MEMORY.md)
+        enlarge: {slot: "66.resize_type.multiplier", times: 4, max_mp: 24}
+        small_gpu: {below: 10, enlarge: {slot: "66.resize_type.multiplier", times: 4, max_mp: 8}}
         label: "Upscale an image"
         test: {image: "@sample_image"}
 
@@ -847,7 +864,7 @@ models:
     quality: 4
     speed: 5
     license: apache
-    needs: {vram: 10, vram_good: 16, ram: 32, disk: 5.3}
+    needs: {vram: 6, vram_good: 12, ram: 32, disk: 5.3}   # 6 GB: 2x only, measured (docs/GPU-MEMORY.md)
     runs_on: [cuda]
     kaggle: true
     kaggle_status: test
@@ -857,11 +874,16 @@ models:
         outputs: [106]
         inputs: {video: "1.file", seed: ["108.seed"], duration: "202.duration"}
         label: "Upscale a video 2x"
+        # The biggest clip per GPU size, in megapixels x seconds of the clip you put in, at 24 frames a second (docs/GPU-MEMORY.md, 25 Dec 2026).
+        # 6 GB: 480p 10 s worked, 720p 5 s ran out of memory. 8 GB: 720p 5 s worked, 720p 10 s and 1080p 5 s didn't. 12 GB: 1080p 5 s worked.
+        gpu_limit: [{below: 7.5, mp_secs: 4.0}, {below: 11, mp_secs: 4.61}, {below: 14, mp_secs: 10.37}]
       video4x:
         template: utility_relayvsr_video_x4_upscale
         outputs: [106]
         inputs: {video: "1.file", seed: ["108.seed"], duration: "202.duration"}
         label: "Upscale a video 4x"
+        gpu_limit: [{below: 14, mp_secs: 4.0}]     # 12 GB: 480p 10 s worked, 720p 5 s ran out of memory
+        min_vram: 12    # ran out of memory with the test card held to 8 GB; 2x works at 8 and 6 GB (docs/GPU-MEMORY.md)
         kaggle: false   # 2x only on Kaggle (RAM)
 
   - id: frame-interp

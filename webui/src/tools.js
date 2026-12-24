@@ -75,15 +75,14 @@ export function modeFor(o, tab, wanted) {
   return { ...m, id: tab.id, inputs: tab.id === "t2v" ? m.inputs.filter((k) => k !== "image") : m.inputs };
 }
 
-// Can this model run, and what is missing? ready | download | nodisk | kaggle | nvidia (needs the free key) | paid | paidkey | locked
+// Can this model run, and what is missing? ready | download | nodisk | kaggle | paid | paidkey | locked
 export function runState(state, o, mode) {
-  if (o.backend === "nvidia") return state?.nvidia?.configured ? "ready" : "nvidia";
   if (o.backend !== "local") return state?.paid?.[o.backend] ? "paid" : "paidkey";
   if (o.fits) return o.installed ? "ready" : o.disk_ok === false ? "nodisk" : "download";
   if (mode ? mode.kaggle : o.kaggle) return "kaggle";
   return "locked";
 }
-const RANK = { ready: 0, download: 1, kaggle: 2, nvidia: 3, nodisk: 4, paid: 5, paidkey: 6, locked: 7 };
+const RANK = { ready: 0, download: 1, kaggle: 2, nodisk: 3, paid: 4, paidkey: 5, locked: 6 };
 
 // Every model for a tab, best usable one first: [{o, mode, st}]
 export function modelsFor(state, options, tab) {
@@ -175,13 +174,12 @@ export const HOW = {
 };
 
 // ------------------------------------------------------------------ honest labels (where it runs, what it costs)
-const PROVIDER = { fal: "fal.ai", gemini: "Gemini", nvidia: "NVIDIA", kaggle: "Kaggle" };
+const PROVIDER = { fal: "fal.ai", gemini: "Gemini", kaggle: "Kaggle" };
 export const providerName = (b) => PROVIDER[b] || b;
 
 // One line under a tool's headline: where this job runs and whether it costs money. Never "free" for paid models.
 export function whereLine(s, o) {
   if (!o) return "";
-  if (o.backend === "nvidia") return "Runs free on NVIDIA's servers with your own key. Your prompt is sent to NVIDIA.";
   if (o.backend !== "local") return `Paid: ${o.price} with your ${providerName(o.backend)} key (beta).`;
   if (s?.backend === "kaggle") return `Runs free on your Kaggle account${o.kaggle_beta ? " (beta on Kaggle)" : ""}.`;
   if (!o.fits) {
@@ -194,7 +192,7 @@ export function whereLine(s, o) {
 // Estimated total for a paid job, from prices like "$0.20 / second (1080p)", "$0.10 / clip", "≈$0.04 / image" or
 // "$0.04–0.08 / second" (the top of a range). null when the price isn't per second, clip or image.
 export function estimateCost(o, params = {}, count = 1) {
-  if (!o || o.backend === "local" || o.backend === "nvidia") return null;
+  if (!o || o.backend === "local") return null;
   const m = /\$([\d.]+)(?:\s*[–-]\s*([\d.]+))?\s*\/\s*(second|clip|image)\b/i.exec(o.price || "");
   if (!m) return null;
   const rate = parseFloat(m[2] || m[1]);
@@ -203,7 +201,7 @@ export function estimateCost(o, params = {}, count = 1) {
   if (!seconds) return null;
   return rate * seconds * Math.max(1, Number(count) || 1);
 }
-export const isPaid = (backend) => !["local", "kaggle", "nvidia"].includes(backend);
+export const isPaid = (backend) => !["local", "kaggle"].includes(backend);
 export const money = (x) => `$${x < 0.1 ? x.toFixed(3) : x.toFixed(2)}`;
 
 // Kokoro voice ids ("af_heart") as people read them ("Heart · US English, female"). Other voices pass through.
