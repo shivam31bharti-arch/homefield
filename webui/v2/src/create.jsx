@@ -309,7 +309,7 @@ function Notes({ tool, r }) {
   }
   if (mode.clip_secs && here) {
     const q = tabModels(tool, r.tab).find((x) => x.o.id === mode.quicker && RUNS(x)), secs = q && howLong(q.o, q.mode, p);
-    add("first", "clock", <>It copies about the first {mode.clip_secs} seconds of your clip.{q && <> For a quicker try, <button type="button" className="link" onClick={() => chooseModel(tool, q.o, r.tab.id)}>use {q.o.name}</button>{secs ? ` (about ${wait(secs)})` : ""}.</>}</>);
+    add("first", "clock", <>It copies about the first {mode.clip_secs} seconds of your clip.{mode.took && ` ${mode.took}`}{q && <> For a quicker try, <button type="button" className="link" onClick={() => chooseModel(tool, q.o, r.tab.id)}>use {q.o.name}</button>{secs ? ` (about ${wait(secs)})` : ""}.</>}</>);
   }
   if (mode.max_clip && here) add("clip", "clock", `This PC can take up to ${[["540p", 0.518], ["720p", 0.922], ["Full HD", 2.074]].map(([n, mp]) => `${Math.floor(mode.max_clip / mp + 0.01)} seconds at ${n}`).join(", ").replace(/, ([^,]*)$/, " or $1")}. Cut a longer clip into parts.`);
   if (tool === "voice" && o.id === "voxcpm2") add("vox", "mic", "Describe the voice in brackets first: (A calm, deep male voice) Hello and welcome.");

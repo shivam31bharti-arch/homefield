@@ -370,7 +370,7 @@ function WillItRun() {
           : <>
             <div className="ruler" style={{ "--full": `${34 + 58 * TIMES.length}px` }} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((t) => <span key={t} style={{ "--t": t }}>{t ? `${t} min` : "Start"}</span>)}</div>
             {TIMES.map((t, n) => { const s = t.s[gb]; return (
-              <div key={t.job} className={`time ${s ? "" : "no"}`}><b>{t.job}<small>{t.by}{t.size?.[gb] && `, ${t.size[gb]}`}</small></b><div className="lane"><i style={{ "--pic": `url(${new URL(at(`s-${BLOCK[n]}.webp`), document.baseURI)})`, "--w": s ? (s / 360).toFixed(4) : 0 }} /><output>{s ? wait(s) : `Needs more than ${gb} GB`}</output></div></div>); })}
+              <div key={t.job} className={`time ${s ? "" : "no"}`}><b>{t.job}<small>{t.by}{t.size?.[gb] && `, ${t.size[gb]}`}</small></b><div className="lane"><i style={{ "--pic": `url(${new URL(at(`s-${BLOCK[n]}.webp`), document.baseURI)})`, "--w": s ? (s / 360).toFixed(4) : 0 }} /><output>{s ? t.span?.[gb] || wait(s) : `Needs more than ${gb} GB`}</output></div></div>); })}
           </>}
       </div>
     </section>

@@ -331,7 +331,7 @@ export function DownloadNote({ tool }) {
   const notes = [];
   if (o.backend === "local" && s.backend === "local" && o.tight?.length) notes.push(<div key="t" className="note warn"><Icon name="info" size={14} />{o.tight.join(" · ")}</div>);
   if (o.backend === "local" && s.backend === "local" && o.fits && o.memory_note) notes.push(<div key="m" className={`note ${o.memory_note.ok ? "" : "warn"}`} title={o.memory_note.text}><Icon name="cpu" size={14} />{o.memory_note.ok ? o.memory_note.short : o.memory_note.text}</div>);
-  if (mode.clip_secs && s.backend === "local") notes.push(<div key="c" className="note"><Icon name="clock" size={14} />It copies about the first {mode.clip_secs} seconds of your clip.</div>);
+  if (mode.clip_secs && s.backend === "local") notes.push(<div key="c" className="note"><Icon name="clock" size={14} />It copies about the first {mode.clip_secs} seconds of your clip.{mode.took && ` ${mode.took}`}</div>);
   if (d?.status === "failed" && !o.installed) notes.push(<div key="f" className="note bad"><Icon name="info" size={14} />{d.error || "Download failed"}</div>);
   if (o.gated && !o.installed && s.backend === "local")
     notes.push(<div key="g" className="note"><Icon name="key" size={14} />Needs a free Hugging Face token (Settings) and the licence accepted on huggingface.co/{o.gated}.</div>);
