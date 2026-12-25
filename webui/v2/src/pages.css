@@ -87,7 +87,7 @@ dialog { color: var(--text); border: 0; padding: 0; background: none; max-width:
 @media (max-width: 860px) {
   .top { height: 108px; flex-wrap: wrap; align-content: center; gap: 0 12px; padding: 0 14px; } .on-home .top { margin-bottom: -108px; } .brand > span { display: inline; } .top-end { margin-left: auto; } .tabs { order: 3; flex: 1 0 100%; margin: 0 -14px; padding: 0 14px; } .running em { display: none; }
   .on-create .top { position: relative; } .page { min-height: calc(100dvh - 108px); padding-top: 22px; }
-  .on-home .hero-in { padding-top: 300px; } .on-home .hero::before { height: 150px; }
+  .on-home .hero::before { height: 150px; }
   .viewer[open] { display: block; overflow-y: auto; } .v-stage { padding: 12px; min-height: 40dvh; } .v-stage > :is(img, video) { max-height: 62dvh; height: auto; } .viewer aside { overflow: visible; }
   .fix-in, .reasons, .fixmodels { grid-template-columns: 1fr; } .fix-in > :is(img, video) { max-height: 30dvh; } .sheet footer .btn { flex: 1 1 auto; }
   .mrows li { grid-template-columns: 96px minmax(0, 1fr); gap: 14px 16px; } .mrows li > :is(img, i) { width: 96px; height: 84px; align-self: start; } .mrows dl, .m-go { grid-column: 1 / -1; } .mrows dl { grid-template-columns: 1fr 1fr; } .m-go { grid-auto-flow: column; justify-content: space-between; align-items: center; justify-items: stretch; }

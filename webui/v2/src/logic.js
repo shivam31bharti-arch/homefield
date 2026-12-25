@@ -1,6 +1,6 @@
 // Words and rules of v2 that are not in the shared files (../../src/tools.js, store.jsx, api.js).
 import { APPS } from "../../src/apps";
-import { providerName, TABS, voiceLabel } from "../../src/tools";
+import { ASPECTS, fitsGpu, isPaid, longest, providerName, QUALITY, TABS, voiceLabel } from "../../src/tools";
 import { SITE } from "./site";
 
 // Short names for the eight things you can make. The keys are the pages and the API's tool ids.
@@ -52,6 +52,41 @@ export function readiness(state, { s, o, st }) {
   if (st === "paidkey") return "key";
   if (st === "download") return state.downloads?.[o.id]?.status === "running" ? "downloading" : "download";
   return "make";
+}
+
+// ------------------------------------------------------------------ the choices of a page, the same on the home page and the create pages
+export const SHAPES = { "1:1": ["Square", "square"], "16:9": ["Wide", "wide"], "9:16": ["Tall", "ratio"], "4:3": ["Classic", "wide"], "3:4": ["Portrait", "ratio"], "21:9": ["Cinema", "cinema"] };
+export const long = (d) => (d >= 60 ? `${d / 60} min` : `${d} seconds`);
+export const RUNS = (x) => !["locked", "nodisk", "paidkey"].includes(x.st);
+
+// What can be chosen with this model, each as [{value, label, sub, disabled}] or null when it has no such choice.
+export function choicesOf(tool, { s, mode, inputs, durations, local }) {
+  const p = s.params, here = local && s.backend !== "kaggle", sized = inputs.has("aspect") || inputs.has("width");
+  const len = durations && (inputs.has("duration") || inputs.has("frames")) && tool !== "upscale";
+  const cap = len && here && mode.max_work;                     // this graphics card has a measured limit
+  const voiceCap = here && !durations && inputs.has("audio") && inputs.has("duration") && mode.max_work;      // as long as the voice clip
+  const fit = (q, sub) => (voiceCap ? `${sub}. Voice up to ${Math.floor(voiceCap / Number(mode.size?.[q] ?? mode.size?.standard ?? 1) + 0.01)} seconds on this PC` : cap && longest(mode, q) < Math.max(...durations) ? `${sub}. Up to ${longest(mode, q)} seconds on this PC` : sub);
+  const tooLong = (d) => (cap && !fitsGpu(mode, p.quality || "standard", d) ? { disabled: true, sub: fitsGpu(mode, "standard", d) ? "Pick Standard for this" : fitsGpu(mode, "draft", d) ? "Pick Draft for this" : "Needs a bigger graphics card" } : {});
+  return {
+    keeps: sized && mode.keeps_shape ? (mode.size?.shape_of === "video" ? "clip" : "photo") : null,
+    aspect: sized && !mode.keeps_shape ? ASPECTS.map((a) => ({ value: a, label: `${SHAPES[a][0]} ${a}`, icon: SHAPES[a][1] })) : null,
+    duration: len ? durations.map((d) => ({ value: d, label: long(d), ...tooLong(d) })) : null,
+    quality: local && (sized || inputs.has("megapixels")) ? QUALITY.map(([v, l, sub]) => ({ value: v, label: l, sub: fit(v, sub) })) : null,
+    count: inputs.has("prompt") && ["image", "edit"].includes(tool) ? [1, 2, 3, 4].map((n) => ({ value: n, label: n === 1 ? "1 picture" : `${n} pictures` })) : null,
+  };
+}
+
+// One line about a model: where it runs, how long it takes, if it makes sound.
+export function modelLine({ o, mode, st }, params, howLong) {
+  const size = o.download_gb ?? o.needs?.disk, secs = st === "ready" ? howLong(o, mode, params) : null;
+  return [{ ready: SITE ? "Runs on 12 GB" : "On this PC", download: `${size} GB to download`, kaggle: "Free on Kaggle", nodisk: `Needs ${Math.ceil(size + 2)} GB of free disk`, locked: o.why_not || "Too big for this PC" }[st] || `${o.price}, beta`,
+          secs && `about ${wait(secs)}`, o.audio && "with sound", o.fits && o.memory_note?.ok && o.memory_note.short].filter(Boolean).join(", ");
+}
+
+// The models of a page in three groups: free ones that run here, paid ones, and the ones this computer can't use.
+export function modelGroups(all) {
+  const paid = all.filter((x) => isPaid(x.o.backend)), off = all.filter((x) => ["locked", "nodisk"].includes(x.st));
+  return { paid, off, open: all.filter((x) => !paid.includes(x) && !off.includes(x)) };
 }
 
 // "Plain advice. Details: <engine text>": the advice without raw links or exception names, and the details apart.
