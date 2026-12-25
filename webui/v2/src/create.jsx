@@ -3,19 +3,16 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { shortGpu } from "../../src/api";
 import { useStore } from "../../src/store";
-import { ACCEPT, ASPECTS, canStop, estimateCost, fileName, fitsGpu, isPaid, longest, money, needsConsent, QUALITY, SLOT_KEYS, slotKind, slotLabel, startsNow, voiceLabel } from "../../src/tools";
+import { ACCEPT, canStop, estimateCost, fileName, isPaid, money, needsConsent, SLOT_KEYS, slotKind, slotLabel, startsNow, voiceLabel } from "../../src/tools";
 import { at, CLIPS, EXAMPLES, film, modelArt, pic, PRESET_ART, PRESET_ICON, SHAPE, sound } from "./clips";
 import { paletteOf, setLight } from "./light";
-import { auto, canFix, friendly, gb, kindOf, NAME, nextSteps, presetOn, presetsFor, putPreset, dropPreset, readiness, tagsOf, titleOf, wait, where, working } from "./logic";
+import { auto, canFix, choicesOf, dropPreset, friendly, gb, kindOf, modelGroups, modelLine, NAME, nextSteps, presetOn, presetsFor, putPreset, readiness, RUNS, tagsOf, titleOf, wait, where, working } from "./logic";
 import { SITE } from "./site";
 import { Choice, Clock, Icon, LazyClip, Menu, Pick, player, useCalm, useLeft, usePlayer, Wave } from "./ui";
 
 // The ways to start, in plain words (tab ids of ../../src/tools.js).
 const WAY = { t2i: "From words", style_ref: "Copy a style", edit: "Change with words", swap: "Put someone in", cutout: "Cut out", t2v: "From words", i2v: "From a photo", flf2v: "First and last photo", camera: "Move the camera",
               motion: "Copy the moves", restyle: "Restyle a clip", replace: "Swap a person", avatar: "One person", duet: "Two people", song: "Song", sfx: "Sound effect", image: "Picture", video: "Clip", smooth: "Smoother" };
-const SHAPES = { "1:1": ["Square", "square"], "16:9": ["Wide", "wide"], "9:16": ["Tall", "ratio"], "4:3": ["Classic", "wide"], "3:4": ["Portrait", "ratio"], "21:9": ["Cinema", "cinema"] };
-const long = (d) => (d >= 60 ? `${d / 60} min` : `${d} seconds`);
-const RUNS = (x) => !["locked", "nodisk", "paidkey"].includes(x.st);
 
 // ------------------------------------------------------------------ the big screen
 // A tiny live copy of the result, blurred across the wall. It stops as soon as nothing moves.
@@ -187,16 +184,10 @@ function Slot({ tool, k, mode, s }) {
 
 function ModelMenu({ tool, r }) {
   const { tabModels, chooseModel, howLong } = useStore();
-  const all = tabModels(tool, r.tab), tags = tagsOf(all);
-  const paid = all.filter((x) => isPaid(x.o.backend)), off = all.filter((x) => ["locked", "nodisk"].includes(x.st)), open = all.filter((x) => !paid.includes(x) && !off.includes(x));
-  const line = ({ o, mode, st }) => {
-    const size = o.download_gb ?? o.needs?.disk, secs = st === "ready" ? howLong(o, mode, r.s.params) : null;
-    return [{ ready: SITE ? "Runs on 12 GB" : "On this PC", download: `${size} GB to download`, kaggle: "Free on Kaggle", nodisk: `Needs ${Math.ceil(size + 2)} GB of free disk`, locked: o.why_not || "Too big for this PC" }[st] || `${o.price}, beta`,
-            secs && `about ${wait(secs)}`, o.audio && "with sound", o.fits && o.memory_note?.ok && o.memory_note.short].filter(Boolean).join(", ");
-  };
+  const all = tabModels(tool, r.tab), tags = tagsOf(all), { paid, off, open } = modelGroups(all);
   return <Menu icon="cpu" name="Model" label={r.o.name} wide="models">{(close) => {
     const row = (x) => <button key={x.o.id} type="button" role="menuitemradio" aria-checked={x.o.id === r.o.id} disabled={off.includes(x)} onClick={() => { chooseModel(tool, x.o, r.tab.id); close(); }}>
-      {modelArt(x.o.id) ? <img src={modelArt(x.o.id)} alt="" loading="lazy" /> : <i><Icon name={isPaid(x.o.backend) ? "key" : NAME[tool].icon} size={24} /></i>}<span><b>{x.o.name}{tags[x.o.id] && <em>{tags[x.o.id]}</em>}</b><small>{line(x)}</small>{!off.includes(x) && !isPaid(x.o.backend) && x.o.blurb && <small className="blurb">{x.o.blurb}</small>}</span>{x.o.id === r.o.id && <Icon name="check" size={20} />}</button>;
+      {modelArt(x.o.id) ? <img src={modelArt(x.o.id)} alt="" loading="lazy" /> : <i><Icon name={isPaid(x.o.backend) ? "key" : NAME[tool].icon} size={24} /></i>}<span><b>{x.o.name}{tags[x.o.id] && <em>{tags[x.o.id]}</em>}</b><small>{modelLine(x, r.s.params, howLong)}</small>{!off.includes(x) && !isPaid(x.o.backend) && x.o.blurb && <small className="blurb">{x.o.blurb}</small>}</span>{x.o.id === r.o.id && <Icon name="check" size={20} />}</button>;
     return <div role="menu" aria-label="Model">{open.map(row)}{paid.length > 0 && <><p>Paid, with your own key</p>{paid.map(row)}</>}{off.length > 0 && <><p>Not on this computer</p>{off.map(row)}</>}</div>;
   }}</Menu>;
 }
@@ -213,7 +204,8 @@ function LookMenus({ tool, r }) {
   });
 }
 
-function VoiceChoice({ tool, r }) {
+// The voices of this model and the chosen one, which is always one it has.
+export function useVoices(tool, r) {
   const { patchSel, voices, loadVoices } = useStore();
   const { s, o } = r;
   useEffect(() => { loadVoices(); }, [loadVoices]);
@@ -221,8 +213,12 @@ function VoiceChoice({ tool, r }) {
     : voices?.kokoro?.length ? voices.kokoro : ["af_heart", "af_bella", "am_adam", "bf_emma", "bm_george"]), [o.backend, voices]);
   const has = list.includes(s.params.voice);
   useEffect(() => { if (!has) patchSel(tool, (x) => { x.params.voice = list[0]; }); }, [has, list, patchSel, tool]);
-  return <Choice icon="mic" name="Voice" value={has ? s.params.voice : list[0]} onPick={(v) => patchSel(tool, (x) => { x.params.voice = v; })}
-                 options={list.map((v) => { const [n, sub] = voiceLabel(v).split(" · "); return { value: v, label: n, sub }; })} />;
+  return { value: has ? s.params.voice : list[0], options: list.map((v) => { const [n, sub] = voiceLabel(v).split(" · "); return { value: v, label: n, sub }; }) };
+}
+export const hasVoices = (tool, o) => tool === "voice" && (o.id === "kokoro" || o.backend === "gemini");
+function VoiceChoice({ tool, r }) {
+  const { patchSel } = useStore();
+  return <Choice icon="mic" name="Voice" {...useVoices(tool, r)} onPick={(v) => patchSel(tool, (x) => { x.params.voice = v; })} />;
 }
 
 function IdeasMenu({ tool, r }) {
@@ -272,28 +268,22 @@ function Improve({ tool, r }) {
 
 function Chips({ tool, r }) {
   const { patchSel } = useStore();
-  const { s, o, tab, mode, inputs, durations, local } = r, p = s.params, here = local && s.backend !== "kaggle";
+  const { s, o, tab, mode, inputs, local } = r, p = s.params, can = choicesOf(tool, r);
   const set = (k, v) => patchSel(tool, (x) => { x.params[k] = v; });
-  const words = inputs.has("prompt"), sized = inputs.has("aspect") || inputs.has("width");
-  const quality = local && (sized || inputs.has("megapixels")), len = durations && (inputs.has("duration") || inputs.has("frames")) && tool !== "upscale";
-  const cap = len && here && mode.max_work;                     // this graphics card has a measured limit
-  const voiceCap = here && !durations && inputs.has("audio") && inputs.has("duration") && mode.max_work;      // as long as the voice clip
-  const fit = (q, sub) => (voiceCap ? `${sub}. Voice up to ${Math.floor(voiceCap / Number(mode.size?.[q] ?? mode.size?.standard ?? 1) + 0.01)} seconds on this PC` : cap && longest(mode, q) < Math.max(...durations) ? `${sub}. Up to ${longest(mode, q)} seconds on this PC` : sub);
-  const tooLong = (d) => (cap && !fitsGpu(mode, p.quality || "standard", d) ? { disabled: true, sub: fitsGpu(mode, "standard", d) ? "Pick Standard for this" : fitsGpu(mode, "draft", d) ? "Pick Draft for this" : "Needs a bigger graphics card" } : {});
   const sizes = local ? o.modes.filter((m) => tab.modes.includes(m.id)) : [];
   const cams = (mode.choices?.camera || []).map((c) => (typeof c === "string" ? { value: c, label: c } : c));
   return <div className="chips">
     <ModelMenu tool={tool} r={r} />
     {sizes.length > 1 && <Pick label="Size" value={mode.id} onPick={(v) => patchSel(tool, (x) => { x.mode = v; })} options={sizes.map((m) => [m.id, m.label.replace(/^Upscale a video /, "")])} />}
     {cams.length > 0 && <Choice icon="film" name="Camera move" value={p.camera || "Zoom In"} options={cams} onPick={(v) => set("camera", v)} lit />}
-    {sized && (mode.keeps_shape ? <span className="chip flat"><Icon name="ratio" size={18} /><span>Shape of your {mode.size?.shape_of === "video" ? "clip" : "photo"}</span></span>
-      : <Choice icon="ratio" name="Shape" value={p.aspect} onPick={(v) => set("aspect", v)} options={ASPECTS.map((a) => ({ value: a, label: `${SHAPES[a][0]} ${a}`, icon: SHAPES[a][1] }))} />)}
-    {len && <Choice icon="clock" name="Length" value={p.duration} onPick={(v) => set("duration", v)} options={durations.map((d) => ({ value: d, label: long(d), ...tooLong(d) }))} />}
-    {quality && <Choice icon="gem" name="Quality" value={p.quality} onPick={(v) => set("quality", v)} options={QUALITY.map(([v, l, sub]) => ({ value: v, label: l, sub: fit(v, sub) }))} />}
+    {can.keeps && <span className="chip flat"><Icon name="ratio" size={18} /><span>Shape of your {can.keeps}</span></span>}
+    {can.aspect && <Choice icon="ratio" name="Shape" value={p.aspect} onPick={(v) => set("aspect", v)} options={can.aspect} />}
+    {can.duration && <Choice icon="clock" name="Length" value={p.duration} onPick={(v) => set("duration", v)} options={can.duration} />}
+    {can.quality && <Choice icon="gem" name="Quality" value={p.quality} onPick={(v) => set("quality", v)} options={can.quality} />}
     {inputs.has("multiplier") && <Choice icon="smooth" name="Smoothness" value={Number(p.multiplier || 2)} onPick={(v) => set("multiplier", Number(v))} options={[2, 3, 4].map((x) => ({ value: x, label: `${x}× frames` }))} />}
-    {tool === "voice" && (o.id === "kokoro" || o.backend === "gemini") && <VoiceChoice tool={tool} r={r} />}
-    {words && <LookMenus tool={tool} r={r} />}
-    {words && (tool === "image" || tool === "edit") && <Choice icon="layers" name="How many" value={Number(p.count || 1)} onPick={(v) => set("count", Number(v))} options={[1, 2, 3, 4].map((n) => ({ value: n, label: n === 1 ? "1 picture" : `${n} pictures` }))} />}
+    {hasVoices(tool, o) && <VoiceChoice tool={tool} r={r} />}
+    {inputs.has("prompt") && <LookMenus tool={tool} r={r} />}
+    {can.count && <Choice icon="layers" name="How many" value={Number(p.count || 1)} onPick={(v) => set("count", Number(v))} options={can.count} />}
     {local && mode.kaggle && <Choice icon="cpu" name="Where it runs" value={s.backend} onPick={(v) => patchSel(tool, (x) => { x.backend = v; })}
       options={[{ value: "local", label: "This PC", icon: "cpu", sub: o.fits ? "Free, on your own graphics card" : "Too big for this PC", disabled: !o.fits }, { value: "kaggle", label: "Kaggle", icon: "cloud", sub: "Free graphics card in the cloud, about 30 hours a week" }]} />}
     {inputs.has("seed") && <Menu icon="seed" name="Seed" label={p.seed === "" || p.seed == null ? "Random" : `Seed ${p.seed}`} lit={p.seed !== "" && p.seed != null}>{(close) => <form className="topic" onSubmit={(e) => { e.preventDefault(); close(); }}>

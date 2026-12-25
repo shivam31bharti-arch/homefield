@@ -135,11 +135,24 @@ export function StoreProvider({ children }) {
     return d && { ...d, params: { ...d.params, ...s.params }, files: s.files || {}, previews: s.previews || {} };
   }, [sels, state, toolOptions, defaultSel]);
 
-  // Everything a tool page needs, normalised (valid tab, mode and length).
-  const resolve = useCallback((tool) => {
+  // A tab keeps the chosen model when it can do that tab, else it takes the best one that runs.
+  const applyTab = useCallback((tool, s, tabId) => {
+    const tab = TABS[tool].find((t) => t.id === tabId);
+    if (!tab) return;
+    s.tab = tab.id;
+    const cur = toolOptions(tool).find((x) => x.id === s.option);
+    const mode = cur && modeFor(cur, tab, s.mode);
+    if (mode && runState(state, cur, mode) !== "locked") { s.mode = mode.id; return; }
+    const best = bestFor(tool, tab);
+    if (best) { s.option = best.o.id; s.mode = best.mode.id; s.backend = best.st === "kaggle" ? "kaggle" : backendOf(best.o); }
+  }, [bestFor, state, toolOptions]);
+
+  // Everything a tool page needs, normalised (valid tab, mode and length). With `tabId`: as it would be on that tab.
+  const resolve = useCallback((tool, tabId) => {
     const base = rawSel(tool);
     if (!base) return null;
     const s = clone(base);
+    if (tabId) applyTab(tool, s, tabId);
     const o = toolOptions(tool).find((x) => x.id === s.option);
     const can = TABS[tool].filter((t) => modeFor(o, t));
     const tab = can.find((t) => t.id === s.tab) || can.find((t) => t.modes.includes(s.mode)) || can[0];
@@ -152,29 +165,19 @@ export function StoreProvider({ children }) {
     if (durations && !durations.includes(Number(s.params.duration))) s.params.duration = durations[Math.min(1, durations.length - 1)];
     if (o.backend === "local" && s.backend !== "kaggle") s.params = fitParams(mode, s.params);
     return { s, o, tab, mode, inputs: new Set(mode.inputs), durations, local: o.backend === "local", st: runState(state, o, mode) };
-  }, [rawSel, state, toolOptions]);
+  }, [applyTab, rawSel, state, toolOptions]);
 
-  const patchSel = useCallback((tool, fn) => {
+  // With `tabId` the change is made on that tab of the page.
+  const patchSel = useCallback((tool, fn, tabId) => {
     setSels((all) => {
       const cur = rawSel(tool, all);
       if (!cur) return all;
       const next = clone(cur);
+      if (tabId) applyTab(tool, next, tabId);
       fn(next);
       return { ...all, [tool]: next };
     });
-  }, [rawSel]);
-
-  // A tab keeps the chosen model when it can do that tab, else it takes the best one that runs.
-  const applyTab = useCallback((tool, s, tabId) => {
-    const tab = TABS[tool].find((t) => t.id === tabId);
-    if (!tab) return;
-    s.tab = tab.id;
-    const cur = toolOptions(tool).find((x) => x.id === s.option);
-    const mode = cur && modeFor(cur, tab, s.mode);
-    if (mode && runState(state, cur, mode) !== "locked") { s.mode = mode.id; return; }
-    const best = bestFor(tool, tab);
-    if (best) { s.option = best.o.id; s.mode = best.mode.id; s.backend = best.st === "kaggle" ? "kaggle" : backendOf(best.o); }
-  }, [bestFor, state, toolOptions]);
+  }, [applyTab, rawSel]);
 
   const chooseTab = useCallback((tool, tabId) => patchSel(tool, (s) => applyTab(tool, s, tabId)), [applyTab, patchSel]);
 
@@ -192,15 +195,17 @@ export function StoreProvider({ children }) {
 
   const upload = useCallback(async (tool, key, file) => {
     const want = slotKind(key), kind = (file.type || "").split("/")[0];
-    if (KIND_WORD[kind] && kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[kind]}.`, "bad"); return; }
+    if (KIND_WORD[kind] && kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[kind]}.`, "bad"); return false; }
     const fd = new FormData();
     fd.append("file", file);
     toast(`Uploading ${file.name}…`);
     try {
       const r = await api("/api/upload", { method: "POST", body: fd });
-      if (r.kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[r.kind]}.`, "bad"); return; }
+      if (r.kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[r.kind]}.`, "bad"); return false; }
       patchSel(tool, (s) => { s.files[key] = r.id; s.previews[key] = { url: r.url, kind: r.kind, name: file.name }; });
+      return true;
     } catch (e) { toast(e.message, "bad"); }
+    return false;
   }, [patchSel, toast]);
 
   const clearSlot = useCallback((tool, key) => patchSel(tool, (s) => { delete s.files[key]; delete s.previews[key]; }), [patchSel]);

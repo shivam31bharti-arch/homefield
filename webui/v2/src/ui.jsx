@@ -10,6 +10,7 @@ import { PEAKS } from "./numbers";
 const MORE = {
   arrowL: <path d="M19 12H5M11 6l-6 6 6 6" />,
   mute: <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5" />,
+  sliders: <><path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="2.6" /><circle cx="8" cy="16" r="2.6" /></>,
   stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2" />,
   wide: <rect x="3" y="6.5" width="18" height="11" rx="2.5" />, cinema: <rect x="2.5" y="8" width="19" height="8" rx="2" />, square: <rect x="5" y="5" width="14" height="14" rx="2.5" />,
 };
@@ -63,7 +64,8 @@ export function Pick({ value, options, onPick, label, className = "" }) {
 
 // ------------------------------------------------------------------ a button that opens a menu right beside it
 const Inside = ({ make, close }) => (typeof make === "function" ? make(close) : make);
-export function Menu({ icon, label, name, wide, children, className = "", chevron = true, lit }) {
+// `end`: the window lines up with the right side of its button.
+export function Menu({ icon, label, name, wide, children, className = "", chevron = true, lit, end }) {
   const [box, setBox] = useState(null);      // where the menu is drawn while it is open: the page, or the window the button is in
   const pop = useRef(null), btn = useRef(null), id = useId();
   const close = useCallback((back = true) => { setBox(null); if (back) btn.current?.focus(); }, []);
@@ -74,7 +76,7 @@ export function Menu({ icon, label, name, wide, children, className = "", chevro
       const r = btn.current.getBoundingClientRect(), w = pop.current.offsetWidth, h = pop.current.scrollHeight + 2;
       const above = r.top - 22, below = innerHeight - r.bottom - 22, up = above > below;
       const max = Math.min(h, up ? above : below);
-      setPos({ left: Math.max(12, Math.min(r.left, innerWidth - w - 12)), top: up ? r.top - max - 10 : r.bottom + 10, maxHeight: up ? above : below });
+      setPos({ left: Math.max(12, Math.min(end ? r.right - w : r.left, document.documentElement.clientWidth - w - 12)), top: up ? r.top - max - 10 : r.bottom + 10, maxHeight: up ? above : below });
     };
     place();
     const ro = new ResizeObserver(place);
@@ -82,7 +84,7 @@ export function Menu({ icon, label, name, wide, children, className = "", chevro
     for (const el of pop.current.children) ro.observe(el);
     addEventListener("resize", place);
     return () => { ro.disconnect(); removeEventListener("resize", place); };
-  }, [box]);
+  }, [box, end]);
   useEffect(() => {
     if (!box) return undefined;
     (pop.current.querySelector('[aria-checked="true"]') || pop.current.querySelector("input,button:not(:disabled)"))?.focus({ preventScroll: true });

@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { shortGpu } from "../../src/api";
 import { useStore } from "../../src/store";
-import { modeFor, TABS } from "../../src/tools";
+import { ACCEPT } from "../../src/tools";
 import { at, CLIPS, film, LOOKS, pic, REELS, sound, TILES } from "./clips";
 import { GetSection } from "./get";
 import { setLight } from "./light";
-import { appsHere, auto, factsOf, kindOf, localModels, titleOf, wait } from "./logic";
+import { appsHere, auto, factsOf, kindOf, localModels, readiness, titleOf, wait } from "./logic";
 import { TIMES } from "./numbers";
+import { QuickSettings } from "./quick";
 import { REPO, SITE } from "./site";
 import { Clock, Icon, LazyClip, Loop, Pick, player, still, useCalm, usePlayer, Wave } from "./ui";
 
@@ -15,6 +16,9 @@ import { Clock, Icon, LazyClip, Loop, Pick, player, still, useCalm, usePlayer, W
 const STAY = 9000;
 const MODES = [["video", "Video", "film"], ["image", "Picture", "image"], ["sound", "Sound", "volume"]];
 const START = { video: ["video", "t2v"], image: ["image", "t2i"] };
+const WITH_PHOTO = { video: ["video", "i2v"], image: ["edit", "edit"] };      // what the same words do once a photo is added
+const SOUNDS = { song: "vinyl", sfx: "storm", voice: "mic" };
+const MORE = [["lipsync", "avatar", "Make a photo talk", "mouth"], ["motion", "motion", "Copy a move", "run"], ["video", "flf2v", "First and last photo", "frames"], ["edit", "cutout", "Cut out a photo", "cut"], ["upscale", "image", "Make it sharper", "sparkle"]];
 const PC = "on a 12 GB RTX 5070";
 const madeBy = (c) => (/ on |Two takes/.test(c.by) ? c.by : `${c.by}, ${PC}`);
 
@@ -29,9 +33,11 @@ function Screen({ id, first, loud, onScreen }) {
 }
 
 function Hero() {
-  const { openTool, resolve, howLong } = useStore();
+  const { state, openTool, resolve, howLong, upload, clearSlot } = useStore();
   const calm = useCalm();
   const [mode, setMode] = useState("video");
+  const [photo, setPhoto] = useState(null);          // the kind a photo was added for: "video" or "image"
+  const file = useRef(null);
   const [layers, setLayers] = useState([{ id: "tiger", n: 0 }]);
   const [text, setText] = useState(CLIPS.tiger.words);
   const [edited, setEdited] = useState(false);
@@ -61,12 +67,12 @@ function Hero() {
     if (CLIPS[next].audio && hearing) player.play(sound(CLIPS[next].audio), "hero"); else player.stop("hero");
   };
   const flip = (d, byHand) => { const r = REELS[mode]; show(r[(r.indexOf(id) + d + r.length) % r.length], byHand); };
-  const pickMode = (m) => { if (m !== mode) { setMode(m); show(REELS[m][0], !edited); } };      // your own words stay when you switch
+  const pickMode = (m) => { if (m !== mode) { setMode(m); show(REELS[m][0], !edited || !text.trim()); } };      // your own words stay when you switch
   const hear = () => { if (c.audio) player.toggle(sound(c.audio), "hero"); else { player.pause(); setLoud(!hearing); } };
 
   // the bar under the small picture fills, then the next clip comes; it waits while the person reads, types or listens
   const tick = useEffectEvent((now, passed) => {
-    const rest = held || calm || !onScreen || edited || hearing || document.hidden || document.activeElement === words.current;
+    const rest = held || calm || !onScreen || edited || hearing || document.hidden || document.activeElement === words.current || hero.current.querySelector('[aria-expanded="true"]');
     if (!start.current) start.current = now; else if (rest) start.current += passed;
     const k = Math.min(1, (now - start.current) / STAY);
     strip.current?.querySelector("[aria-current]")?.style.setProperty("--p", held || calm ? 1 : k);
@@ -79,7 +85,7 @@ function Hero() {
     return () => cancelAnimationFrame(raf);
   }, []);
   const arrows = useEffectEvent((e) => {
-    if (!onScreen || e.target.matches("textarea,input,button[role]") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!onScreen || e.target.matches("textarea,input,button[role]") || e.target.closest(".pop") || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "ArrowRight") flip(1, true);
     if (e.key === "ArrowLeft") flip(-1, true);
   });
@@ -91,49 +97,68 @@ function Hero() {
     return () => { removeEventListener("keydown", key); io.disconnect(); };
   }, []);
 
-  const [tool, tab] = c.makes || START[mode];
-  const r = resolve(tool), m = r && modeFor(r.o, TABS[tool].find((t) => t.id === tab)), secs = m && r.s.backend === "local" ? howLong(r.o, m, r.s.params) : null;
-  const make = (e) => {
-    e?.preventDefault();
-    const w = (edited ? text : c.words).trim();
-    if (!w) { words.current.focus(); return; }
-    openTool(tool, { tab, prompt: w });
-    auto.tool = tool;
+  const withPhoto = photo === mode, [tool, tab] = withPhoto ? WITH_PHOTO[mode] : c.makes || START[mode];
+  const r = resolve(tool, tab), ready = r && readiness(state, r), n = Number(r?.s.params.count || 1);
+  const secs = r && ready === "make" && r.s.backend === "local" ? howLong(r.o, r.mode, r.s.params) : null, pic1 = withPhoto && r?.s.previews?.image;
+  const own = edited || withPhoto;
+  const open = (start) => {
+    const w = (own ? text : c.words).trim();
+    if (start && !w) { words.current.focus(); return; }
+    openTool(tool, { tab, ...(start || own ? { prompt: w } : {}) });      // our example words never replace yours, unless you press Make it
+    if (start) auto.tool = tool;
   };
-  const thing = tool === "voice" ? "voice" : tab === "sfx" ? "sound" : tool === "music" ? "song" : c.clip ? "clip" : "picture";
+  const make = (e) => { e?.preventDefault(); open(true); };
+  const addPhoto = async (f) => {
+    if (!f || !WITH_PHOTO[mode] || !await upload(WITH_PHOTO[mode][0], "image", f)) return;
+    clearInterval(typing.current);
+    setPhoto(mode);
+    if (!edited) { setText(""); setEdited(true); }
+    words.current?.focus();
+  };
+  const dropPhoto = () => { clearSlot(tool, "image"); setPhoto(null); if (!text.trim()) { setEdited(false); setText(c.words); } };
+  const thing = tool === "voice" ? "voice" : tab === "sfx" ? "sound" : tool === "music" ? "song" : mode === "video" ? "clip" : "picture";
+  const size = r?.o.download_gb ?? r?.o.needs?.disk;
+  const says = { download: `${r?.o.name} is not on your PC yet: ${size} GB, one time.`, downloading: "This model is still downloading.", key: "This one needs your key first.", nodisk: "Not enough free disk space for this model.", off: "This model is too big for your PC. Pick another one." }[ready]
+    || `${own ? `Makes a ${thing}` : thing === "voice" ? "The words this voice reads" : `The real words behind this ${thing}`}${secs ? `. About ${wait(secs * n)} ${SITE ? PC : "on your PC"}` : ""}.`;
   return (
     <section className="hero" ref={hero} aria-label="Type a scene"
              onPointerDown={(e) => { swipe.current = e.pointerType === "touch" && !e.target.closest("form,ul") ? e.clientX : null; }}
              onPointerUp={(e) => { if (swipe.current !== null && Math.abs(e.clientX - swipe.current) > 50) flip(e.clientX < swipe.current ? 1 : -1, true); swipe.current = null; }}>
       <div className="screen" aria-hidden="true">{layers.map((l, i) => <Screen key={l.n} id={l.id} first={l.n === 0} loud={hearing && i === layers.length - 1 && !!c.sound} onScreen={onScreen} />)}</div>
       <div className="hero-in">
-        <div className="hero-l">
-          <h1>Type a scene.<br />Your PC films it.</h1>
-          <p className="lede">Video, pictures, voices and music, made on your own computer. No credits, no subscription, no watermark.</p>
-          <form className="composer" onSubmit={make}>
-            <div className="modes" role="group" aria-label="What to make">
-              {MODES.map(([k, l, ic]) => <button key={k} type="button" aria-pressed={k === mode} onClick={() => pickMode(k)}><Icon name={ic} size={20} />{l}</button>)}
-            </div>
+        <h1>Type a scene. <span>Your PC films it.</span></h1>
+        <p className="lede">Video, pictures, voices and music, made on your own computer. No credits, no subscription, no watermark.</p>
+        <form className="composer" onSubmit={(e) => { if (e.target === e.currentTarget) make(e); else e.preventDefault(); }}
+              onDragOver={(e) => { if (WITH_PHOTO[mode]) e.preventDefault(); }} onDrop={(e) => { if (WITH_PHOTO[mode]) { e.preventDefault(); addPhoto(e.dataTransfer.files[0]); } }}>
+          <div className="modes" role="group" aria-label="What to make">
+            {MODES.map(([k, l, ic]) => <button key={k} type="button" aria-pressed={k === mode} onClick={() => pickMode(k)}><Icon name={ic} size={20} />{l}</button>)}
+          </div>
+          {r && <QuickSettings tool={tool} r={r} kind={mode === "sound" ? tab === "tts" ? "voice" : tab : null} onKind={(k) => show(SOUNDS[k])} onAll={() => open(false)} />}
+          <div className="words">
+            {pic1 && <span className="mine"><img src={pic1.url} alt="Your photo" /><button type="button" aria-label="Remove the photo" title="Remove the photo" onClick={dropPhoto}><Icon name="x" size={14} /></button></span>}
             <label className="sr" htmlFor="words">Describe what you want to make</label>
-            <textarea id="words" ref={words} rows={3} spellCheck={false} value={text}
+            <textarea id="words" ref={words} rows={3} spellCheck={false} value={text} placeholder={withPhoto ? (mode === "video" ? "Say what moves in your photo and what the camera does." : "Say the one thing to change in your photo. Everything else stays.") : "Describe what you want to make."}
                       onFocus={() => { clearInterval(typing.current); if (!edited) { setText(c.words); requestAnimationFrame(() => words.current?.select()); } }}
                       onChange={(e) => { setEdited(true); setText(e.target.value); }}
                       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) make(e); }} />
-            <div className="composer-end">
-              <p>{edited ? `This makes a ${thing}` : thing === "voice" ? "The words this voice reads" : `The real words behind this ${thing}`}{secs ? `. About ${wait(secs)} ${SITE ? PC : "here"}.` : "."}</p>
-              <button className="btn lamp" type="submit">Make it<Icon name="arrowR" size={20} /></button>
-            </div>
-          </form>
-        </div>
-        <div className="now">
-          <div className="now-row">
-            <p aria-live="polite"><strong>{c.name}</strong><span>{madeBy(c)}</span></p>
-            {(c.sound || c.audio) && <button className="round" type="button" aria-pressed={hearing} aria-label={hearing ? "Turn the sound off" : "Turn the sound on"} onClick={hear}><Icon name={hearing ? "volume" : "mute"} size={20} /></button>}
-            <button className="round" type="button" aria-label={held ? "Change scenes by itself" : "Stop changing scenes"} onClick={() => { start.current = 0; setHeld(!held); }}><Icon name={held ? "play" : "pause"} size={20} /></button>
           </div>
-          <ul className="strip" ref={strip} aria-label="Scenes">
-            {REELS[mode].map((k) => <li key={k}><button type="button" aria-label={CLIPS[k].name} aria-current={k === id || undefined} onClick={() => show(k, true)}><img src={pic(k)} alt="" /><i /></button></li>)}
-          </ul>
+          <div className="composer-end">
+            {WITH_PHOTO[mode] && <button type="button" className="chip" onClick={() => file.current.click()}><Icon name={withPhoto ? "image" : "plus"} size={18} /><span>{withPhoto ? "Change photo" : "Add a photo"}</span></button>}
+            <input ref={file} type="file" accept={ACCEPT.image} hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ""; addPhoto(f); }} />
+            <p>{says}</p>
+            <button className="btn lamp" type="submit">Make it<Icon name="arrowR" size={20} /></button>
+          </div>
+        </form>
+        <ul className="starts" aria-label="More ways to start">{MORE.map(([t, b, l, ic]) => <li key={l}><button type="button" onClick={() => openTool(t, { tab: b })}><Icon name={ic} size={18} />{l}</button></li>)}</ul>
+      </div>
+      <div className="now">
+        <p aria-live="polite"><strong>{c.name}</strong><span>{madeBy(c)}</span></p>
+        <ul className="strip" ref={strip} aria-label="Scenes">
+          {REELS[mode].map((k) => <li key={k}><button type="button" aria-label={CLIPS[k].name} aria-current={k === id || undefined} onClick={() => show(k, true)}><img src={pic(k)} alt="" /><i /></button></li>)}
+        </ul>
+        <div className="now-go">
+          {(c.sound || c.audio) && <button className="round" type="button" aria-pressed={hearing} aria-label={hearing ? "Turn the sound off" : "Turn the sound on"} onClick={hear}><Icon name={hearing ? "volume" : "mute"} size={20} /></button>}
+          <button className="round" type="button" aria-label={held ? "Change scenes by itself" : "Stop changing scenes"} onClick={() => { start.current = 0; setHeld(!held); }}><Icon name={held ? "play" : "pause"} size={20} /></button>
         </div>
       </div>
     </section>
@@ -199,7 +224,7 @@ function Looks() {
       <div className="duo">
         <figure className="was">{pair(true)}<figcaption>Your photo</figcaption></figure>
         <figure className="now-is">{pair(false)}<figcaption>Homefield, about 40 seconds later</figcaption></figure>
-        <div className="ask">
+        <div className="words">
           <p aria-live="polite">{l.words}</p>
           <button type="button" className="btn lamp" onClick={() => file.current.click()}>Try it on a photo<Icon name="upload" size={20} /></button>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { use(e.target.files[0]); e.target.value = ""; }} />
