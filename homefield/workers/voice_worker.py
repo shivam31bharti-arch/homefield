@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 import wave
@@ -30,12 +31,27 @@ def write_wav(path: Path, samples, sr: int) -> None:
         w.writeframes(pcm)
 
 
+# The first letter of a Kokoro voice is its language: the words have to be pronounced in it.
+LANG = {"a": "en-us", "b": "en-gb", "e": "es", "f": "fr-fr", "h": "hi", "i": "it", "j": "ja", "p": "pt-br", "z": "cmn"}
+
+
+def sounds(k, text: str, lang: str) -> str:
+    """The text as the sounds Kokoro reads. Without the pronouncer's marks for a word from another language, "(en)" or "(hi)",
+    which it read out as letters, and with one sign for "ch", "j", "ts" and "dz", the way Kokoro learned them outside English."""
+    ph = k.tokenizer.phonemize(text.replace("।", "."), lang)      # the Hindi full stop, else there is no pause
+    ph = re.sub(r"\((?:[a-z]{2,3})(?:-[a-z]{2,8})*\)", "", ph)
+    if not lang.startswith("en"):
+        for two, one in (("tʃ", "ʧ"), ("dʒ", "ʤ"), ("ts", "ʦ"), ("dz", "ʣ")):
+            ph = ph.replace(two, one)
+    return re.sub(r" {2,}", " ", ph).strip()
+
+
 def kokoro(args) -> dict:
     from kokoro_onnx import Kokoro
     d = Path(args.models) / "kokoro"
     k = Kokoro(str(d / "kokoro-v1.0.onnx"), str(d / "voices-v1.0.bin"))
-    lang = args.lang or ("en-gb" if args.voice.startswith("b") else "en-us")
-    samples, sr = k.create(args.text, voice=args.voice, speed=float(args.speed), lang=lang)
+    lang = args.lang or LANG.get(args.voice[:1], "en-us")
+    samples, sr = k.create(sounds(k, args.text, lang), voice=args.voice, speed=float(args.speed), is_phonemes=True)
     write_wav(Path(args.out), samples, sr)
     return {"seconds": round(len(samples) / sr, 2)}
 

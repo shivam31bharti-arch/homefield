@@ -49,7 +49,7 @@ def main() -> None:
 
     studio._machine = lambda: ({"tier": 2}, machine)
     studio._country = lambda: COUNTRY
-    studio._disk_left = lambda m, cache: None
+    studio._disk_left = lambda m, seen: 0.0 if m["id"] in tested else m["needs"]["disk"]
     studio.catalog.read_state = lambda name, default=None: known.get(name, default)
     studio.engine.free_gb = lambda path: DISK
     studio.comfy.ready_model = lambda ids: next((i for i in ids if i in tested), None)

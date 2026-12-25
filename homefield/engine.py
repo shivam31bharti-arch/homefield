@@ -286,6 +286,9 @@ def link_existing_models(path: str | None = None, quiet: bool = False) -> Path |
     catalog.write_state("linked_models", {"path": str(target), "at": time.time()})
     if not quiet:
         say(f"Linked {target / 'models'} ({_folder_gb(target / 'models'):.0f} GB). Models already there won't be downloaded again.")
+        voices = [name for eng, name in (("kokoro", "Kokoro"), ("voxcpm", "VoxCPM2")) if voice_models(eng) == linked_voices()]
+        say(f"Voices there are used too: {', '.join(voices)}." if voices else
+            "Voice models are not part of a ComfyUI, so Homefield downloads its own the first time you use them: Kokoro 0.4 GB, VoxCPM2 5 GB.")
     return target
 
 
@@ -295,6 +298,64 @@ def linked_model_file(directory: str, name: str) -> Path | None:
         return None
     p = Path(saved) / "models" / directory / name
     return p if p.exists() and p.stat().st_size > 0 else None
+
+
+def model_file(directory: str, name: str) -> Path | None:
+    """A model file of the engine: in Homefield's own folder, or in the ComfyUI the user linked."""
+    own = comfy.COMFY_DIR / "models" / directory / name
+    return own if own.exists() and own.stat().st_size > 0 else linked_model_file(directory, name)
+
+
+VOICE_FILES = {"kokoro": [f"kokoro/{name}" for name in KOKORO_FILES],
+               "voxcpm": ["VoxCPM2/config.json", "VoxCPM2/model.safetensors", "VoxCPM2/audiovae.pth", "VoxCPM2/tokenizer.json"]}
+
+
+def linked_voices() -> Path | None:
+    """The voice models next to a linked ComfyUI. Only another copy of Homefield has them."""
+    saved = (catalog.read_state("linked_models", {}) or {}).get("path")
+    return Path(saved).parent / VOICE_MODELS.name if saved else None
+
+
+def voice_models(eng: str) -> Path | None:
+    """The folder that holds all files of this voice engine, or None when they still have to be downloaded."""
+    return next((d for d in (VOICE_MODELS, linked_voices()) if d and all((d / f).exists() for f in VOICE_FILES[eng])), None)
+
+
+def engine_of(m: dict) -> str | None:
+    """'kokoro', 'voxcpm' or 'mflux' for a model with its own engine on this computer, None for a ComfyUI model."""
+    on_mac = (catalog.read_state("profile", {}) or {}).get("runtime") == "mps"
+    return (m.get("mac") or {}).get("engine") if on_mac and (m.get("mac") or {}).get("engine") else m.get("engine")
+
+
+def left_gb(model_id: str, seen: dict[str, int] | None = None) -> float:
+    """GB still to download for this model: 0 when every file is here, also when the files came with another model or lie in a
+    linked ComfyUI. `seen` keeps the sizes between calls (models share files)."""
+    m, size, seen = catalog.model(model_id), model_disk_gb(model_id), {} if seen is None else seen
+    eng = engine_of(m)
+    if eng:
+        return 0.0 if eng in VOICE_FILES and voice_models(eng) or model_id in (catalog.read_state("installed", {}) or {}) else size
+    have, missing = 0, False
+    try:
+        files = files_for_model(model_id)
+        for f in files:
+            key = f"{f['directory']}/{f['name']}"
+            if key not in seen:
+                p = model_file(f["directory"], f["name"])
+                seen[key] = p.stat().st_size if p else 0
+            have += seen[key]
+            missing = missing or not seen[key]
+    except (OSError, RuntimeError, ValueError, KeyError):
+        return size
+    return round(max(0.1, size - have / 1e9), 1) if missing or not files else 0.0
+
+
+def is_here(model_id: str, seen: dict[str, int] | None = None) -> bool:
+    """Can this model run without another download?"""
+    if model_id in (catalog.read_state("installed", {}) or {}):
+        return True
+    eng = engine_of(catalog.model(model_id))
+    ready = comfy._venv_bin(VOICE_VENV, "python").exists() if eng in VOICE_FILES else comfy.is_installed()
+    return ready and left_gb(model_id, seen) == 0
 
 
 # --------------------------------------------------------------------------- downloads
@@ -454,16 +515,22 @@ def _download_models(model_ids: list[str], hf_token: str | None, modes: dict[str
         try:
             ensure_engine_for(m, prof)
             if m.get("engine") == "kokoro" or (prof["runtime"] == "mps" and (m.get("mac") or {}).get("engine") == "kokoro"):
-                for name, u in KOKORO_FILES.items():
-                    download_file(u, VOICE_MODELS / "kokoro" / name, name)
+                if voice_models("kokoro") == linked_voices() is not None:
+                    say("  ✓ Kokoro (already in the folder you linked)")
+                else:
+                    for name, u in KOKORO_FILES.items():
+                        download_file(u, VOICE_MODELS / "kokoro" / name, name)
             elif m.get("engine") == "voxcpm":
-                from huggingface_hub import snapshot_download
-                target = VOICE_MODELS / "VoxCPM2"
-                if not (target / "config.json").exists():
-                    check_disk(target / "x", int(m["needs"]["disk"] * 1e9), m["name"])
-                say("  downloading VoxCPM2 from Hugging Face…")
-                snapshot_download(m["hf_repo"], local_dir=str(target), token=settings.get("HF_TOKEN"))
-                say("  ✓ VoxCPM2")
+                if voice_models("voxcpm") == linked_voices() is not None:
+                    say("  ✓ VoxCPM2 (already in the folder you linked)")
+                else:
+                    from huggingface_hub import snapshot_download
+                    target = VOICE_MODELS / "VoxCPM2"
+                    if not (target / "config.json").exists():
+                        check_disk(target / "x", int(m["needs"]["disk"] * 1e9), m["name"])
+                    say("  downloading VoxCPM2 from Hugging Face…")
+                    snapshot_download(m["hf_repo"], local_dir=str(target), token=settings.get("HF_TOKEN"))
+                    say("  ✓ VoxCPM2")
             elif prof["runtime"] == "mps" and (m.get("mac") or {}).get("engine") == "mflux":
                 mac_prefetch_mflux(m)
             else:
