@@ -2,6 +2,9 @@
 
 **Your own AI studio. Free, on your computer.**
 
+> **This is version 1**, with the first design. Version 2 has a new design and the same tools:
+> [see it in your browser](https://shivam31bharti-arch.github.io/homefield/) or [pick a version to download](https://github.com/shivam31bharti-arch/homefield/releases).
+
 ![The Homefield studio: the home page with its one-click apps](docs/images/studio.jpg)
 
 Images, photo edits, video, motion transfer, lip-sync, voiceovers, music and upscaling, all in one dashboard.
@@ -29,7 +32,7 @@ Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labe
 ```
 Install Homefield, the free open-source AI studio from https://github.com/shivam31bharti-arch/homefield, on this computer for me. Use only that GitHub repo; don't install any other app with a similar name. I am not technical, so explain each step in one simple line.
 1. Check that git works with: git --version. If it is missing, install it (Windows: winget install --id Git.Git -e --source winget; Mac: xcode-select --install). Tell me exactly what to click, wait for me, then use git's full path if needed.
-2. If AGENTS.md is in this folder, Homefield is already here: don't clone and skip to step 4. If a homefield folder is here, run: git -C homefield pull --ff-only. Otherwise run: git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield. Never delete, rename or re-clone a homefield folder: it holds my models, results and keys.
+2. If AGENTS.md is in this folder, Homefield is already here: don't clone and skip to step 4. If a homefield folder is here, run: git -C homefield pull --ff-only. Otherwise run: git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git homefield. Never delete, rename or re-clone a homefield folder: it holds my models, results and keys.
 3. Move this session into the homefield folder. If you can't, tell me to type /cd homefield and then /setup.
 4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool. Never ask me to paste API keys, tokens or passwords in this chat.
 5. If anything fails, find the cause, fix it yourself and try again. If my computer is too weak, set up the free Kaggle path.
@@ -57,7 +60,7 @@ GET THE CODE
   - Mac, if missing: run xcode-select --install, tell me to click "Install" and wait until I say it finished (5-15 minutes).
 - If AGENTS.md is in this folder, you are already inside Homefield: don't clone, don't move, go to SET UP.
   If a folder named homefield already exists here, run: git -C homefield pull --ff-only
-  Otherwise run: git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield
+  Otherwise run: git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git homefield
   Never delete, rename or re-clone a homefield folder: it holds my models (engines/), results (data/) and keys (.env).
   If the pull fails, follow "Updating" in homefield/AGENTS.md.
 - Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Type /cd homefield, press Enter, then type /setup".
@@ -83,7 +86,7 @@ Other commands in OpenCode: `/fix` (something broke), `/kaggle` (connect free GP
 <details><summary>Manual install (without OpenCode)</summary>
 
 ```bash
-git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git homefield && cd homefield
+git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git homefield && cd homefield
 # Windows (PowerShell):  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
 # macOS / Linux:         sh scripts/bootstrap.sh
 uv run homefield recommend --use-cases photo,video_real,voice --country IN --priority balanced

@@ -162,10 +162,15 @@ Homefield models are official ComfyUI templates. To add one:
 4. Validate: `uv run homefield catalog --validate`, then `uv run homefield download <id>` and `uv run homefield test <id>`.
 
 ## Updating (the /update-homefield command)
-1. `git pull --ff-only`.
+This copy is **version 1** and stays on the `version-1` branch. If the user wants the new design, tell them to look at
+https://shivam31bharti-arch.github.io/homefield/ and install version 2 from there.
+1. `git pull --ff-only`. If git says this is **not a git repository** (Homefield came from a ZIP file), connect the folder first, one
+   command at a time: `git init -b version-1`, `git remote add origin https://github.com/shivam31bharti-arch/homefield.git`,
+   `git fetch --depth 1 origin version-1`, `git reset --hard origin/version-1`, `git branch --set-upstream-to=origin/version-1`.
+   Models, results and keys are ignored by git and stay. Then go to step 3.
 2. If git says local changes would be overwritten: run `git status --short`. If `catalog/presets.yaml` is listed,
    run `git stash push -- catalog/presets.yaml` (keeps the user's own presets). Then `git fetch origin` and
-   `git reset --hard origin/main`: this only resets Homefield's own files. Models (`engines/`), results (`data/`),
+   `git reset --hard origin/version-1`: this only resets Homefield's own files. Models (`engines/`), results (`data/`),
    `state/` and `.env` are ignored by git and stay untouched. Then `git stash pop` if you stashed.
    **Never run `git clean`** (it would delete the models, results and keys).
 3. Then re-run the bootstrap script (it runs `uv sync`), then `uv run homefield install --force`
