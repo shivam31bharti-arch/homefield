@@ -1,94 +1,51 @@
 /* The first screen: the clip fills it and lights it. The bar at the top lies over it (pages.css). */
 .on-home .hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 130px; z-index: 2; background: linear-gradient(color-mix(in oklab, var(--room) 66%, transparent), transparent); pointer-events: none; }
 /* ---------- first screen ---------- */
-.hero { color: var(--paper); position: relative; height: 100svh; min-height: 720px; max-height: 1180px; overflow: clip; background: var(--room); }
+.hero { color: var(--paper); position: relative; display: grid; grid-template-rows: 1fr auto; padding: 84px var(--gut) 34px; height: 100svh; min-height: 720px; max-height: 1180px; overflow: clip; background: var(--room); }
 .screen, .screen > * { position: absolute; inset: 0; width: 100%; height: 100%; }
 .screen > * { object-fit: cover; object-position: var(--at, 50% 50%); }
 .screen .in { animation: arrive 1.1s var(--ease) both; }
 @keyframes arrive { from { clip-path: inset(0 0 0 100%); transform: scale(1.06); filter: saturate(1.6) brightness(1.35); } to { clip-path: inset(0); transform: none; filter: none; } }
-.hero { display: grid; grid-template-rows: 1fr auto; padding: 84px var(--gut) 26px; }
 .hero::after { content: ""; position: absolute; inset: 0; background:
-  linear-gradient(to top, color-mix(in oklab, var(--room) 92%, transparent), transparent 30%),
-  radial-gradient(56% 56% at 50% 45%, color-mix(in oklab, var(--room) 56%, transparent), color-mix(in oklab, var(--room) 20%, transparent) 66%, transparent); }
-.hero-in { position: relative; z-index: 3; width: min(100%, 940px); margin: auto; display: grid; justify-items: center; text-align: center; }
-.hero h1, .hero .lede, .now p { text-shadow: 0 1px 2px color-mix(in oklab, var(--room) 60%, transparent), 0 2px 26px var(--room); }
-.hero h1 { font-size: clamp(32px, 4vw, 62px); } .hero h1 span { display: block; }
-.hero .lede { margin: 16px 0 28px; max-width: none; }
-
-/* the prompt box: what to make and its settings on top, the words in the middle, the photo and the button below */
-.composer { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 12px; width: 100%; text-align: left; background: color-mix(in oklab, var(--room) 82%, transparent); backdrop-filter: blur(24px) saturate(1.3); border: 1px solid color-mix(in oklab, var(--lamp) 34%, transparent); border-radius: 24px; padding: 12px; box-shadow: 0 40px 90px -40px rgb(0 0 0 / .8); }
+  linear-gradient(to top, color-mix(in oklab, var(--room) 94%, transparent), color-mix(in oklab, var(--room) 62%, transparent) 24%, transparent 52%),
+  radial-gradient(52% 52% at 50% 42%, color-mix(in oklab, var(--room) 66%, transparent), transparent); }
+/* the prompt box in the middle, what is on screen at the bottom right */
+.hero-l { position: relative; z-index: 3; width: min(100%, 760px); margin: auto; text-align: center; } .hero-l .composer { text-align: left; }
+.now { position: relative; z-index: 3; justify-self: end; width: min(100%, 520px); margin-top: 22px; }
+.hero h1, .hero .lede, .now-row p { text-shadow: 0 1px 2px color-mix(in oklab, var(--room) 60%, transparent), 0 2px 26px var(--room); }
+.hero .lede { margin: 16px auto 24px; text-wrap: balance; }
+.composer { background: color-mix(in oklab, var(--room) 80%, transparent); backdrop-filter: blur(22px) saturate(1.3); border: 1px solid color-mix(in oklab, var(--lamp) 34%, transparent); border-radius: 22px; padding: 10px; }
 .composer:focus-within { border-color: var(--lamp); }
 .modes { display: flex; gap: 4px; }
 .modes button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 13px; font-weight: 600; transition: background .25s, color .25s; }
 .modes button:hover { background: color-mix(in oklab, var(--lamp) 18%, transparent); }
 .modes [aria-pressed="true"], .modes [aria-pressed="true"]:hover { background: var(--lamp); color: var(--ink); }
-.chip.setup { justify-self: end; max-width: 100%; min-height: 44px; font-variant-numeric: tabular-nums; }
-.words, .composer-end { grid-column: 1 / -1; display: flex; }
-.words { gap: 12px; padding: 8px 0 6px; }
-.words textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: none; padding: 8px 10px; font-size: 19px; line-height: 1.45; height: 104px; scrollbar-width: thin; mask-image: linear-gradient(#000 calc(100% - 14px), transparent); }
-.words textarea::placeholder { color: color-mix(in oklab, var(--paper) 74%, var(--room)); opacity: 1; }
-.mine { position: relative; flex: none; margin: 8px 0 0 6px; width: 92px; height: 92px; } .mine img { width: 100%; height: 100%; object-fit: cover; border-radius: 13px; }
-.mine button { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--paper); color: var(--room); }
-.composer-end { align-items: center; gap: 16px; }
-.composer-end p { flex: 1; font-size: 15px; line-height: 1.35; color: color-mix(in oklab, var(--paper) 86%, var(--room)); padding-left: 10px; } .composer-end .chip + input + p { padding: 0; }
-.composer-end .btn { flex: none; } .composer-end .chip { min-height: 48px; border-radius: 14px; }
-.starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
-.starts button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 600; font-size: 15.5px; white-space: nowrap; background: color-mix(in oklab, var(--room) 72%, transparent); border: 1px solid color-mix(in oklab, var(--paper) 22%, transparent); transition: background .25s, color .25s; }
-.starts button:hover { background: var(--lamp); color: var(--ink); border-color: transparent; }
-
-/* what is on screen, along the bottom */
-.now { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 28px; margin-top: 22px; }
-.now p { line-height: 1.35; font-size: 15px; } .now strong { display: block; font: 400 19px/1.3 var(--display); }
-.now-go { display: flex; justify-content: end; gap: 10px; }
+.composer textarea { display: block; width: 100%; resize: none; border: 0; outline: 0; background: none; padding: 12px 10px 6px; font-size: 18px; line-height: 1.45; height: 96px; scrollbar-width: thin; }
+.setup { padding: 4px 2px 8px; } .setup .chip { font-size: 15px; }
+.composer-end { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 4px 0 0 10px; }
+.composer-end p { font-size: 15px; line-height: 1.35; color: color-mix(in oklab, var(--paper) 82%, var(--room)); }
+.now-row { display: flex; align-items: end; gap: 10px; margin-bottom: 14px; }
+.now-row p { margin-right: auto; line-height: 1.35; font-size: 15px; }
+.now-row strong { display: block; font: 400 21px/1.3 var(--display); }
 .round { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: color-mix(in oklab, var(--room) 78%, transparent); border: 1px solid color-mix(in oklab, var(--paper) 34%, transparent); flex: none; transition: background .25s, color .25s; }
 .round:hover, .round[aria-pressed="true"] { background: var(--lamp); color: var(--ink); }
-.strip { display: flex; gap: 8px; }
-.strip button { position: relative; display: block; width: 96px; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; transition: transform .4s var(--ease); }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.strip button { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; transition: transform .4s var(--ease); }
 .strip img { width: 100%; height: 100%; object-fit: cover; opacity: .72; transition: opacity .3s; }
 .strip button:hover img, .strip button[aria-current] img { opacity: 1; }
 .strip [aria-current] { transform: translateY(-6px); box-shadow: 0 0 0 2.5px var(--lamp), 0 14px 26px -10px rgb(0 0 0 / .7); }
 .strip i { position: absolute; inset: auto 0 0; height: 5px; background: var(--lamp); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
 
-/* ---------- the settings of the prompt box, all in one small window ---------- */
-.pop.quickbox { width: 800px; padding: 18px 20px 0; border-radius: 22px; }
-.q-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; } .q-cols > div, .quick > div:not(.q-cols) > div { display: grid; gap: 18px; align-content: start; }
-.quick h3 { display: flex; align-items: baseline; gap: 12px; font: 650 16px/1.3 inherit; font-family: inherit; margin-bottom: 8px; } .quick h3 span { margin-left: auto; font-weight: 450; font-size: 14.5px; text-align: right; color: color-mix(in oklab, var(--paper) 84%, var(--room)); }
-.quick .pick { display: flex; width: 100%; padding: 4px; border-radius: 14px; background: color-mix(in oklab, var(--paper) 9%, transparent); }
-.quick .pick button { flex: 1 0 auto; min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 15.5px; } .quick .pick button:hover:not(:disabled) { background: color-mix(in oklab, var(--lamp) 20%, transparent); }
-.quick .pick [aria-pressed="true"], .quick .pick [aria-pressed="true"]:hover:not(:disabled) { background: var(--lamp); color: var(--ink); }
-.q-models { display: grid; gap: 2px; max-height: 268px; overflow-y: auto; scrollbar-width: thin; margin: 0 -8px; }
-.q-models button { display: grid; grid-template-columns: 18px 1fr; gap: 0 12px; align-items: center; text-align: left; padding: 8px; border-radius: 12px; line-height: 1.35; }
-.q-models button:hover { background: color-mix(in oklab, var(--lamp) 16%, transparent); }
-.q-models i { grid-row: span 2; width: 18px; height: 18px; border-radius: 50%; border: 2px solid color-mix(in oklab, var(--paper) 55%, transparent); } .q-models [aria-checked="true"] i { border: 5.5px solid var(--lamp); }
-.q-models small, .pop .q-models [aria-checked="true"] small { font-size: 14.5px; color: color-mix(in oklab, var(--paper) 86%, var(--room)); }
-.q-shapes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.q-shapes button { display: grid; grid-template-rows: 26px auto; justify-items: center; align-items: center; gap: 6px; padding: 9px 0 6px; border-radius: 12px; font-size: 14.5px; font-weight: 600; background: color-mix(in oklab, var(--paper) 9%, transparent); transition: background .25s, color .25s; }
-.q-shapes button:hover { background: color-mix(in oklab, var(--lamp) 20%, transparent); } .q-shapes [aria-pressed="true"], .q-shapes [aria-pressed="true"]:hover { background: var(--lamp); color: var(--ink); }
-.q-shapes i { width: calc(23px * pow(var(--r), .5)); aspect-ratio: var(--r); border: 2px solid currentColor; border-radius: 4px; }
-.q-voices { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 190px; overflow-y: auto; scrollbar-width: thin; }
-.q-voices button { display: grid; text-align: left; padding: 8px 12px; border-radius: 12px; line-height: 1.3; } .q-voices small { font-size: 14px; } .q-voices button:hover { background: color-mix(in oklab, var(--lamp) 16%, transparent); }
-.q-voices [aria-pressed="true"], .q-voices [aria-pressed="true"]:hover { background: var(--lamp); color: var(--ink); } .q-voices [aria-pressed="true"] small { color: var(--ink); }
-.quick footer { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; margin: 18px -20px 0; padding: 12px 20px; background: color-mix(in oklab, var(--room) 91%, white); border-top: 1px solid color-mix(in oklab, var(--paper) 16%, transparent); } .quick footer .btn { min-height: 44px; }
-@media (max-width: 860px) {      /* on a phone the settings come up from the bottom edge */
-  .pop.quickbox { inset: auto 0 0 !important; width: 100%; max-width: none; max-height: 88svh !important; border-radius: 22px 22px 0 0; padding: 18px 16px 0; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .55); }
-  .q-cols { grid-template-columns: minmax(0, 1fr); gap: 18px; } .q-models { max-height: none; } .quick footer { margin: 18px -16px 0; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
-}
-
 /* ---------- smaller screens ---------- */
 @media (max-width: 1180px) {
-  .hero { height: auto; min-height: 100svh; max-height: none; padding-top: 128px; }
-  .now { grid-template-columns: 1fr auto; } .strip { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+  .hero { height: auto; min-height: 100svh; max-height: none; align-items: end; padding-top: 300px; } .now { justify-self: center; width: min(100%, 760px); margin-top: 20px; }
 }
 @media (max-width: 760px) {
   body { font-size: 16.5px; }
-  .hero { padding: 124px 14px 22px; }
-  .hero::after { background: linear-gradient(to top, var(--room), color-mix(in oklab, var(--room) 62%, transparent) 46%, color-mix(in oklab, var(--room) 44%, transparent)); }
-  .hero .lede { margin: 12px 0 20px; }
-  .composer { grid-template-columns: minmax(0, 1fr); padding: 10px; } .modes button { padding: 0 8px; flex: 1; justify-content: center; }
-  .words { grid-row: 2; } .composer-end { grid-row: 4; } .chip.setup { grid-row: 3; justify-self: stretch; justify-content: flex-start; border-radius: 13px; } .chip.setup > span { margin-right: auto; } .words textarea { font-size: 17px; height: 118px; }
-  .composer-end { flex-wrap: wrap; gap: 8px; margin-top: 8px; } .composer-end p { order: 3; flex: 1 0 100%; padding: 2px 6px 0 !important; text-align: center; font-size: 14.5px; } .composer-end .btn { flex: 1; }
-  .starts { flex-wrap: nowrap; justify-content: flex-start; width: calc(100% + 28px); margin: 14px -14px 0; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
-  .strip li { flex: 1; } .strip button { width: 100%; aspect-ratio: 1; }
-  .quick .pick button { padding: 0 6px; }
+  .hero { padding-top: 262px; padding-bottom: 24px; } .hero-l { text-align: left; }
+  .screen { height: 500px; } .hero::after { inset: 0 0 auto; height: 501px; background: linear-gradient(to top, var(--room) 6%, color-mix(in oklab, var(--room) 70%, transparent) 40%, transparent 68%); }
+  .hero .lede { margin: 12px 0 18px; } .strip button { aspect-ratio: 1; } .hero .lede { text-wrap: pretty; } .setup { gap: 6px; padding: 4px 0 10px; } .setup .chip { padding: 0 11px; gap: 6px; } .setup .chip > .ic:first-child { display: none; }
+  .modes button { padding: 0 12px; flex: 1; justify-content: center; }
+  .composer-end p { display: none; } .composer-end { padding-left: 0; } .composer-end .btn { width: 100%; }
 }
-@media (max-height: 800px) and (min-width: 1181px) { .hero { padding-top: 76px; padding-bottom: 18px; min-height: 660px; } .hero h1 { font-size: clamp(30px, 3.2vw, 46px); } .hero .lede { margin: 10px 0 18px; } .words textarea { height: 76px; } .starts { margin-top: 14px; } .now { margin-top: 14px; } .strip button { width: 80px; } }
+@media (max-height: 800px) and (min-width: 1181px) { h1 { font-size: clamp(36px, 4.4vw, 66px); } .composer textarea { height: 66px; padding-bottom: 0; margin-bottom: 8px; } .hero { padding: 76px var(--gut) 24px; } .hero .lede { margin: 12px auto 18px; } .now { margin-top: 14px; } }
