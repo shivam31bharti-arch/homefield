@@ -3,7 +3,8 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { useStore } from "../../src/store";
 import { CLIPS, EXAMPLES, pic } from "./clips";
 import { JobMenu } from "./create";
-import { canFix, canStop, factsOf, friendly, kindOf, NAME, nextSteps, TOOL_ORDER, titleOf, wait, where, working } from "./logic";
+import { canFix, factsOf, friendly, kindOf, NAME, nextSteps, TOOL_ORDER, titleOf, wait, where, working } from "./logic";
+import { canStop, fileName, startsNow } from "../../src/tools";
 import { SITE } from "./site";
 import { Clock, Dialog, Icon, LazyClip, Pick, player, usePlayer, Wave } from "./ui";
 
@@ -15,12 +16,13 @@ const shapeOf = (j) => { const k = kindOf(j); if (k === "audio") return 1.6; con
 
 // ------------------------------------------------------------------ one tile
 function Tile({ j, ids }) {
-  const { setModal, jobAction } = useStore();
+  const { setModal, jobAction, jobList } = useStore();
   const p = usePlayer();
   const [real, setReal] = useState(0);            // its real shape, known once it is loaded
   const out = j.outputs?.[0], kind = kindOf(j), done = j.status === "done" && out, on = done && p.owner === out.url && p.on;
   const r = Math.min(2.4, Math.max(0.5, real || shapeOf(j)));
   const load = (e) => { const el = e.target, a = (el.videoWidth || el.naturalWidth) / (el.videoHeight || el.naturalHeight); if (a && kind !== "audio") setReal(a); };
+  const first = startsNow(j, jobList);
   const name = titleOf(j), art = pic(EXAMPLES[j.tool]?.[0] || "tiger");
   return <li className={`k-${kind}`} style={{ "--r": r }}>
     {done ? <>
@@ -30,8 +32,8 @@ function Tile({ j, ids }) {
       </button>
       {kind === "audio" && <button type="button" className="round playit" aria-label={`${on ? "Pause" : "Play"}: ${name}`} onClick={() => player.toggle(out.url)}><Icon name={on ? "pause" : "play"} size={22} /></button>}
       {kind === "video" && <Icon name="play" size={16} className="t-ic" />}
-      <a className="round saveit" href={out.url} download aria-label={`Save: ${name}`} title="Save"><Icon name="down" size={18} /></a>
-    </> : working(j) ? <div className="plain"><strong>{j.status === "queued" ? "Next" : `${Math.round((j.progress || 0) * 100)}%`}</strong><b>{name}</b><small>{j.message || j.model_name}</small>{canStop(j) && <button type="button" className="link" onClick={() => jobAction(j, "cancel")}>{j.status === "queued" ? "Cancel" : "Stop"}</button>}</div>
+      <a className="round saveit" href={out.url} download={fileName(j, out)} aria-label={`Save: ${name}`} title="Save"><Icon name="down" size={18} /></a>
+    </> : working(j) ? <div className="plain"><strong>{j.status === "queued" && !first ? "Next" : `${Math.round((j.progress || 0) * 100)}%`}</strong><b>{name}</b><small>{first ? "Starting" : j.message || j.model_name}</small>{canStop(j) && <button type="button" className="link" onClick={() => jobAction(j, "cancel")}>{j.status === "queued" ? "Cancel" : "Stop"}</button>}</div>
       : <div className="plain"><b>{name}</b><small>{j.model_name}. {friendly(j.error)[0]}</small><span><button type="button" className="link" onClick={() => jobAction(j, "retry")}>Try again</button><button type="button" className="link" onClick={() => setModal({ type: "delete", id: j.id })}>Delete</button></span></div>}
   </li>;
 }
@@ -65,7 +67,7 @@ export function Viewer({ id, list }) {
   const ids = (list?.length ? list : [id]).filter((x) => jobs.has(x)), at = ids.indexOf(cur), j = jobs.get(cur);
   const close = () => { player.stop(); setModal(null); };
   const step = (d) => { const next = ids[at + d]; if (next) { player.stop(); setCur(next); setN(0); } };
-  const keys = useEffectEvent((e) => { if (e.target.matches?.("video,input,textarea")) return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+  const keys = useEffectEvent((e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d || e.target.matches?.("input,textarea")) return; e.preventDefault(); step(d); });      // also with the focus on a video, which would jump 5 seconds instead
   useEffect(() => { const f = (e) => keys(e); addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
   const p = usePlayer();
   if (!j) return null;
@@ -82,7 +84,7 @@ export function Viewer({ id, list }) {
     <aside>
       <header><div><h2>{titleOf(j)}</h2><p>{j.model_name}, {where(j)}</p></div><button type="button" className="round" aria-label="Close" onClick={close}><Icon name="x" size={20} /></button></header>
       <div className="v-go">
-        {o && <a className="btn lamp" href={o.url} download><Icon name="down" size={20} />Save</a>}
+        {o && <a className="btn lamp" href={o.url} download={fileName(j, o, n)}><Icon name="down" size={20} />Save</a>}
         {canFix(j) && <button type="button" className="btn line" onClick={() => setModal({ type: "fix", id: j.id })}><Icon name="redo" size={18} />Fix it</button>}
         <JobMenu j={j} skip={9} back={{ type: "viewer", id: cur, list: ids }} />
       </div>

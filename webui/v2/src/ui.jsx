@@ -121,7 +121,13 @@ export function Choice({ icon, name, value, options, onPick, lit, none }) {
 // ------------------------------------------------------------------ sheets (native dialog: focus stays inside, Escape closes)
 export function Dialog({ label, onClose, className = "", children }) {
   const ref = useRef(null);
-  useLayoutEffect(() => { const d = ref.current; if (!d.open) d.showModal(); return () => d.close(); }, []);    // closed before it leaves the page, so focus goes back
+  useLayoutEffect(() => {
+    const d = ref.current;
+    if (!d.open) d.showModal();
+    const first = d.querySelector("[data-focus]");      // opening the window puts the focus on its first button: the field that was asked for wins
+    if (first) { first.focus(); first.scrollIntoView({ block: "center" }); }
+    return () => d.close();      // closed before it leaves the page, so focus goes back
+  }, []);
   return <dialog ref={ref} className={className} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }} onPointerDown={(e) => { if (e.target === ref.current) onClose(); }}>{children}</dialog>;
 }
 export function Sheet({ title, sub, onClose, className = "", children, foot }) {

@@ -532,6 +532,13 @@ def prepare_workflow(model: dict, mode_name: str, params: dict, files: dict[str,
             if n["id"] == node_id and isinstance(n.get("widgets_values"), list) and idx < len(n["widgets_values"]):
                 n["widgets_values"][idx] = value
 
+    # `node_widgets: {224: [cpu, int8]}` in models.yaml: other settings for a node, also one inside a subgraph (no slot reaches those)
+    own = mode.get("node_widgets") or {}
+    for nodes in [wf["nodes"], *(sg.get("nodes") or [] for sg in (wf.get("definitions") or {}).get("subgraphs") or [])]:
+        for n in nodes:
+            if n["id"] in own:
+                n["widgets_values"] = list(own[n["id"]])
+
     job_dir.mkdir(parents=True, exist_ok=True)
     wf_path = job_dir / "workflow.json"
     wf_path.write_text(json.dumps(wf), encoding="utf-8")

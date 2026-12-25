@@ -27,8 +27,6 @@ export const mmss = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String
 export const gb = (n) => `${n < 10 ? Math.round(n * 10) / 10 : Math.round(n)} GB`;
 
 export const working = (j) => j.status === "queued" || j.status === "running";
-// Queued jobs can always be cancelled; a running one only on this PC (voices finish in seconds).
-export const canStop = (j) => j.status === "queued" || (j.status === "running" && j.backend === "local" && j.tool !== "voice");
 export const where = (j) => (j.backend === "local" ? (SITE ? "on our test PC" : "on this PC") : `on ${providerName(j.backend)}`);
 export const kindOf = (j) => j.outputs?.[0]?.kind || (["voice", "music"].includes(j.tool) ? "audio" : ["video", "motion", "lipsync"].includes(j.tool) ? "video" : "image");
 
@@ -64,7 +62,7 @@ export function friendly(raw) {
   if (/reports 0 installed options|not in list/.test(advice)) return ["A model file is missing. Type /fix in OpenCode to download it again, then try again.", advice];
   if (/has no attribute|Traceback|unexpected keyword|object is not/.test(advice)) return ["The model stopped with an error. Try again, or type /fix in OpenCode.", advice];
   if (/^\s*[{[]/.test(advice)) return ["The engine refused this job. Try again, or type /fix in OpenCode.", advice];
-  const clean = advice.replace(/\s*(for url:)?\s*https?:\/\/\S+/g, "").replace(/\b\w*(Error|Exception): /g, "").trim();
+  const clean = advice.replace(/Press Rerun\./, "Press Try again.").replace(/\s*(for url:)?\s*https?:\/\/\S+/g, "").replace(/\b\w*(Error|Exception): /g, "").trim();
   return [clean.slice(0, 220), details || (clean === advice ? "" : advice)];
 }
 
@@ -72,26 +70,30 @@ export function friendly(raw) {
 export const presetsFor = (cat, tool, modelId, mode) => (cat?.presets?.[tool] || []).filter((p) =>
   !(p.group === "camera" && mode.choices?.camera) && (!p.applies_to || p.applies_to.some((a) => a === modelId || a === `${modelId}:${mode.id}`)));
 
-export const presetOn = (p, sel) => { const t = sel.params.prompt || ""; return p.append ? t.trim().endsWith(p.append) : sel.preset?.id === p.id && t === sel.preset.out; };
+// Two kinds: a template wraps the user's own words; an `append` look or camera move is one sentence that can stand anywhere in
+// them. `all` = every preset of this page, so one can be added or taken out whatever came after it.
+const cut = (text, list) => list.reduce((t, q) => (t.includes(q.append) ? t.replace(q.append, "").replace(/ {2,}/g, " ").trim() : t), text);
+const sentences = (text, all) => all.filter((q) => q.append && text.includes(q.append)).sort((a, b) => text.indexOf(a.append) - text.indexOf(b.append));
+const add = (text, list) => list.reduce((t, q) => (t ? `${t.replace(/[.,;]?$/, ".")} ${q.append}` : q.append), text.trim());
+const bare = (text, all) => cut(text, sentences(text, all)).trim().replace(/[.,;]+$/, "");
 
-// A template wraps the user's own words; an `append` look adds one sentence and takes the place of another from its group.
+export const presetOn = (p, sel, all) => { const t = sel.params.prompt || ""; return p.append ? t.includes(p.append) : sel.preset?.id === p.id && bare(t, all) === bare(sel.preset.out, all); };
+
 // sel.preset keeps the words from before, so a second look never wraps the first one.
-export function putPreset(sel, p, group) {
+export function putPreset(sel, p, group, all) {
   const now = sel.params.prompt || "";
-  if (p.template) {
-    const raw = sel.preset && now === sel.preset.out ? sel.preset.raw : now;
-    const out = p.template.replace("{prompt}", raw.trim() || p.example || "").replace(/\s+\.\s*$/, ".").trim();
-    sel.params.prompt = out;
-    sel.preset = { id: p.id, raw, out };
-    return;
-  }
-  let base = now.trim();
-  for (const q of group) if (q.append && base.endsWith(q.append)) base = base.slice(0, -q.append.length).trim();
-  sel.params.prompt = base ? `${base.replace(/[.,;]?$/, ".")} ${p.append}`.replace(/\.\./g, ".") : p.append;
+  if (p.append) { sel.params.prompt = add(cut(now, group.filter((q) => q.append)), [p]); return; }
+  const kept = sentences(now, all), on = sel.preset && bare(now, all) === bare(sel.preset.out, all), raw = on ? sel.preset.raw : cut(now, kept);
+  const out = p.template.replace("{prompt}", () => raw.trim() || p.example || "").replace(/\s+\.\s*$/, ".").trim();
+  sel.params.prompt = kept.length ? add(out, kept) : out;
+  sel.preset = { id: p.id, raw, out };
 }
-export function dropPreset(sel, p) {
-  if (p.append) sel.params.prompt = (sel.params.prompt || "").trim().slice(0, -p.append.length).trim();
-  else { sel.params.prompt = sel.preset?.raw || ""; sel.preset = null; }
+export function dropPreset(sel, p, all) {
+  const now = sel.params.prompt || "";
+  if (p.append) { sel.params.prompt = cut(now, [p]); return; }
+  const kept = sentences(now, all), raw = sel.preset?.raw || "";
+  sel.params.prompt = kept.length ? add(raw, kept) : raw;
+  sel.preset = null;
 }
 
 // "Best quality" and "Fastest" among the free models that can really be used here.

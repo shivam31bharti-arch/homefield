@@ -3,10 +3,10 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { shortGpu } from "../../src/api";
 import { useStore } from "../../src/store";
-import { ACCEPT, ASPECTS, estimateCost, fitsGpu, isPaid, longest, money, needsConsent, QUALITY, SLOT_KEYS, slotLabel, voiceLabel } from "../../src/tools";
+import { ACCEPT, ASPECTS, canStop, estimateCost, fileName, fitsGpu, isPaid, longest, money, needsConsent, QUALITY, SLOT_KEYS, slotKind, slotLabel, startsNow, voiceLabel } from "../../src/tools";
 import { at, CLIPS, EXAMPLES, film, modelArt, pic, PRESET_ART, PRESET_ICON, SHAPE, sound } from "./clips";
 import { paletteOf, setLight } from "./light";
-import { auto, canFix, canStop, friendly, gb, kindOf, NAME, nextSteps, presetOn, presetsFor, putPreset, dropPreset, readiness, tagsOf, titleOf, wait, where, working } from "./logic";
+import { auto, canFix, friendly, gb, kindOf, NAME, nextSteps, presetOn, presetsFor, putPreset, dropPreset, readiness, tagsOf, titleOf, wait, where, working } from "./logic";
 import { SITE } from "./site";
 import { Choice, Clock, Icon, LazyClip, Menu, Pick, player, useCalm, useLeft, usePlayer, Wave } from "./ui";
 
@@ -15,7 +15,6 @@ const WAY = { t2i: "From words", style_ref: "Copy a style", edit: "Change with w
               motion: "Copy the moves", restyle: "Restyle a clip", replace: "Swap a person", avatar: "One person", duet: "Two people", song: "Song", sfx: "Sound effect", image: "Picture", video: "Clip", smooth: "Smoother" };
 const SHAPES = { "1:1": ["Square", "square"], "16:9": ["Wide", "wide"], "9:16": ["Tall", "ratio"], "4:3": ["Classic", "wide"], "3:4": ["Portrait", "ratio"], "21:9": ["Cinema", "cinema"] };
 const long = (d) => (d >= 60 ? `${d / 60} min` : `${d} seconds`);
-const inputOf = (k) => ACCEPT[k].split("/")[0];
 const RUNS = (x) => !["locked", "nodisk", "paidkey"].includes(x.st);
 
 // ------------------------------------------------------------------ the big screen
@@ -37,11 +36,11 @@ function Glow({ media, watch, moving }) {
 }
 
 function Working({ j }) {
-  const { jobAction } = useStore();
-  const left = useLeft(j), pct = Math.round((j.progress || 0) * 100), waiting = j.status === "queued";
+  const { jobAction, jobList } = useStore();
+  const left = useLeft(j), pct = Math.round((j.progress || 0) * 100), waiting = j.status === "queued", first = startsNow(j, jobList);
   return <div className="step">
-    <strong>{waiting ? "Waiting its turn" : `${pct}%`}</strong>
-    <span>{waiting ? j.message || "It starts when the job before it is done." : j.message || "Working"}</span>
+    <strong>{waiting ? (first ? "Starting" : "Waiting its turn") : `${pct}%`}</strong>
+    <span>{waiting ? (first ? "The model is getting ready." : "It starts when the job before it is done.") : j.message || "Working"}</span>
     <i role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} style={{ "--p": `${Math.max(2, pct)}%` }} />
     {left != null && <span>{left < 4 ? "Almost done" : `About ${wait(left)} left`}</span>}
     {canStop(j) && <button type="button" className="btn dark" onClick={() => jobAction(j, "cancel")}><Icon name="stop" size={18} />{waiting ? "Cancel" : "Stop"}</button>}
@@ -118,7 +117,7 @@ function Stage({ tool, j, ex, onWords }) {
         {hasSound && <button type="button" className="sq" aria-pressed={vid.loud} aria-label={vid.loud ? "Turn the sound off" : "Turn the sound on"} title={vid.loud ? "Sound off" : "Sound on"} onClick={() => setVid((x) => ({ ...x, loud: !x.loud }))}><Icon name={vid.loud ? "volume" : "mute"} size={20} /></button>}
         {c?.words && tool !== "upscale" && <button type="button" onClick={() => onWords(c)}><Icon name="text" size={18} />Use these words</button>}
         {out && <>
-          <a href={out.url} download><Icon name="down" size={18} />Save</a>
+          <a href={out.url} download={fileName(j, out)}><Icon name="down" size={18} />Save</a>
           {canFix(j) && <button type="button" onClick={() => setModal({ type: "fix", id: j.id })}><Icon name="redo" size={18} />Fix it</button>}
           {steps.slice(0, 1).map(([a, l, ic]) => <button key={a} type="button" onClick={() => jobAction(j, a)}><Icon name={ic} size={18} />{l}</button>)}
           <button type="button" onClick={() => setModal({ type: "viewer", id: j.id })}><Icon name="info" size={18} />Details</button>
@@ -150,9 +149,10 @@ export function JobMenu({ j, skip = 0, icon = "more", back }) {
 
 // ------------------------------------------------------------------ results and examples beside the screen
 function Rail({ tool, mine, job, ex, onPick }) {
+  const { jobList } = useStore();
   const thumb = (j) => {
     const out = j.outputs?.[0];
-    if (working(j)) return <span className="t-run"><b>{j.status === "queued" ? "Next" : `${Math.round((j.progress || 0) * 100)}%`}</b></span>;
+    if (working(j)) return <span className="t-run"><b>{j.status === "queued" && !startsNow(j, jobList) ? "Next" : `${Math.round((j.progress || 0) * 100)}%`}</b></span>;
     if (j.status === "failed" || !out) return <span className="t-bad"><Icon name="info" size={20} />Didn&apos;t work</span>;
     if (out.kind === "image") return <img src={out.url} alt="" loading="lazy" />;
     if (out.kind === "video") return <><LazyClip src={out.url} /><Icon name="play" size={16} className="t-ic" /></>;
@@ -205,10 +205,10 @@ function LookMenus({ tool, r }) {
   const { cat, patchSel } = useStore();
   const list = presetsFor(cat, tool, r.o.id, r.mode);
   return [...new Set(list.map((p) => p.group || "look"))].map((g) => {
-    const here = list.filter((p) => (p.group || "look") === g), on = here.find((p) => presetOn(p, r.s)), name = g === "camera" ? "Camera" : tool === "music" ? "Style" : "Look", art = here.some((p) => PRESET_ART[p.id]);
+    const here = list.filter((p) => (p.group || "look") === g), on = here.find((p) => presetOn(p, r.s, list)), name = g === "camera" ? "Camera" : tool === "music" ? "Style" : "Look", art = here.some((p) => PRESET_ART[p.id]);
     return <Menu key={g} icon={g === "camera" ? "film" : "wand"} name={name} label={on?.name || name} lit={!!on} wide={art ? "looks" : "names"}>{(close) => <div role="menu" aria-label={name}>
-      <button type="button" role="menuitemradio" aria-checked={!on} onClick={() => { if (on) patchSel(tool, (x) => dropPreset(x, on)); close(); }}>{art && <i><Icon name="x" size={22} /></i>}<b>{g === "camera" ? "No camera move" : `No ${name.toLowerCase()}`}</b></button>
-      {here.map((p) => <button key={p.id} type="button" role="menuitemradio" aria-checked={p === on} title={p.template || p.append} onClick={() => { patchSel(tool, (x) => putPreset(x, p, here)); close(); }}>
+      <button type="button" role="menuitemradio" aria-checked={!on} onClick={() => { if (on) patchSel(tool, (x) => dropPreset(x, on, list)); close(); }}>{art && <i><Icon name="x" size={22} /></i>}<b>{g === "camera" ? "No camera move" : `No ${name.toLowerCase()}`}</b></button>
+      {here.map((p) => <button key={p.id} type="button" role="menuitemradio" aria-checked={p === on} title={p.template || p.append} onClick={() => { patchSel(tool, (x) => putPreset(x, p, here, list)); close(); }}>
         {art && (PRESET_ART[p.id] ? <img src={at(`${PRESET_ART[p.id]}.webp`)} alt="" loading="lazy" /> : <i><Icon name={PRESET_ICON[p.id] || "wand"} size={22} /></i>)}<b>{p.name}</b></button>)}</div>}</Menu>;
   });
 }
@@ -303,7 +303,7 @@ function Chips({ tool, r }) {
 }
 
 function Notes({ tool, r }) {
-  const { state, patchSel, howLong, setModal } = useStore();
+  const { state, chooseModel, patchSel, howLong, setModal, tabModels } = useStore();
   const { s, o, mode, inputs, durations, local } = r, p = s.params, here = local && s.backend !== "kaggle", list = [];
   const add = (key, icon, text, bad) => list.push(<p key={key} className={bad ? "bad" : undefined}><Icon name={icon} size={18} /><span>{text}</span></p>);
   if (needsConsent(tool, mode.id)) list.push(<label key="ok" className="agree"><input type="checkbox" checked={!!s.consent} onChange={(e) => patchSel(tool, (x) => { x.consent = e.target.checked; })} /><span>The people in these photos and videos agreed to this (or it&apos;s me). I&apos;ll label the result as AI-made.</span></label>);
@@ -316,6 +316,10 @@ function Notes({ tool, r }) {
     const secs = howLong(o, mode, p), quick = howLong(o, mode, { ...p, quality: "draft" });
     if (secs > 420 || (secs == null && o.tight?.length && p.quality === "high" && Number(p.duration) >= 8))
       add("slow", "clock", <>{secs ? `This takes about ${wait(secs)} on your PC.` : "Long clips in High are slow on your graphics card."} Try it in Draft first{quick ? ` (about ${wait(quick)})` : ""}. <button type="button" className="link" onClick={() => patchSel(tool, (x) => { x.params.quality = "draft"; })}>Switch to Draft</button></>);
+  }
+  if (mode.clip_secs && here) {
+    const q = tabModels(tool, r.tab).find((x) => x.o.id === mode.quicker && RUNS(x)), secs = q && howLong(q.o, q.mode, p);
+    add("first", "clock", <>It copies about the first {mode.clip_secs} seconds of your clip.{q && <> For a quicker try, <button type="button" className="link" onClick={() => chooseModel(tool, q.o, r.tab.id)}>use {q.o.name}</button>{secs ? ` (about ${wait(secs)})` : ""}.</>}</>);
   }
   if (mode.max_clip && here) add("clip", "clock", `This PC can take up to ${[["540p", 0.518], ["720p", 0.922], ["Full HD", 2.074]].map(([n, mp]) => `${Math.floor(mode.max_clip / mp + 0.01)} seconds at ${n}`).join(", ").replace(/, ([^,]*)$/, " or $1")}. Cut a longer clip into parts.`);
   if (tool === "voice" && o.id === "voxcpm2") add("vox", "mic", "Describe the voice in brackets first: (A calm, deep male voice) Hello and welcome.");
@@ -373,13 +377,13 @@ export function Create({ tool }) {
 
   // A file dropped or pasted anywhere goes to the first place that takes it.
   const take = (f) => {
-    const kind = f.type.split("/")[0], fits = SLOT_KEYS.filter((k) => r.inputs.has(k) && inputOf(k) === kind), k = fits.find((x) => !r.s.files[x]) || fits[0];
+    const kind = f.type.split("/")[0], fits = SLOT_KEYS.filter((k) => r.inputs.has(k) && slotKind(k) === kind), k = fits.find((x) => !r.s.files[x]) || fits[0];
     if (k) { upload(tool, k, f); return; }
     if (tool === "image" && kind === "image") { upload("edit", "image", f); go("edit"); return; }
-    const tab = tabsOf(tool).find((x) => tabModels(tool, x).some((m) => RUNS(m) && m.mode.inputs.some((i) => SLOT_KEYS.includes(i) && inputOf(i) === kind)));
+    const tab = tabsOf(tool).find((x) => tabModels(tool, x).some((m) => RUNS(m) && m.mode.inputs.some((i) => SLOT_KEYS.includes(i) && slotKind(i) === kind)));
     if (!tab) { toast("This page can't use that file.", "bad"); return; }
     chooseTab(tool, tab.id);
-    upload(tool, SLOT_KEYS.find((i) => inputOf(i) === kind), f);
+    upload(tool, SLOT_KEYS.find((i) => slotKind(i) === kind), f);
   };
   const paste = useEffectEvent((e) => { const f = [...(e.clipboardData?.files || [])][0]; if (f && r) { e.preventDefault(); take(f); } });
   useEffect(() => { const f = (e) => paste(e); document.addEventListener("paste", f); return () => document.removeEventListener("paste", f); }, []);
@@ -393,7 +397,9 @@ export function Create({ tool }) {
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) take(f); }}>
       <h1 className="sr">{t.h}</h1>
       <section className={`stage ${job && working(job) && !ex ? "busy" : ""}`} aria-label="Result"><Stage key={ex || job.id} tool={tool} j={ex ? null : job} ex={ex} onWords={useWords} /></section>
-      <form className="desk" onSubmit={(e) => { e.preventDefault(); make(); }}>
+      {/* The small windows (Ideas, Seed) are forms too, and React passes their Enter on to this one: only its own button starts a job. */}
+      <form className="desk" onSubmit={(e) => { e.preventDefault(); if (e.target === e.currentTarget) make(); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && e.target.matches("input") && e.currentTarget.contains(e.target)) e.preventDefault(); }}>
         {(tabs.length > 1 || wants) && <div className="ways">
           {tabs.length > 1 && <Pick label="How to start" value={r.tab.id} onPick={(x) => chooseTab(tool, x)} options={tabs.map((x) => { const list = tabModels(tool, x); return [x.id, WAY[x.id], !list.some(RUNS) && x.id !== r.tab.id && (list.find((m) => m.st === "locked")?.o.why_not || "Needs free disk space")]; })} />}
           {wants && <div className="help"><IdeasMenu tool={tool} r={r} /><Improve tool={tool} r={r} /></div>}

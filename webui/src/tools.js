@@ -132,6 +132,8 @@ export const SLOT_LABEL = {
 export const slotLabel = (key, modeId) => (SLOT_LABEL[key] || {})[modeId] || (SLOT_LABEL[key] || {}).default || key;
 export const ACCEPT = { image: "image/*", image2: "image/*", video: "video/*", audio: "audio/*", audio2: "audio/*" };
 export const SLOT_KEYS = ["image", "image2", "video", "audio", "audio2"];
+export const slotKind = (key) => ACCEPT[key].split("/")[0];
+export const KIND_WORD = { image: "a picture", video: "a video", audio: "a sound file" };
 
 export const ASPECTS = ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"];
 export const QUALITY = [["draft", "Draft", "Fastest"], ["standard", "Standard", "Balanced"], ["high", "High", "Sharpest, slower"]];
@@ -201,6 +203,24 @@ export function estimateCost(o, params = {}, count = 1) {
   if (!seconds) return null;
   return rate * seconds * Math.max(1, Number(count) || 1);
 }
+// A name for a saved file that says what it is: "a-fox-in-a-misty-forest-2026-12-26-1432.png"
+const NO_WORDS = { cutout: "cut-out", image: "sharper-picture", video: "sharper-clip", video2x: "sharper-clip", video4x: "sharper-clip", smooth: "smoother-clip" };
+export function fileName(j, out, i = 0) {
+  const words = (j.params?.prompt || "").replace(/^\([^)]*\)\s*/, "").normalize("NFC").toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{M}\p{N}\u200c\u200d]+/gu) || [];
+  const d = j.created && new Date(j.created * 1000), two = (n) => String(n).padStart(2, "0");
+  const when = d && `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}`;
+  let name = "";
+  for (const w of words.slice(0, 7)) { if (name.length + w.length > 44) break; name += (name && "-") + w; }
+  return `${[name || NO_WORDS[j.mode] || j.tool || "homefield", when, i > 0 && i + 1].filter(Boolean).join("-")}.${(out.name || out.url).split(".").pop()}`;
+}
+
+// A queued job that nothing is waiting for: it starts this moment. One job at a time per place (three for paid services).
+const lane = (j) => (isPaid(j.backend) ? "paid" : j.backend);
+export const startsNow = (j, jobs) => j.status === "queued" && jobs.filter((x) => x.id !== j.id && lane(x) === lane(j)
+  && (x.status === "running" || (x.status === "queued" && x.created < j.created))).length < (lane(j) === "paid" ? 3 : 1);
+// Queued jobs can always be cancelled; a running one only on this PC.
+export const canStop = (j) => j.status === "queued" || (j.status === "running" && j.backend === "local");
+
 export const isPaid = (backend) => !["local", "kaggle"].includes(backend);
 export const money = (x) => `$${x < 0.1 ? x.toFixed(3) : x.toFixed(2)}`;
 

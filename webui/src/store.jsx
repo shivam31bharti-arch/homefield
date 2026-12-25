@@ -1,7 +1,7 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { estimateCost, estimateSecs, fitParams, isPaid, modeFor, modelsFor, money, needsConsent, providerName, runState, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
+import { estimateCost, estimateSecs, fitParams, isPaid, KIND_WORD, modeFor, modelsFor, money, needsConsent, providerName, runState, slotKind, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
@@ -10,6 +10,8 @@ const LS_SEL = "hf.sel.v2";
 const LS_REFS = "hf.refs.v1";
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const clone = (x) => JSON.parse(JSON.stringify(x));
+// The answer to "make this" can arrive after the live update that says it already started: the newest news about a job stays.
+const withJobs = (m, list) => { const n = new Map(m); for (const j of list) if ((j.updated || 0) >= (m.get(j.id)?.updated || 0)) n.set(j.id, j); return n; };
 
 const ROUTES = new Set(["explore", "assets", "models", ...TOOLS]);
 const parseRoute = () => {
@@ -62,7 +64,7 @@ export function StoreProvider({ children }) {
         const msg = JSON.parse(ev.data);
         if (msg.type === "job") {
           const before = jobsRef.current.get(msg.job.id);
-          setJobs((m) => new Map(m).set(msg.job.id, msg.job));
+          setJobs((m) => withJobs(m, [msg.job]));
           if (before && before.status !== "done" && msg.job.status === "done") toast(`${msg.job.model_name}: done`, "good");
           if (before && before.status !== "failed" && msg.job.status === "failed")
             toast(`${msg.job.model_name} failed: ${(msg.job.error || "").split(" Details: ")[0]}`.slice(0, 300), "bad");
@@ -189,11 +191,14 @@ export function StoreProvider({ children }) {
   const go = useCallback((r) => { location.hash = `#/${r}`; }, []);
 
   const upload = useCallback(async (tool, key, file) => {
+    const want = slotKind(key), kind = (file.type || "").split("/")[0];
+    if (KIND_WORD[kind] && kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[kind]}.`, "bad"); return; }
     const fd = new FormData();
     fd.append("file", file);
     toast(`Uploading ${file.name}…`);
     try {
       const r = await api("/api/upload", { method: "POST", body: fd });
+      if (r.kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[r.kind]}.`, "bad"); return; }
       patchSel(tool, (s) => { s.files[key] = r.id; s.previews[key] = { url: r.url, kind: r.kind, name: file.name }; });
     } catch (e) { toast(e.message, "bad"); }
   }, [patchSel, toast]);
@@ -227,7 +232,7 @@ export function StoreProvider({ children }) {
                    backend: o.backend === "local" ? s.backend : o.backend, params, files, count };
     try {
       const res = await api("/api/jobs", { method: "POST", body });
-      setJobs((m) => { const n = new Map(m); res.jobs.forEach((j) => n.set(j.id, j)); return n; });
+      setJobs((m) => withJobs(m, res.jobs));
       if (Object.keys(s.previews || {}).length) {
         setRefs((x) => { const n = { ...x }; res.jobs.forEach((j) => { n[j.id] = s.previews; }); return n; });
       }
@@ -253,7 +258,7 @@ export function StoreProvider({ children }) {
         if (isPaid(j.backend)
             && !confirm(`Run this paid job again? ${providerName(j.backend)} charges your account again.`)) return;
         const r = await api(`/api/jobs/${j.id}/retry`, { method: "POST" });
-        setJobs((m) => { const n = new Map(m); r.jobs.forEach((x) => n.set(x.id, x)); return n; });
+        setJobs((m) => withJobs(m, r.jobs));
         if (refs[j.id]) setRefs((x) => ({ ...x, ...Object.fromEntries(r.jobs.map((n) => [n.id, refs[j.id]])) }));
         toast("Running it again");
       } else if (act === "cancel") {
@@ -311,7 +316,7 @@ export function StoreProvider({ children }) {
     try {
       const res = await api("/api/jobs", { method: "POST", body: { tool: j.tool, model: o.id, mode: o.backend === "local" ? mode.id : "default",
                                                                    backend, params, files: j.files || {}, count } });
-      setJobs((m) => { const n = new Map(m); res.jobs.forEach((x) => n.set(x.id, x)); return n; });
+      setJobs((m) => withJobs(m, res.jobs));
       if (refs[j.id]) setRefs((x) => ({ ...x, ...Object.fromEntries(res.jobs.map((n) => [n.id, refs[j.id]])) }));
       setModal(null);
       go(j.tool);
