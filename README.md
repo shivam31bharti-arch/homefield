@@ -87,7 +87,8 @@ Other commands in OpenCode: `/fix` (something broke), `/kaggle` (connect free GP
 <details><summary>Manual install (without OpenCode)</summary>
 
 ```bash
-git clone --depth 1 https://github.com/toolod-glitch/homefield.git homefield && cd homefield
+git clone --depth 1 https://github.com/toolod-glitch/homefield.git homefield
+cd homefield
 # Windows (PowerShell):  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
 # macOS / Linux:         sh scripts/bootstrap.sh
 uv run homefield recommend --use-cases photo,video_real,voice --country IN --priority balanced
@@ -97,6 +98,9 @@ uv run homefield test
 uv run homefield start
 ```
 </details>
+
+**To close Homefield,** close its black window, or press Ctrl+C in it. That also stops the engine and frees your graphics card.
+Closing only the browser tab leaves the studio on. If OpenCode started it, ask OpenCode to stop the studio, or quit OpenCode.
 
 ## Which version?
 | | Version 2 | Version 1 |
@@ -239,6 +243,8 @@ example data from `scripts/site_data.py` and no studio behind it.
 - **Video on your own PC needs an NVIDIA card with 8 GB or more.** On 8-12 GB cards the big video models borrow
   system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds. On cards under 16 GB, Wan Animate 2
   runs at 368×640 (its default 482×854 runs out of memory on 12 GB).
+- **Wan Animate 2 copies about the first 3 seconds of your clip**, however long the clip is: it always makes 81 frames. Cut your clip
+  so the move you want is at the start. Wan 2.2 5B Fun Control copies up to 5 seconds and is quicker.
 - **MiniMax H3 and LTX lip-sync on 8 GB cards** need 32 GB of RAM: at their busiest moment 30 GB was in use. H3 makes smaller clips
   there (up to 832×480).
 - **6 GB cards:** pictures, photo edits, background removal, photo enlarging and songs are offered, plus Wan camera
@@ -250,7 +256,7 @@ example data from `scripts/site_data.py` and no studio behind it.
 - **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). Real 8 GB and 6 GB cards, and AMD
   and Intel graphics cards, are not tested yet. What we know about small cards is in the [GPU memory record](docs/GPU-MEMORY.md).
 - **Lip sync** (LTX-2.3) works best with a head-and-shoulders photo looking at the camera. With a full-body photo the
-  face is small and the lips barely move. A 7-second clip takes about 2 minutes on an RTX 5070.
+  face is small and the lips barely move. A 7-second clip takes about 3 minutes on an RTX 5070.
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
 - **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
   a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.
