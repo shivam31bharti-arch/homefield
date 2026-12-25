@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import secrets
+import signal
 import threading
 import time
 import webbrowser
@@ -18,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .. import __version__, catalog, comfy, engine, prompts, recommend, safety, settings
 from .. import detect as detect_mod
-from . import guard
+from . import guard, media
 from .jobs import JOBS_DIR, UPLOADS, JobManager, check_spec, kind_of
 from .providers import kaggle as kaggle_p
 from .providers import paid as paid_p
@@ -48,7 +49,7 @@ async def _startup():
     prof = catalog.read_state("profile", {}) or {}
     small_mac = prof.get("runtime") == "mps" and int(prof.get("tier") or 0) <= 1
     if comfy.is_installed() and not small_mac:   # 8 GB Macs: start ComfyUI only when a job needs it
-        threading.Thread(target=lambda: _safe(comfy.start), daemon=True).start()
+        threading.Thread(target=lambda: _safe(comfy.start) and _safe(comfy.adopt), daemon=True).start()
 
 
 @app.on_event("shutdown")
@@ -108,21 +109,11 @@ def _runs_here(m: dict, backend: str, mode: str | None = None, params: dict | No
 jobs.runs_here = _runs_here
 
 
-def _disk_left(m: dict, cache: dict[str, int]) -> float | None:
-    """GB still to download for a ComfyUI model: its size minus the files that are already here (models share files)."""
-    if not comfy.is_installed() or m.get("engine"):
-        return None
-    have = 0
-    try:
-        for f in engine.files_for_model(m["id"]):
-            key = f"{f['directory']}/{f['name']}"
-            if key not in cache:
-                p = comfy.COMFY_DIR / "models" / f["directory"] / f["name"]
-                cache[key] = p.stat().st_size if p.exists() else 0
-            have += cache[key]
-    except (OSError, RuntimeError, ValueError, KeyError):
-        return None
-    return round(max(0.0, engine.model_disk_gb(m["id"]) - have / 1e9), 1)
+def _disk_left(m: dict, seen: dict[str, int]) -> float:
+    """GB still to download before this model can run here. 0 = ready, also with files from another model or a linked ComfyUI."""
+    if engine.is_here(m["id"], seen):
+        return 0.0
+    return engine.left_gb(m["id"], seen) or m["needs"]["disk"]      # all files, but no engine yet: that one is still to come
 
 
 _comfy_seen = {"at": 0.0, "up": False}
@@ -199,7 +190,6 @@ def get_catalog():
     cat = catalog.load()
     prof, machine = _machine()
     plan = catalog.read_state("plan", {}) or {}
-    installed = catalog.read_state("installed", {}) or {}
     tested = catalog.read_state("tested", {}) or {}
     country = _country()
     on_disk: dict[str, int] = {}
@@ -215,8 +205,7 @@ def get_catalog():
                 continue
             ok, tight, why = recommend.check_fit(m, machine, country, False)
             lic = catalog.license_info(m)
-            left = None if m["id"] in installed else _disk_left(m, on_disk)
-            left = 0.0 if m["id"] in installed else m["needs"]["disk"] if left is None else left
+            left = _disk_left(m, on_disk)
             modes = [_mode_info(k, catalog.effective_mode(m, k, False), m) for k, v in m["modes"].items()
                      if ("edit" if k in ("edit", "swap") else m["tool"]) == tid and catalog.mode_fits(v, machine.vram)]
             if not modes:
@@ -268,6 +257,9 @@ async def upload(file: UploadFile = File(...)):
     if not size:
         dest.unlink(missing_ok=True)
         raise HTTPException(400, "This file is empty.")
+    if problem := await asyncio.to_thread(media.problem, dest, kind):      # a broken file now, not a failed job later
+        dest.unlink(missing_ok=True)
+        raise HTTPException(400, problem)
     return {"id": fid, "name": file.filename, "kind": kind, "url": f"/uploads/{fid}{suffix}"}
 
 
@@ -542,8 +534,10 @@ def serve(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True):
                  f"homefield start --port {port + 1}")
     if open_browser:
         threading.Timer(1.5, lambda: webbrowser.open(f"http://{host}:{port}")).start()
-    print(f"\n  Homefield studio: http://{host}:{port}\n  (keep this window open; press Ctrl+C to stop)\n")
+    print(f"\n  Homefield studio: http://{host}:{port}\n  (keep this window open; to stop Homefield, close it or press Ctrl+C)\n")
     server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=3))
     app.state.server = server
+    if hasattr(signal, "SIGHUP"):       # Mac and Linux: closing the terminal window ends the studio the clean way, engine included
+        signal.signal(signal.SIGHUP, lambda *_: setattr(server, "should_exit", True))
     with contextlib.suppress(KeyboardInterrupt):    # Ctrl+C is the normal way to stop: no traceback
         server.run()

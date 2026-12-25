@@ -25,7 +25,7 @@ from typing import Callable, Iterator
 
 import httpx
 
-from . import ENGINES, ROOT, STATE, catalog, settings
+from . import ENGINES, ROOT, STATE, catalog, settings, tied
 from .awake import awake
 
 settings.load_env()   # .env may set HOMEFIELD_COMFY_PORT: load it before PORT is read (the CLI does not load it first)
@@ -219,8 +219,7 @@ def _start(wait: int) -> bool:
         kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "CREATE_NO_WINDOW", 0)
     else:
         kwargs["start_new_session"] = True
-    proc = subprocess.Popen([str(comfy_python()), *launch_args()], cwd=COMFY_DIR, stdout=log, stderr=log,
-                            env=ENV, **kwargs)
+    proc = tied.popen([str(comfy_python()), *launch_args()], cwd=COMFY_DIR, stdout=log, stderr=log, env=ENV, **kwargs)
     _proc = proc
     before = catalog.read_state("comfyui_pid") or {}
     catalog.write_state("comfyui_pid", {"pid": proc.pid, "port": PORT, "started": time.time()})
@@ -237,6 +236,12 @@ def _start(wait: int) -> bool:
             return True
         time.sleep(2)
     return False
+
+
+def adopt() -> None:
+    """The studio found the engine already running (left over from an older Homefield): from now on it ends with the studio."""
+    if last := (catalog.read_state("comfyui_pid") or {}).get("pid"):
+        tied.tie(int(last), str(comfy_python()))
 
 
 def stop() -> None:
@@ -389,9 +394,9 @@ def first_frame(video: Path, dest: Path) -> Path | None:
 
 def ready_model(model_ids: list[str]) -> str | None:
     """The first of these models that is downloaded and fits this GPU."""
-    have = catalog.read_state("installed", {}) or {}
+    from .engine import is_here
     vram = float(((catalog.read_state("profile", {}) or {}).get("primary_gpu") or {}).get("vram_gb") or 0)
-    return next((m for m in model_ids if m in have and vram + 0.4 >= catalog.model(m)["needs"]["vram"]), None)
+    return next((m for m in model_ids if vram + 0.4 >= catalog.model(m)["needs"]["vram"] and is_here(m)), None)
 
 
 def fill_prompt(template: str, prompt: str, duration: float) -> str:
@@ -557,8 +562,7 @@ def run_workflow(wf_path: Path, output_nodes: list[int] | None, on_event: Callab
            "--wait", "--port", str(PORT), "--host", HOST, "--timeout", str(timeout), "--no-notify"]
     if output_nodes:
         cmd += ["--output-node-ids", ",".join(str(n) for n in output_nodes)]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                            errors="replace", env=ENV)
+    proc = tied.popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", env=ENV)
     outputs: list[Path] = []
     last_error = None
     envelope = None
@@ -626,7 +630,7 @@ def _follow(pid: str, output_nodes: list[int] | None, hours: float = 3) -> list[
         if missing > 15:      # about half a minute: neither finished, running nor waiting
             break
         time.sleep(2)
-    raise RuntimeError("The computer went to sleep or the engine restarted, and this job was lost. Press Rerun.")
+    raise RuntimeError("The computer went to sleep or the engine restarted, and this job was lost. Run it again.")
 
 
 def _explain_error(ev, stderr: str) -> str:

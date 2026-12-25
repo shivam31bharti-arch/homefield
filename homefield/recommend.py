@@ -13,6 +13,7 @@ exists, otherwise to the paid-key option.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import catalog
@@ -173,7 +174,8 @@ def pick_for(use_case: dict, machine: Machine, country: str | None, commercial: 
 
 def recommend(machine: Machine, use_case_ids: list[str], country: str | None = None,
               commercial: bool = True, priority: str = "balanced", force_kaggle: bool = False,
-              clarity: bool = True) -> dict:
+              clarity: bool = True, left_gb: Callable[[str], float] | None = None) -> dict:
+    """`left_gb` = GB still to download for a model on this computer. Without it (another PC's preset) every file counts."""
     cat = catalog.load()
     ucs = {u["id"]: u for u in cat["use_cases"]}
     unknown = [u for u in use_case_ids if u not in ucs]
@@ -209,7 +211,7 @@ def recommend(machine: Machine, use_case_ids: list[str], country: str | None = N
     for p in local:
         if p["model"] not in seen:
             seen.add(p["model"])
-            disk += p["disk_gb"]
+            disk += left_gb(p["model"]) if left_gb else p["disk_gb"]
     plan = {
         "machine": {"name": machine.name, "runtime": machine.runtime, "vram_gb": machine.vram, "ram_gb": machine.ram},
         "answers": {"use_cases": use_case_ids, "country": country, "commercial": commercial,
@@ -246,7 +248,9 @@ def summary(plan: dict) -> str:
     lines.append("")
     if catalog.small_card(m["runtime"], m["vram_gb"]):
         lines.append(f"ALERT: {catalog.small_card_alert(m['vram_gb'])} What was measured: docs/GPU-MEMORY.md")
-    if plan["local_models"]:
+    if plan["local_models"] and not plan["download_gb_max"]:
+        lines.append("Nothing to download: every model picked for this PC is already here.")
+    elif plan["local_models"]:
         lines.append(f"Download for this PC: up to ~{plan['download_gb_max']} GB "
                      "(models share files, so usually less). Each model downloads the first time you use it.")
     if plan["gated_repos"]:

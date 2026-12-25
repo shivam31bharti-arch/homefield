@@ -3,14 +3,15 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
 from pathlib import Path
 from typing import Callable
 
-from . import ENGINES, catalog, comfy
-from .engine import MLX_VENV, VOICE_MODELS, VOICE_VENV
+from . import ENGINES, catalog, comfy, tied
+from .engine import MLX_VENV, VOICE_MODELS, VOICE_VENV, voice_models
 
 WORKERS = Path(__file__).resolve().parent / "workers"
 HF_CACHE = ENGINES / "hf-cache"      # Mac mflux models stay inside the Homefield folder
@@ -18,18 +19,33 @@ HF_CACHE = ENGINES / "hf-cache"      # Mac mflux models stay inside the Homefiel
 
 def _friendly(err: str) -> str:
     if "StopImageGenerationException" in err or "Stopping image generation" in err:
-        return "Stopped before it finished (Homefield was closed). Press Rerun."
+        return "Stopped before it finished (Homefield was closed). Run it again."
     return err
 
 
+_workers: dict[str, subprocess.Popen] = {}      # job id -> the worker that makes it now
+_asked_to_stop: set[str] = set()
+
+
+def stop(job_id: str) -> None:
+    """The studio's Stop button for a voice or a Mac picture: end the worker of this job, or the moment it starts."""
+    _asked_to_stop.add(job_id)
+    if proc := _workers.get(job_id):
+        proc.kill()
+
+
 def _run_worker(python: Path, script: str, args: list[str], timeout: int = 3600,
-                on_line: Callable[[str], None] | None = None, env_extra: dict | None = None) -> dict:
+                on_line: Callable[[str], None] | None = None, env_extra: dict | None = None, job_id: str | None = None) -> dict:
     """Run a worker in its own Python env. Streams its output lines (download %, steps) to `on_line`."""
     if not python.exists():
         raise RuntimeError("This engine is not installed yet. Run: homefield install")
     env = {**comfy.ENV, "PYTHONUNBUFFERED": "1", **(env_extra or {})}
-    proc = subprocess.Popen([str(python), str(WORKERS / script), *args], stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env=env)
+    proc = tied.popen([str(python), str(WORKERS / script), *args], stdout=subprocess.PIPE,
+                      stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", env=env)
+    if job_id:
+        _workers[job_id] = proc
+        if job_id in _asked_to_stop:
+            proc.kill()
     timer = threading.Timer(timeout, proc.kill)
     timer.start()
     result, tail = None, []
@@ -51,6 +67,7 @@ def _run_worker(python: Path, script: str, args: list[str], timeout: int = 3600,
         proc.wait()
     finally:
         timer.cancel()
+        _workers.pop(job_id or "", None)
     if not result:
         raise RuntimeError(_friendly("\n".join(tail)[-1200:] or "worker produced no output"))
     if not result.get("ok"):
@@ -67,6 +84,16 @@ def _line_reporter(on_event):
     return lambda line: on_event({"type": "log", "message": line})
 
 
+# Pictures in the text: Kokoro would read them out ("waving hand"). The digit of a keycap such as 1️⃣ stays, and so does the
+# invisible joiner (200D) of Hindi words: it only belongs to an emoji right behind one.
+_EMOJI = re.compile("(?:[\U0001F000-\U0001FAFF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF][\uFE0E\uFE0F\u200D\U000E0020-\U000E007F]*)+|[\uFE0E\uFE0F\u20E3]+")
+KOKORO_CANT = {"j": "Japanese", "z": "Chinese"}      # its pronouncer spells these out instead of reading them (26 Dec 2026)
+
+
+def without_emoji(text: str) -> str:
+    return re.sub(r"\s+([,.!?;:])", r"\1", re.sub(r"[ \t]{2,}", " ", _EMOJI.sub(" ", text))).strip()
+
+
 def voice_job(model_id: str, params: dict, files: dict[str, Path], job_dir: Path,
               on_event: Callable[[dict], None] | None = None) -> list[Path]:
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -77,18 +104,24 @@ def voice_job(model_id: str, params: dict, files: dict[str, Path], job_dir: Path
         raise ValueError("Type the words you want spoken.")
     if on_event:
         on_event({"type": "progress", "completed": 0, "total": 1})
+    models = str(voice_models("kokoro" if model_id == "kokoro" else "voxcpm") or VOICE_MODELS)
     if model_id == "kokoro":
-        args = ["kokoro", "--models", str(VOICE_MODELS), "--text", text, "--voice", params.get("voice") or "af_heart",
+        voice = params.get("voice") or "af_heart"
+        if voice[0] in KOKORO_CANT:
+            raise ValueError(f"Kokoro can't read {KOKORO_CANT[voice[0]]} aloud. Pick VoxCPM2 for that, it speaks 30 languages.")
+        if not (text := without_emoji(text)):
+            raise ValueError("There are only emoji in the text. Type the words you want spoken.")
+        args = ["kokoro", "--models", models, "--text", text, "--voice", voice,
                 "--speed", str(params.get("speed") or 1.0), "--out", str(out)]
     elif model_id == "voxcpm2":
-        args = ["voxcpm", "--models", str(VOICE_MODELS), "--text", text, "--out", str(out)]
+        args = ["voxcpm", "--models", models, "--text", text, "--out", str(out)]
         if files.get("audio"):
             args += ["--reference", str(files["audio"])]
             if params.get("reference_text"):
                 args += ["--reference-text", params["reference_text"]]
     else:
         raise ValueError(f"{model_id} is not a voice model")
-    _run_worker(py, "voice_worker.py", args, on_line=_line_reporter(on_event))
+    _run_worker(py, "voice_worker.py", args, on_line=_line_reporter(on_event), job_id=job_dir.name)
     if on_event:
         on_event({"type": "progress", "completed": 1, "total": 1})
     return [out]
@@ -97,7 +130,8 @@ def voice_job(model_id: str, params: dict, files: dict[str, Path], job_dir: Path
 def kokoro_voices() -> list[str]:
     py = comfy._venv_bin(VOICE_VENV, "python")
     try:
-        return _run_worker(py, "voice_worker.py", ["voices", "--models", str(VOICE_MODELS)], timeout=120)["voices"]
+        found = _run_worker(py, "voice_worker.py", ["voices", "--models", str(voice_models("kokoro") or VOICE_MODELS)], timeout=120)["voices"]
+        return [v for v in found if v[0] not in KOKORO_CANT]
     except Exception:
         return ["af_heart", "af_bella", "af_sarah", "am_adam", "am_michael", "bf_emma", "bm_george"]
 
@@ -127,5 +161,5 @@ def mac_image_job(model_id: str, params: dict, job_dir: Path, on_event=None) -> 
     _run_worker(comfy._venv_bin(MLX_VENV, "python"), "mac_image_worker.py",
                 ["--prompt", params.get("prompt") or "", "--width", str(w), "--height", str(h), "--seed", str(seed),
                  "--steps", str(mac.get("steps", 9)), "--quantize", str(q), "--out", str(out)],
-                on_line=_line_reporter(on_event), env_extra=mflux_env())
+                on_line=_line_reporter(on_event), env_extra=mflux_env(), job_id=job_dir.name)
     return [out]

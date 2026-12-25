@@ -214,6 +214,7 @@ models:
         outputs: [29]
         inputs: {prompt: "30.value_2", image: "69.image", aspect: "71.aspect_ratio", megapixels: "71.megapixels", seed: ["30.noise_seed"]}
         size: {draft: 0.5, standard: 1.0, high: 1.5}
+        test: {prompt: "A lighthouse on a cliff in the evening", image: "@sample_image", aspect: "1:1", quality: draft}
         label: "Copy a style from an image"
 
   - id: ming-image
@@ -418,6 +419,7 @@ models:
         inputs: {prompt: "6.text", negative: "7.text", video: "66.file", width: "60.width", height: "60.height",
                  frames: {addr: "60.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
         size: {draft: 0.4, standard: 0.5, high: 0.9, multiple: 32, shape_of: video}
+        test: {prompt: "Everything is made of paper craft", video: "@sample_video", quality: draft, duration: 2}
         # The template's own negative prompt lists "style, artwork, painting", which fights a restyle. Only strong outlines
         # are kept (0.3/0.7), so the new material has room.
         fixed: {"7.text": "blurry, low quality, compression artefacts, subtitles, watermark, deformed hands, extra fingers, extra limbs, frozen picture, plain unchanged footage",
@@ -519,6 +521,7 @@ models:
         small_gpu: {below: 11, size: {draft: 0.2, standard: 0.3, high: 0.4, multiple: 32, shape_of: image}}
         prompt_template: "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the {end}-second mark of the target video.\n\nintegrated_multimodal_description: [Shot 1] {prompt}"
         label: "First + last frame"
+        test: {prompt: "The person slowly nods", image: "@sample_image", image2: "@sample_image", quality: draft, duration: 4}
 
   - id: h3
     name: MiniMax H3 (full quality)
@@ -656,6 +659,7 @@ models:
         # Don't write "photo" here: "the person in the photo" made LTX draw a small inset photo in the corner.
         prompt_suffix: "The person is talking to the camera: their lips move with every word, the mouth opening and closing as they speak, with small natural head nods. One continuous shot of the same person with the same clothes and background from start to end. Static camera. No scene cuts."
         prompt_hint: "Describe the person and the background in the photo, then how they move while talking."
+        test: {prompt: "A person in a blue shirt in front of a plain wall", image: "@sample_image", audio: "@sample_audio", aspect: "1:1", quality: draft, duration: 3}
 
   - id: infinitetalk
     name: InfiniteTalk (two speakers)
@@ -700,7 +704,7 @@ models:
     name: Kokoro (CPU)
     by: hexgrad
     tool: voice
-    blurb: "Tiny, quick voice that runs on any laptop CPU. Preset voices, no cloning."
+    blurb: "Tiny, quick voice that runs on any laptop CPU, in English, Spanish, French, Hindi, Italian and Portuguese. Ready-made voices, no cloning."
     styles: {voice: 3}
     quality: 3
     speed: 5
@@ -874,6 +878,7 @@ models:
         outputs: [106]
         inputs: {video: "1.file", seed: ["108.seed"], duration: "202.duration"}
         label: "Upscale a video 2x"
+        test: {video: "@sample_video"}
         # The biggest clip per GPU size, in megapixels x seconds of the clip you put in, at 24 frames a second (docs/GPU-MEMORY.md, 25 Dec 2026).
         # 6 GB: 480p 10 s worked, 720p 5 s ran out of memory. 8 GB: 720p 5 s worked, 720p 10 s and 1080p 5 s didn't. 12 GB: 1080p 5 s worked.
         gpu_limit: [{below: 7.5, mp_secs: 4.0}, {below: 11, mp_secs: 4.61}, {below: 14, mp_secs: 10.37}]
