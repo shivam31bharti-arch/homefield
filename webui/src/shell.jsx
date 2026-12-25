@@ -147,8 +147,8 @@ function Settings({ focus }) {
         {KEYS.map(([key, label, help, type]) => (
           <label key={key} className="field">
             <span className="f-label">{label}{k[key]?.set && vals[key] !== null && <span className="badge good">saved</span>}
-              {k[key]?.set && <button type="button" className="link" onClick={(e) => { e.preventDefault(); setVals((v) => ({ ...v, [key]: v[key] === null ? "" : null })); }}>{vals[key] === null ? "Keep it" : "Remove"}</button>}</span>
-            <input type={type} autoComplete="off" spellCheck={false} value={vals[key] || ""} autoFocus={focus === key}
+              {k[key]?.set && <button type="button" className="link" aria-label={`${vals[key] === null ? "Keep" : "Remove"}: ${label}`} onClick={(e) => { e.preventDefault(); setVals((v) => ({ ...v, [key]: v[key] === null ? "" : null })); }}>{vals[key] === null ? "Keep it" : "Remove"}</button>}</span>
+            <input type={type} aria-label={label} autoComplete="off" spellCheck={false} value={vals[key] || ""} autoFocus={focus === key}
                    placeholder={vals[key] === null ? "removed when you press Save" : k[key]?.set ? `saved (${k[key].preview || "•••"}) · type to replace` : "not set"}
                    onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))} />
             <small>{help}</small>
