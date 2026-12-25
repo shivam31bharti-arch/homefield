@@ -1,6 +1,6 @@
 [project]
 name = "homefield"
-version = "0.1.0"
+version = "2.0.0"
 description = "Your own free AI studio: images, video, voice, music, motion and upscaling, run on your own PC (or Kaggle's free GPUs)."
 readme = "README.md"
 license = "MIT"

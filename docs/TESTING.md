@@ -68,7 +68,7 @@ and test those, then let the video models download while you shoot other parts.
 
 1. On kaggle.com: verify your phone (Settings), then Settings → API → **Create New Token**.
 2. In the studio: Settings → paste the Kaggle API token and your Kaggle username → Save → **Check Kaggle**.
-3. Video tab → pick **Wan 2.2 5B** → switch to **Kaggle** → type a prompt → Generate.
+3. Video tab → pick **Wan 2.2 5B** → switch to **Kaggle** → type a prompt → Make it.
    The first run takes 10–20 minutes: it installs ComfyUI and downloads models on Kaggle. You can watch it at
    kaggle.com → Your Work → `homefield-worker`.
 
