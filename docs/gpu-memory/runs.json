@@ -1043,7 +1043,7 @@
   "error": null
  },
  {
-  "when": "2026-12-23 16:35",
+  "when": "2026-12-26 00:39",
   "limit_gb": 12,
   "budget_gb": 12.0,
   "job": "wanfast-5s",
@@ -1052,11 +1052,11 @@
   "quality": "standard",
   "seconds_asked": 5,
   "result": "ok",
-  "took_s": 140.7,
-  "gpu_peak_gb": 10.42,
-  "gpu_shared_gb": 8.33,
-  "ram_before_gb": 17.2,
-  "ram_peak_gb": 27.4,
+  "took_s": 114.0,
+  "gpu_peak_gb": 11.11,
+  "gpu_shared_gb": 8.89,
+  "ram_before_gb": 16.9,
+  "ram_peak_gb": 28.3,
   "outputs": [
    {
     "size": "896x1024",

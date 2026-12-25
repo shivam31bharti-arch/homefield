@@ -1,7 +1,7 @@
 {
  "card": "NVIDIA GeForce RTX 5070 12 GB",
  "ram_gb": 32,
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "runs": [
   {
    "job": "kokoro",
@@ -848,9 +848,9 @@
    "model": "wan22-5b-fast",
    "limit_gb": 12,
    "result": "ok",
-   "gpu_peak_gb": 10.42,
-   "ram_peak_gb": 27.4,
-   "took_s": 140.7,
+   "gpu_peak_gb": 11.11,
+   "ram_peak_gb": 28.3,
+   "took_s": 114.0,
    "off": false,
    "name": "Wan 2.2 5B + FastWan",
    "label": "Photo to video, 5 s, Standard \u00b7 896\u00d71024"
@@ -1405,7 +1405,7 @@
    "took_s": 264.0,
    "off": false,
    "name": "Wan Animate 2 (distilled)",
-   "label": "Motion transfer, 6 s clip \u00b7 368\u00d7640"
+   "label": "Motion transfer, first 3 s of a clip \u00b7 368\u00d7640"
   },
   {
    "job": "animate2",
@@ -1417,7 +1417,7 @@
    "took_s": 25.7,
    "off": false,
    "name": "Wan Animate 2 (distilled)",
-   "label": "Motion transfer, 6 s clip"
+   "label": "Motion transfer, first 3 s of a clip"
   },
   {
    "job": "animate2",
@@ -1429,7 +1429,7 @@
    "took_s": 15.0,
    "off": false,
    "name": "Wan Animate 2 (distilled)",
-   "label": "Motion transfer, 6 s clip"
+   "label": "Motion transfer, first 3 s of a clip"
   },
   {
    "job": "s3",

@@ -377,8 +377,8 @@ function WillItRun() {
   const own = !card || m.vram_gb < 5.5 ? 0 : m.vram_gb < 7.5 ? 6 : m.vram_gb < 11 ? 8 : 12;
   const [gb, setGb] = useState(own);
   const note = !gb ? "You need a free Kaggle account with a verified phone number."
-    : gb === 12 ? "Each block is as long as the job took on our PC: an RTX 5070 with 12 GB and 32 GB of normal memory."
-      : `Measured on our 12 GB card held to ${gb} GB. A real ${gb} GB card can be slower, and a model may still not fit. MiniMax H3 makes a smaller picture here than on 12 GB.`;
+    : gb === 12 ? "Each block is as long as the job took on our PC: an RTX 5070 with 12 GB and 32 GB of normal memory. MiniMax H3 makes a picture more than twice as big here as on a smaller card, so it takes longer."
+      : `Measured on our 12 GB card held to ${gb} GB. A real ${gb} GB card can be slower, and a model may still not fit. MiniMax H3 makes a smaller picture here than on 12 GB, so it is done sooner.`;
   return (
     <section className="pc" id="pc">
       <div className="pc-top">
@@ -391,7 +391,7 @@ function WillItRun() {
           : <>
             <div className="ruler" style={{ "--full": `${34 + 58 * TIMES.length}px` }} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((t) => <span key={t} style={{ "--t": t }}>{t ? `${t} min` : "Start"}</span>)}</div>
             {TIMES.map((t, n) => { const s = t.s[gb]; return (
-              <div key={t.job} className={`time ${s ? "" : "no"}`}><b>{t.job}<small>{t.by}</small></b><div className="lane"><i style={{ "--pic": `url(${new URL(at(`s-${BLOCK[n]}.webp`), document.baseURI)})`, "--w": s ? (s / 360).toFixed(4) : 0 }} /><output>{s ? wait(s) : `Needs more than ${gb} GB`}</output></div></div>); })}
+              <div key={t.job} className={`time ${s ? "" : "no"}`}><b>{t.job}<small>{t.by}{t.size?.[gb] && `, ${t.size[gb]}`}</small></b><div className="lane"><i style={{ "--pic": `url(${new URL(at(`s-${BLOCK[n]}.webp`), document.baseURI)})`, "--w": s ? (s / 360).toFixed(4) : 0 }} /><output>{s ? wait(s) : `Needs more than ${gb} GB`}</output></div></div>); })}
           </>}
       </div>
     </section>
