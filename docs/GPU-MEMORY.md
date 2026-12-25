@@ -83,7 +83,7 @@ the busiest moment, with Windows and normal apps open (they take 9 to 14 GB here
 | Wan 2.1 Fun Camera 1.3B | Camera move, 3 s, Standard | 592×672 | 10.1 GB, 105 s | 7.3 GB, 106 s | 5.3 GB, 105 s | 18 GB |
 | Wan 2.1 Fun Camera 1.3B | Camera move, 5 s, High | 592×672 | not measured | 7.2 GB, 212 s | 5.3 GB, 212 s | 22 GB |
 | Wan 2.2 5B + FastWan | Photo to video, 3 s, Standard | 896×1024 | 10.8 GB, 50 s | 7.3 GB, 63 s | 5.4 GB, 61 s | 25 GB |
-| Wan 2.2 5B + FastWan | Photo to video, 5 s, Standard | 896×1024 | 10.4 GB, 141 s | 7.5 GB, 105 s | 5.3 GB, 103 s | 27 GB |
+| Wan 2.2 5B + FastWan | Photo to video, 5 s, Standard | 896×1024 | 11.1 GB, 114 s | 7.5 GB, 105 s | 5.3 GB, 103 s | 28 GB |
 | Wan 2.2 5B + FastWan | Text to video, 5 s, High | 1280×704 | not measured | 7.3 GB, 104 s | not measured | 22 GB |
 | MiniMax H3 (Pika Flex) | Photo to video with sound, 5 s, Standard | 1120×640 / 736×416 | 10.2 GB, 341 s | 7.3 GB, 152 s | 5.4 GB, 155 s | 30 GB |
 | MiniMax H3 (Pika Flex) | Photo to video with sound, 4 s, High | 832×480 | not measured | 7.2 GB, 177 s | not measured | 29 GB |
@@ -108,7 +108,7 @@ the busiest moment, with Windows and normal apps open (they take 9 to 14 GB here
 | Wan 2.2 Fun Control 5B | Restyle a video, 5 s, High | 1280×704 | not measured | 7.4 GB, 476 s | not measured | 26 GB |
 | Wan 2.2 5B | Text to video, 3 s, Standard | 1280×704 | 10.5 GB, 201 s | 7.5 GB, 215 s | 5.4 GB, 216 s | 27 GB |
 | Wan 2.2 5B | Text to video, 5 s, High | 1280×704 | not measured | 7.4 GB, 407 s | not measured | 21 GB |
-| Wan Animate 2 (distilled) | Motion transfer, 6 s clip | 368×640 | 11.2 GB, 264 s | **out of memory** | **out of memory** | 29 GB |
+| Wan Animate 2 (distilled) | Motion transfer, first 3 s of a clip | 368×640 | 11.2 GB, 264 s | **out of memory** | **out of memory** | 29 GB |
 | SeedVR2 3B | Enlarge a small picture 4x | 1840×2112 | 8.9 GB, 17 s | 6.6 GB, 17 s | 5.2 GB, 17 s | 14 GB |
 | SeedVR2 3B | Enlarge a 4 MP picture | 4562×5238 / 2630×3020 | 10.2 GB, 63 s | 7.1 GB, 25 s | 5.2 GB, 25 s | 25 GB |
 | SeedVR2 3B | Enlarge a 4 s clip | none | **too slow**, so Homefield switches this job off | **out of memory**, so Homefield switches this job off | **out of memory**, so Homefield switches this job off | 29 GB |

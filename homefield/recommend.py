@@ -207,11 +207,15 @@ def recommend(machine: Machine, use_case_ids: list[str], country: str | None = N
 
     local = [p for p in picks if p["where"] == "local"]
     seen: set[str] = set()
+    gated: set[str] = set()
     disk = 0.0
     for p in local:
         if p["model"] not in seen:
             seen.add(p["model"])
-            disk += left_gb(p["model"]) if left_gb else p["disk_gb"]
+            left = left_gb(p["model"]) if left_gb else p["disk_gb"]
+            disk += left
+            if left and catalog.model(p["model"]).get("gated"):      # a model that is already here needs no licence click any more
+                gated.add(catalog.model(p["model"])["gated"])
     plan = {
         "machine": {"name": machine.name, "runtime": machine.runtime, "vram_gb": machine.vram, "ram_gb": machine.ram},
         "answers": {"use_cases": use_case_ids, "country": country, "commercial": commercial,
@@ -222,7 +226,7 @@ def recommend(machine: Machine, use_case_ids: list[str], country: str | None = N
         "download_gb_max": round(disk, 1),
         "needs_engine": bool(local),
         "needs_kaggle": any(p["where"] == "kaggle" for p in picks),
-        "gated_repos": sorted({catalog.model(m)["gated"] for m in seen if catalog.model(m).get("gated")}),
+        "gated_repos": sorted(gated),
     }
     if machine.disk_free is not None and disk > machine.disk_free * 0.9:
         plan["warning"] = (f"Not enough free disk: about {disk:.0f} GB needed, {machine.disk_free:.0f} GB free. "
