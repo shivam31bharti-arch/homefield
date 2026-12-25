@@ -47,7 +47,8 @@ motion transfer, lip-sync, voice, music, upscaling). The person you help is usua
 
 ## Repo map
 - `homefield/` Python package (`homefield` command): `detect.py`, `recommend.py`, `engine.py` (install + downloads),
-  `comfy.py` (runs official ComfyUI templates), `smoketest.py`, `doctor.py`, `server/` (studio), `web/` (dashboard).
+  `comfy.py` (runs official ComfyUI templates), `smoketest.py`, `doctor.py`, `server/` (studio), `web_v2/` (version 2, opens at
+  http://127.0.0.1:7860), `web/` (the first design, at http://127.0.0.1:7860/v1).
 - `catalog/models.yaml` every local model: which official ComfyUI template it runs, what it needs, its licence, and the
   fixed **Kaggle menu** (`kaggle_*` fields). `catalog/templates/` pinned copies of those templates.
 - `catalog/paid.yaml` optional paid models (fal.ai, Gemini). `catalog/presets.yaml` prompt presets.
@@ -108,7 +109,7 @@ Control motion, VoxCPM2/Kokoro voice, ACE-Step 1.5 music, Stable Audio 3 sound e
    Alternative: "Create Legacy API Key" downloads `kaggle.json`; ask the user to move it to `~/.kaggle/kaggle.json`.
    Never read it.
 3. Check: `uv run homefield kaggle status`. It should show their username and quota.
-4. In the studio, pick a model with the **Kaggle** badge or switch the "This PC / Kaggle" toggle and Generate.
+4. In the studio, pick a model with the **Kaggle** badge or switch the "This PC / Kaggle" choice, then press **Make it**.
    The first run takes 10-20 min (installs ComfyUI and downloads models on Kaggle). Since late Nov 2026, Kaggle GPU
    runs sometimes **queue for hours**. That is Kaggle, not Homefield. The card says "Waiting for a free Kaggle GPU".
 5. If a run fails: open kaggle.com → Your Work → `homefield-worker` → Logs, or look in `data/kaggle/<batch>/output/`.
@@ -118,7 +119,7 @@ Start with `uv run homefield doctor`. Also read `state/comfyui.log` (last 200 li
 `data/jobs/<id>/job.json` → `error`. Then:
 - **"CUDA driver version is insufficient" / torch can't see the GPU** → update the NVIDIA driver (NVIDIA App or
   nvidia.com/drivers), restart, then `uv run homefield install --force` (background).
-- **"My result looks generic"** → on the result press **Not right? Fix it** and pick what is wrong, or use **Improve**
+- **"My result looks generic"** → on the result press **Fix it** and pick what is wrong, or use **Improve**
   before generating. Suggest the model marked "Best quality".
 - **A model is greyed out** → the card says why (GPU memory, RAM, disk space or licence). Don't work around it: suggest
   the best model that runs, or Kaggle.
@@ -162,7 +163,10 @@ Homefield models are official ComfyUI templates. To add one:
 4. Validate: `uv run homefield catalog --validate`, then `uv run homefield download <id>` and `uv run homefield test <id>`.
 
 ## Updating (the /update-homefield command)
-1. `git pull --ff-only`.
+1. `git pull --ff-only`. If git says this is **not a git repository** (Homefield came from a ZIP file), connect the folder first, one
+   command at a time: `git init -b main`, `git remote add origin https://github.com/shivam31bharti-arch/homefield.git`,
+   `git fetch --depth 1 origin main`, `git reset --hard origin/main`, `git branch --set-upstream-to=origin/main`. Models, results and
+   keys are ignored by git and stay. Then go to step 3.
 2. If git says local changes would be overwritten: run `git status --short`. If `catalog/presets.yaml` is listed,
    run `git stash push -- catalog/presets.yaml` (keeps the user's own presets). Then `git fetch origin` and
    `git reset --hard origin/main`: this only resets Homefield's own files. Models (`engines/`), results (`data/`),

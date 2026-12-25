@@ -30,10 +30,10 @@ It depends on your graphics card, memory, country and what you want to make. Run
 
 ## My result looks generic
 - Short prompts give stock-photo results. Press **Improve** before you generate, or **Ideas** for a starting point.
-- On a finished result press **Not right? Fix it**, pick what is wrong, and make new versions. You can switch the model
+- On a finished result press **Fix it**, pick what is wrong, and make new versions. You can switch the model
   there too: the one marked **Best quality** is slower but usually looks better.
 - **A clip changed the person or thing in my photo:** this happens now and then with every image-to-video model. Press
-  **Not right? Fix it → It changed my photo**, or just Rerun: another random seed often keeps it.
+  **Fix it → It changed my photo**, or **Make it again**: another random seed often keeps it.
 - **Restyle a video looks weak:** download FLUX.2 Klein or FLUX.3 Klein too (Edit page). Homefield then redraws the first
   picture in the new look and the video follows it. Without one, words alone have to do the work. Use a clip without cuts.
 

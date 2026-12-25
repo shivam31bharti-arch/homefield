@@ -1,0 +1,62 @@
+/* Homefield v2. Whatever is on screen lights the room: each picture brings its own --room (dark) and --lamp (bright).
+   The app takes both from the picture (light.js) and they are used in few places: the first screen, the create screen, and buttons. */
+@font-face { font-family: "Boldonse"; src: url("/fonts/Boldonse-Regular.ttf"); font-display: swap; size-adjust: 66%; ascent-override: 150%; descent-override: 42%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo"; src: url("/fonts/Archivo-Variable.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+
+@property --room { syntax: "<color>"; inherits: true; initial-value: #0b1a2c; }
+@property --lamp { syntax: "<color>"; inherits: true; initial-value: #ff9a3d; }
+
+:root {
+  --ink: #150e08; --paper: #fbfaf8;
+  /* everything that is not a picture: calm greys, white text */
+  --base: #0d0e11; --panel: #14161a; --raise: #1f2228; --hair: #2b2f37; --text: #f4f5f7; --mute: #adb4bf; --bad: #ffb3a7;
+  --gut: clamp(18px, 4.2vw, 64px);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --display: "Boldonse", "Archivo", sans-serif;
+  color-scheme: dark;
+  transition: --room .9s var(--ease), --lamp .9s var(--ease);
+  scrollbar-color: #4a505b var(--base);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; background: var(--base); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--base); color: var(--text); font: 400 17px/1.5 "Archivo", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+img, video, canvas, svg { display: block; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+[hidden] { display: none !important; }
+code { font: 500 .94em ui-monospace, Consolas, monospace; }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1.5px; }
+::selection { background: var(--lamp); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; border-radius: 6px; }
+textarea, input { caret-color: var(--lamp); }
+
+h1, h2, .big { font-family: var(--display); font-weight: 400; line-height: 1.08; letter-spacing: -.012em; text-wrap: balance; }
+h1 { font-size: clamp(36px, 5.1vw, 82px); }
+h2 { font-size: clamp(32px, 4.5vw, 70px); }
+.lede { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; max-width: 52ch; text-wrap: pretty; }
+
+.ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background .25s, color .25s, transform .25s var(--ease); }
+.btn:active { transform: scale(.97); }
+.btn.lamp { background: var(--lamp); color: var(--ink); }
+.btn.lamp:hover { background: color-mix(in oklab, var(--lamp) 82%, white); }
+.btn:disabled { opacity: .55; }
+.btn.lamp:disabled { opacity: 1; background: color-mix(in oklab, var(--lamp) 34%, var(--raise)); color: var(--paper); }
+.btn.line { border: 1.5px solid color-mix(in oklab, currentColor 62%, transparent); }
+.btn.line:hover { background: color-mix(in oklab, currentColor 14%, transparent); }
+
+.brand { display: inline-flex; align-items: center; min-height: 44px; gap: 11px; font-family: var(--display); font-size: 21px; line-height: 1; text-decoration: none; }
+.lit { fill: var(--lamp); }
+.link { font-weight: 600; text-decoration: underline; text-decoration-color: var(--lamp); text-decoration-thickness: 1.5px; text-underline-offset: .22em; }
+.link:hover { text-decoration-thickness: 3px; }
+.clear { background: repeating-conic-gradient(#cfd4db 0 25%, #eef0f3 0 50%) 0 0 / 24px 24px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

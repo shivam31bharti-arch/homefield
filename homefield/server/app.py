@@ -490,13 +490,34 @@ def engine_start():
 
 # --------------------------------------------------------------------------- web
 
+# Two designs over the same engine, jobs and keys. Version 2 (webui/v2, npm run build:v2) opens first,
+# the first one (webui/src, npm run build) stays at /v1.
+V2 = WEB.parent / "web_v2"
+
+
+def _page(path):
+    # no-cache: after an update the page must load the new hashed assets, not a stale copy
+    return FileResponse(path, headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/v1")
+@app.get("/v1/")
+def index_v1():
+    return _page(WEB / "index.html")
+
+
 @app.get("/")
+@app.get("/v2")
+@app.get("/v2/")
 def index():
-    # no-cache: after an update the page must load the new hashed /static/assets files, not a stale copy
-    return FileResponse(WEB / "index.html", headers={"Cache-Control": "no-cache"})
+    new = V2 / "app" / "index.html"
+    return _page(new if new.exists() else WEB / "index.html")
 
 
 app.mount("/static", StaticFiles(directory=WEB), name="static")
+if (V2 / "app" / "index.html").exists():
+    app.mount("/v2/assets", StaticFiles(directory=V2 / "app" / "assets"), name="v2-assets")
+    app.mount("/v2", StaticFiles(directory=V2 / "public"), name="v2")
 
 
 def serve(host: str = "127.0.0.1", port: int = 7860, open_browser: bool = True):

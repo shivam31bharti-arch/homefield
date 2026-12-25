@@ -10,7 +10,7 @@ for _s in (sys.stdout, sys.stderr):
         except Exception:
             pass
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"
 
 ROOT = Path(__file__).resolve().parent.parent      # repo root
 STATE = ROOT / "state"                             # profile, plan, installed, tested, settings

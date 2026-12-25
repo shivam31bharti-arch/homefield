@@ -2,7 +2,11 @@
 
 **Your own AI studio. Free, on your computer.**
 
-![The Homefield studio: the home page with its one-click apps](docs/images/studio.jpg)
+[![Homefield version 2: a snow tiger fills the screen, with a box to type your own scene](docs/images/studio-v2.jpg)](https://shivam31bharti-arch.github.io/homefield/)
+
+- **[See version 2 in your browser](https://shivam31bharti-arch.github.io/homefield/)**, nothing to install
+- **[Download version 2](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v2.0.0.zip)** (ZIP, the new design)
+- **[Download version 1](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v1.0.0.zip)** (ZIP, the [first design](docs/images/studio.jpg))
 
 Images, photo edits, video, motion transfer, lip-sync, voiceovers, music and upscaling, all in one dashboard.
 Homefield checks your computer, asks what you want to make, and installs the **best free open model that actually runs
@@ -93,6 +97,24 @@ uv run homefield test
 uv run homefield start
 ```
 </details>
+
+## Which version?
+| | Version 2 | Version 1 |
+|---|---|---|
+| Design | New: big pictures, one page per tool. The first design is inside it too. | The first design only |
+| Look at it | [In your browser](https://shivam31bharti-arch.github.io/homefield/) | [Screenshot](docs/images/studio.jpg) |
+| Download | [ZIP](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v2.0.0.zip) | [ZIP](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v1.0.0.zip) |
+| With git | `git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git` | `git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git` |
+
+Both have the same tools and run the same models. New features go into version 2. The online version is a preview: it shows every
+page, but making something needs the studio on your own computer.
+
+- **With the prompt above** you get version 2. For version 1, use the command from the table in step 2 of the prompt, or
+  [copy the finished prompt from the preview](https://shivam31bharti-arch.github.io/homefield/).
+- **With a ZIP:** unpack it, open the unpacked folder in OpenCode and type `/setup`.
+- **Already installed Homefield?** `/update-homefield` brings you to version 2. Your models, results and keys stay.
+
+All versions are on the [releases page](https://github.com/shivam31bharti-arch/homefield/releases).
 
 ## Why Homefield
 There are other free AI studios. This is what Homefield does differently (checked 21 Dec 2026):
@@ -208,6 +230,11 @@ different thing, and you still use it in [step 1 of the install](#install-paste-
   and fill the prompt with one click.
 - Keys live in `.env` on your computer and are only sent to their own service.
 
+Version 2 has both designs of the studio. The new one opens at `http://127.0.0.1:7860`, the first one at `http://127.0.0.1:7860/v1`.
+Both use the same models, results and keys. Their source is in `webui/v2` and `webui/src`; after a change run
+`npm run build:v2` or `npm run build` in `webui`. `npm run build:site` makes the online preview, which is the new design with
+example data from `scripts/site_data.py` and no studio behind it.
+
 ## Known limits
 - **Video on your own PC needs an NVIDIA card with 8 GB or more.** On 8-12 GB cards the big video models borrow
   system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds. On cards under 16 GB, Wan Animate 2
@@ -239,7 +266,7 @@ ComfyUI and comfy-cli (Comfy Org, GPL-3.0, installed as separate tools), the mod
 kokoro-onnx, VoxCPM, mflux, and the research by the open-source community. The idea of one-click prompt presets
 and camera-move prompts comes from [Freefield](https://github.com/neuregex/freefield) and Fuobe (both MIT);
 Homefield's preset texts are its own. The studio UI is built with React and Vite and uses the Inter, Inter Tight and
-Space Grotesk fonts (SIL Open Font Licence, via Fontsource).
+Space Grotesk fonts (SIL Open Font Licence, via Fontsource). Version 2 uses Archivo and Boldonse (SIL Open Font Licence).
 
 The idea of offering restyle, swap and first-to-last-frame as separate one-click tools comes from
 [Openjutsu](https://github.com/D3voz/openjutsu); no code was taken from it. Background removal uses
@@ -249,5 +276,6 @@ The sample pictures and clips on the studio's home page are AI-generated, most o
 (Z-Image Turbo, Wan 2.2, FLUX.3 Klein and MiniMax H3; the H3 clips are "Powered by MiniMax H3"). Two are not: the horse
 clip was made with commercial AI tools, and the motion demo starts with real footage ("A Woman Dancing" by Yan Krukau,
 Pexels licence) followed by versions made with a commercial AI tool. The AI-made people are not real.
+Version 2 shows only results of models that run in Homefield, and says which model made each one.
 
 MIT licence for Homefield's own code. Models keep their own licences.
