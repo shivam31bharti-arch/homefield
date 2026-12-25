@@ -113,7 +113,7 @@ function Hero() {
     clearInterval(typing.current);
     setPhoto(mode);
     if (!edited) { setText(""); setEdited(true); }
-    words.current?.focus();
+    requestAnimationFrame(() => words.current?.focus());      // after the new text is in place: focus on an untouched box brings our example back
   };
   const dropPhoto = () => { clearSlot(tool, "image"); setPhoto(null); if (!text.trim()) { setEdited(false); setText(c.words); } };
   const thing = tool === "voice" ? "voice" : tab === "sfx" ? "sound" : tool === "music" ? "song" : mode === "video" ? "clip" : "picture";
