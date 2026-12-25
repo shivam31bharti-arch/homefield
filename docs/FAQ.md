@@ -6,8 +6,8 @@ fal.ai or Gemini key for premium models. Those options always show their price.
 
 ## Which models will I get?
 It depends on your graphics card, memory, country and what you want to make. Run `/setup` in OpenCode, or
-`uv run homefield recommend --use-cases photo,video_real,voice` to see the picks. Every pick is tested on your PC
-(`homefield test`) before you use it.
+`uv run homefield recommend --use-cases photo,video_real,voice` to see the picks. The setup tests the quick-start
+models on your PC. To test the others too, download them and run `uv run homefield test`.
 
 ## The NVIDIA key (for the OpenCode agent)
 - Get it free at https://build.nvidia.com: open a model page → **Get API Key** → sign in → verify the email → verify by SMS.
@@ -61,11 +61,16 @@ These models are "gated": you must accept their licence once. (LTX-2.3 lip-sync 
 - **What runs on Kaggle's T4:** Z-Image Turbo, FLUX.2 Klein 4B edits, Wan 2.2 5B video, SeedVR2 3B, ACE-Step music,
   frame interpolation, Kokoro and VoxCPM2 voice. Big models (LTX-2.5, MiniMax H3) don't fit a T4 well.
 
+## How do I close Homefield?
+Close its black window, or press Ctrl+C in it. The engine stops with it, and your graphics card is free again. Closing only the
+browser tab leaves the studio on. If OpenCode started the studio, ask OpenCode to stop it, or quit OpenCode.
+
 ## My video model is slow
 On 12 GB cards, the big video models (LTX-2.5, MiniMax H3) don't fully fit, so they borrow system RAM. Expect roughly
 5–11 minutes per 5-second clip on an RTX 5070. Tips: use **Draft** quality and short clips while you try ideas, close
 games and other GPU apps, and have 32 GB RAM. Pika H3 Flex and FastH3 are the fast H3 variants.
-Measured with H3 Flex on an RTX 5070 12 GB: 4 seconds in Draft about 2.7 minutes, 5 seconds in Standard about 5.4 minutes.
+Measured with H3 Flex on an RTX 5070 12 GB: 4 seconds in Draft about 2.7 minutes.
+5 seconds in Standard: 5 min 35 s from words, 6 min 52 s from one photo, 7 min 21 s between two photos.
 The studio offers up to 5 seconds in High, 8 in Standard and 10 in Draft on 12 GB cards. Longer clips didn't fit in our tests.
 
 ## Will it run on an 8 GB or 6 GB graphics card?

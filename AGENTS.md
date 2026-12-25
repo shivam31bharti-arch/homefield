@@ -81,7 +81,7 @@ Follow these steps in order. Don't skip the tests.
 5. **Install the engine** (background): `uv run homefield install` (5-15 min: ComfyUI + the right PyTorch for this GPU).
    On PCs whose plan has no local ComfyUI models it only sets up the light voice engine (1-3 min).
 6. **Quick start first** (background): `uv run homefield download --quick` downloads one image model, one voice model
-   and the clarity layer (about 21-26 GB of downloads, plus the engine), then `uv run homefield test` (background) tests what was downloaded.
+   and the clarity layer (about 25-30 GB of downloads, plus the engine), then `uv run homefield test` (background) tests what was downloaded.
    Then start the studio (step 9) so the user can make a first image and voice right away.
 7. **Gated models** (only if the plan lists `gated_repos`, e.g. LTX-2.5): ask the user to
    (a) log in at huggingface.co, (b) open `https://huggingface.co/<repo>` and accept the licence,
@@ -154,8 +154,8 @@ Explain the cause in one sentence, apply the smallest fix, re-run the failing st
 ## Adding a model (the /add-model command)
 Homefield models are official ComfyUI templates. To add one:
 1. Find the template: `engines/tools/Scripts/comfy templates ls --name <word>` (Mac/Linux: `engines/tools/bin/comfy`).
-2. Fetch it into the pinned folder and list its inputs (ComfyUI must be running:
-   `uv run python -c "from homefield import comfy; comfy.start()"`):
+2. Fetch it into the pinned folder and list its inputs (ComfyUI must be running: start the studio first, `uv run homefield start` in the
+   background. The engine runs as long as the studio does):
    `comfy --workspace engines/ComfyUI templates fetch <name> -o catalog/templates/<name>.json` and
    `comfy --workspace engines/ComfyUI workflow slots catalog/templates/<name>.json`.
 3. Add an entry to `catalog/models.yaml` following the existing ones (map prompt/image/size/seed slots; list the
