@@ -182,7 +182,7 @@ function Slot({ tool, k, mode, s }) {
   </div>;
 }
 
-function ModelMenu({ tool, r }) {
+export function ModelMenu({ tool, r }) {
   const { tabModels, chooseModel, howLong } = useStore();
   const all = tabModels(tool, r.tab), tags = tagsOf(all), { paid, off, open } = modelGroups(all);
   return <Menu icon="cpu" name="Model" label={r.o.name} wide="models">{(close) => {
@@ -216,9 +216,9 @@ export function useVoices(tool, r) {
   return { value: has ? s.params.voice : list[0], options: list.map((v) => { const [n, sub] = voiceLabel(v).split(" · "); return { value: v, label: n, sub }; }) };
 }
 export const hasVoices = (tool, o) => tool === "voice" && (o.id === "kokoro" || o.backend === "gemini");
-function VoiceChoice({ tool, r }) {
+export function VoiceChoice({ tool, r }) {
   const { patchSel } = useStore();
-  return <Choice icon="mic" name="Voice" {...useVoices(tool, r)} onPick={(v) => patchSel(tool, (x) => { x.params.voice = v; })} />;
+  return <Choice icon="mic" name="Voice" {...useVoices(tool, r)} onPick={(v) => patchSel(tool, (x) => { x.params.voice = v; }, r.tab.id)} />;
 }
 
 function IdeasMenu({ tool, r }) {

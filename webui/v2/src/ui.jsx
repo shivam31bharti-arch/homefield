@@ -74,7 +74,9 @@ export function Menu({ icon, label, name, wide, children, className = "", chevro
     if (!box) return undefined;
     const place = () => {
       const r = btn.current.getBoundingClientRect(), w = pop.current.offsetWidth, h = pop.current.scrollHeight + 2;
-      const above = r.top - 22, below = innerHeight - r.bottom - 22, up = above > below;
+      // On the home page the box is in the middle: its menus open above it, but never over the bar at the top.
+      const bar = btn.current.closest(".hero") ? Math.max(0, document.querySelector("header")?.getBoundingClientRect().bottom || 0) : 0;
+      const above = r.top - bar - 22, below = innerHeight - r.bottom - 22, up = above > below;
       const max = Math.min(h, up ? above : below);
       setPos({ left: Math.max(12, Math.min(end ? r.right - w : r.left, document.documentElement.clientWidth - w - 12)), top: up ? r.top - max - 10 : r.bottom + 10, maxHeight: up ? above : below });
     };
