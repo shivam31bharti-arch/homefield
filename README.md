@@ -245,6 +245,8 @@ example data from `scripts/site_data.py` and no studio behind it.
   runs at 368×640 (its default 482×854 runs out of memory on 12 GB).
 - **Wan Animate 2 copies about the first 3 seconds of your clip**, however long the clip is: it always makes 81 frames. Cut your clip
   so the move you want is at the start. Wan 2.2 5B Fun Control copies up to 5 seconds and is quicker.
+  On our 12 GB card the same 3-second clip took between 4.5 and 20 minutes: the model is bigger than the card's memory, so parts
+  of it go back and forth between the card and normal memory all the time.
 - **MiniMax H3 and LTX lip-sync on 8 GB cards** need 32 GB of RAM: at their busiest moment 30 GB was in use. H3 makes smaller clips
   there (up to 832×480).
 - **6 GB cards:** pictures, photo edits, background removal, photo enlarging and songs are offered, plus Wan camera

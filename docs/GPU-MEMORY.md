@@ -255,6 +255,8 @@ Every link was opened again by a script on 23 December 2026, and a fact was kept
 
 ### Wan Animate 2 (distilled)
 
+- Our own 12 GB card (RTX 5070, 32 GB RAM, 368×640, 81 frames): between 264 s and 20 min 38 s for the same kind of clip. In the slow runs
+  the card was full and Windows moved parts of the model back and forth. (26 December 2026)
 - A guide (no timings measured) calls 8 GB not realistic even with a Q2_K GGUF. *(other files)* ([source](https://localaimaster.com/blog/wan-animate-2-local-guide), 2026-09-06)
 - A third-party GGUF repo says its quants let the model run on 8-12 GB cards (no test shown). *(other files)* ([source](https://huggingface.co/realrebelai/Wan-Animate-2_GGUFs))
 - A workflow author measured 11.4 GB VRAM and 17.5 GB RAM peaks for Wan Animate 2 distilled int8 on a 3060 12 GB. ([source](https://civitai.com/api/v1/models/3050292), 2026-11-16)
