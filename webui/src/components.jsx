@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, timeAgo } from "./api";
-import { ACCEPT, estimateCost, isPaid, money, providerName, slotLabel, TOOL, voiceLabel } from "./tools";
+import { ACCEPT, canStop, estimateCost, fileName, isPaid, money, providerName, slotLabel, startsNow, TOOL, voiceLabel } from "./tools";
 import { modelThumb } from "./showcase";
 import { canFix } from "./help";
 
@@ -326,11 +326,12 @@ export function GenerateButton({ tool, variant = "block" }) {
 
 export function DownloadNote({ tool }) {
   const { state, resolve } = useStore();
-  const { s, o } = resolve(tool);
+  const { s, o, mode } = resolve(tool);
   const d = (state.downloads || {})[o.id];
   const notes = [];
   if (o.backend === "local" && s.backend === "local" && o.tight?.length) notes.push(<div key="t" className="note warn"><Icon name="info" size={14} />{o.tight.join(" · ")}</div>);
   if (o.backend === "local" && s.backend === "local" && o.fits && o.memory_note) notes.push(<div key="m" className={`note ${o.memory_note.ok ? "" : "warn"}`} title={o.memory_note.text}><Icon name="cpu" size={14} />{o.memory_note.ok ? o.memory_note.short : o.memory_note.text}</div>);
+  if (mode.clip_secs && s.backend === "local") notes.push(<div key="c" className="note"><Icon name="clock" size={14} />It copies about the first {mode.clip_secs} seconds of your clip.</div>);
   if (d?.status === "failed" && !o.installed) notes.push(<div key="f" className="note bad"><Icon name="info" size={14} />{d.error || "Download failed"}</div>);
   if (o.gated && !o.installed && s.backend === "local")
     notes.push(<div key="g" className="note"><Icon name="key" size={14} />Needs a free Hugging Face token (Settings) and the licence accepted on huggingface.co/{o.gated}.</div>);
@@ -351,8 +352,11 @@ export function friendlyError(raw) {
 
 export const aspectCss = (a) => (a && /^\d+:\d+$/.test(a) ? a.replace(":", " / ") : "1 / 1");
 const isActive = (j) => j.status === "queued" || j.status === "running";
-// Queued jobs can always be cancelled; a running one only on this PC through ComfyUI (voice engines finish in seconds).
-const canStop = (j) => j.status === "queued" || (j.status === "running" && j.backend === "local" && j.tool !== "voice");
+
+function Queued({ j }) {
+  const { jobList } = useStore();
+  return startsNow(j, jobList) ? "Starting…" : "Waiting for the job before it…";
+}
 
 export function JobMedia({ j, interactive = true, fit = "cover" }) {
   const out = j.outputs?.[0];
@@ -374,7 +378,7 @@ export function JobMedia({ j, interactive = true, fit = "cover" }) {
     <div className="state working">
       <div className="shimmer" />
       <div className="ring" style={{ "--p": `${Math.max(2, pct)}%` }}><span>{pct}%</span></div>
-      <small>{j.message || "Working…"}</small>
+      <small>{j.status === "queued" ? <Queued j={j} /> : j.message || "Working…"}</small>
     </div>
   );
 }
@@ -493,7 +497,7 @@ export function ResultTile({ j, list }) {
       {(j.outputs || []).length > 1 && <span className="tile-count">{j.outputs.length}</span>}
       <div className="tile-over">
         <div className="tile-top">
-          {done && <a className="ibtn" href={out.url} download onClick={(e) => e.stopPropagation()} title="Download"><Icon name="down" size={15} /></a>}
+          {done && <a className="ibtn" href={out.url} download={fileName(j, out)} onClick={(e) => e.stopPropagation()} title="Download"><Icon name="down" size={15} /></a>}
           {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={stop(() => jobAction(j, "copy"))}><Icon name="copy" size={15} /></button>}
           {!j.sample && !isActive(j) && <button className="ibtn" title="Rerun" onClick={stop(() => jobAction(j, "retry"))}><Icon name="redo" size={15} /></button>}
           {canStop(j) && <button className="ibtn" title={j.status === "queued" ? "Cancel" : "Stop"} onClick={stop(() => jobAction(j, "cancel"))}><Icon name="x" size={15} /></button>}
@@ -541,7 +545,7 @@ export function FeedCard({ j, list }) {
         {thumbs.length > 0 && <div className="frefs">{thumbs.map((p, i) => <Media key={i} p={p} />)}</div>}
         <SettingChips j={j} />
         <div className="factions">
-          {done && <a className="btn sm" href={out.url} download><Icon name="down" size={14} />Save</a>}
+          {done && <a className="btn sm" href={out.url} download={fileName(j, out)}><Icon name="down" size={14} />Save</a>}
           {!j.sample && !isActive(j) && <button className="btn sm" onClick={() => jobAction(j, "retry")}><Icon name="redo" size={14} />Rerun</button>}
           {!j.sample && <button className="btn sm ghost" onClick={() => jobAction(j, "reuse")} title="Load these settings into the panel"><Icon name="layers" size={14} />Reuse</button>}
           {j.params?.prompt && <button className="ibtn" title="Copy prompt" onClick={() => jobAction(j, "copy")}><Icon name="copy" size={15} /></button>}

@@ -174,6 +174,8 @@ def _mode_info(mode_id: str, mode: dict, model: dict) -> dict:
             "max_clip": catalog.max_work(mode),       # the same for the user's own clip (video enlarging), at 24 frames a second
             "keeps_shape": bool((mode.get("size") or {}).get("shape_of")),     # the result follows the photo's shape
             "kaggle": bool(model.get("kaggle")) and mode.get("kaggle") is not False,
+            "clip_secs": mode.get("clip_secs"),       # it only uses this much of the user's clip, from the start
+            "quicker": mode.get("quicker"),           # the model to offer when this one takes too long
             "choices": mode.get("choices")}     # e.g. {camera: [{value, label}, ...]} for a pick-one input
 
 

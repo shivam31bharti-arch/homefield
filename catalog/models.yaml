@@ -601,6 +601,8 @@ models:
         inputs: {image: "189.image", video: "240.file", prompt: "605.value", pose_prompt: "604.value",
                  seed: ["261.noise_seed"]}
         prompt_hint: "Describe your character and the place behind them: this model takes the background from your words. The moves come from the video."
+        clip_secs: 3      # it always makes 81 frames: 3.4 seconds of a 24-frame clip, 2.7 of a 30-frame one
+        quicker: wan22-5b-control
         test: {prompt: "A person in a red hoodie", image: "@sample_image", video: "@sample_video"}
         # 12 GB test PC: the template's 482x854 ran out of memory 3 times; 368x640 works (439 s, 11.6 GB peak)
         small_gpu: {below: 16, fixed: {"261.resize_type.width": 368, "261.resize_type.height_1": 640,

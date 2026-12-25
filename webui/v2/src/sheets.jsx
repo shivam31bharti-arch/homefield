@@ -34,7 +34,7 @@ function Settings({ focus, onClose }) {
   const save = async (e) => {
     e.preventDefault();
     const body = {};
-    for (const [key] of KEYS) { const v = (vals[key] || "").trim(); if (v) body[key] = key === "HOMEFIELD_COUNTRY" ? v.toUpperCase() : v; }
+    for (const [key] of KEYS) { const v = (vals[key] || "").trim(); if (vals[key] === null) body[key] = ""; else if (v) body[key] = key === "HOMEFIELD_COUNTRY" ? v.toUpperCase() : v; }
     if (!Object.keys(body).length) { onClose(); return; }
     setBusy("save");
     try { await saveSettings(body); toast("Saved", "good"); onClose(); } catch (x) { setSay({ bad: true, text: x.message }); setBusy(""); }
@@ -46,10 +46,11 @@ function Settings({ focus, onClose }) {
   };
   return <Sheet title="Settings" sub={<>Keys are saved in the <code>.env</code> file on this computer. Each one is only sent to its own service.</>} onClose={onClose}
                 foot={<><button type="button" className="btn line" onClick={check} disabled={!!busy}><Icon name="cloud" size={20} />Check Kaggle</button><button type="submit" form="keys" className="btn lamp" disabled={!!busy}>{busy === "save" ? "Saving" : "Save"}</button></>}>
-    <form id="keys" className="keys" onSubmit={save}>{KEYS.map(([key, name, help, type]) => <div key={key} className="key">
-      <label htmlFor={key}>{name}{k[key]?.set && <span><Icon name="check" size={16} />Saved</span>}</label>
-      <input id={key} type={type} autoComplete="off" spellCheck={false} autoFocus={focus === key} maxLength={key === "HOMEFIELD_COUNTRY" ? 2 : undefined} value={vals[key] || ""} placeholder={k[key]?.set ? "Type to replace it" : "Not set"} onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))} aria-describedby={`${key}-h`} />
-      <p id={`${key}-h`}>{help}</p></div>)}</form>
+    <form id="keys" className="keys" onSubmit={save}>{KEYS.map(([key, name, help, type]) => { const gone = vals[key] === null; return <div key={key} className="key">
+      <div className="key-top"><label htmlFor={key}>{name}{k[key]?.set && !gone && <span><Icon name="check" size={16} />Saved</span>}</label>
+        {k[key]?.set && <button type="button" className="link" aria-label={gone ? `Keep: ${name}` : `Remove: ${name}`} onClick={() => setVals((v) => ({ ...v, [key]: gone ? "" : null }))}>{gone ? "Keep it" : "Remove"}</button>}</div>
+      <input id={key} type={type} autoComplete="off" spellCheck={false} data-focus={focus === key || undefined} maxLength={key === "HOMEFIELD_COUNTRY" ? 2 : undefined} value={vals[key] || ""} placeholder={gone ? "Removed when you press Save" : k[key]?.set ? "Type to replace it" : "Not set"} onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))} aria-describedby={`${key}-h`} />
+      <p id={`${key}-h`}>{help}</p></div>; })}</form>
     <p className={`answer ${say?.bad ? "bad" : ""}`} role="status">{say?.text}</p>
   </Sheet>;
 }
