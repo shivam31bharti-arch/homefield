@@ -1,6 +1,6 @@
 // Words and rules of v2 that are not in the shared files (../../src/tools.js, store.jsx, api.js).
 import { APPS } from "../../src/apps";
-import { ASPECTS, fitsGpu, isPaid, longest, providerName, QUALITY, TABS, voiceLabel } from "../../src/tools";
+import { ASPECTS, closed, fillWords, fitsGpu, isPaid, longest, providerName, QUALITY, TABS, voiceLabel } from "../../src/tools";
 import { SITE } from "./site";
 
 // Short names for the eight things you can make. The keys are the pages and the API's tool ids.
@@ -114,7 +114,7 @@ export const presetsFor = (cat, tool, modelId, mode) => (cat?.presets?.[tool] ||
 // them. `all` = every preset of this page, so one can be added or taken out whatever came after it.
 const cut = (text, list) => list.reduce((t, q) => (t.includes(q.append) ? t.replace(q.append, "").replace(/ {2,}/g, " ").trim() : t), text);
 const sentences = (text, all) => all.filter((q) => q.append && text.includes(q.append)).sort((a, b) => text.indexOf(a.append) - text.indexOf(b.append));
-const add = (text, list) => list.reduce((t, q) => (t ? `${t.replace(/[.,;]?$/, ".")} ${q.append}` : q.append), text.trim());
+const add = (text, list) => list.reduce((t, q) => (t ? `${closed(t)} ${q.append}` : q.append), text.trim());
 const bare = (text, all) => cut(text, sentences(text, all)).trim().replace(/[.,;]+$/, "");
 
 export const presetOn = (p, sel, all) => { const t = sel.params.prompt || ""; return p.append ? t.includes(p.append) : sel.preset?.id === p.id && bare(t, all) === bare(sel.preset.out, all); };
@@ -124,7 +124,7 @@ export function putPreset(sel, p, group, all) {
   const now = sel.params.prompt || "";
   if (p.append) { sel.params.prompt = add(cut(now, group.filter((q) => q.append)), [p]); return; }
   const kept = sentences(now, all), on = sel.preset && bare(now, all) === bare(sel.preset.out, all), raw = on ? sel.preset.raw : cut(now, kept);
-  const out = p.template.replace("{prompt}", () => raw.trim() || p.example || "").replace(/\s+\.\s*$/, ".").trim();
+  const out = fillWords(p.template, raw.trim() || p.example);
   sel.params.prompt = kept.length ? add(out, kept) : out;
   sel.preset = { id: p.id, raw, out };
 }
