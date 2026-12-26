@@ -26,8 +26,12 @@ export const wait = (s) => {
 export const mmss = (s) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00");
 export const gb = (n) => `${n < 10 ? Math.round(n * 10) / 10 : Math.round(n)} GB`;
 
+// The graphics cards people have, by their memory, and the one that is nearest to this PC (0 = none).
+export const SIZES = [[6, "6 GB"], [8, "8 GB"], [12, "12 GB"], [16, "16 GB"], [24, "24 GB"], [32, "32 GB +"]];
+export const cardSize = (m) => (m.runtime === "cpu" ? 0 : [[30, 32], [22, 24], [15, 16], [11, 12], [7.5, 8], [5.5, 6]].find(([least]) => m.vram_gb >= least)?.[1] || 0);
+
 export const working = (j) => j.status === "queued" || j.status === "running";
-export const where = (j) => (j.backend === "local" ? (SITE ? "on our test PC" : "on this PC") : `on ${providerName(j.backend)}`);
+export const where = (j) => (j.backend === "local" ? (SITE ? "on a home PC" : "on this PC") : `on ${providerName(j.backend)}`);
 export const kindOf = (j) => j.outputs?.[0]?.kind || (["voice", "music"].includes(j.tool) ? "audio" : ["video", "motion", "lipsync"].includes(j.tool) ? "video" : "image");
 
 // A short name for a result: the first words of its prompt.
@@ -79,8 +83,9 @@ export function choicesOf(tool, { s, mode, inputs, durations, local }) {
 // One line about a model: where it runs, how long it takes, if it makes sound.
 export function modelLine({ o, mode, st }, params, howLong) {
   const size = o.download_gb ?? o.needs?.disk, secs = st === "ready" ? howLong(o, mode, params) : null;
-  return [{ ready: SITE ? "Runs on 12 GB" : "On this PC", download: `${size} GB to download`, kaggle: "Free on Kaggle", nodisk: `Needs ${Math.ceil(size + 2)} GB of free disk`, locked: o.why_not || "Too big for this PC" }[st] || `${o.price}, beta`,
-          secs && `about ${wait(secs)}`, o.audio && "with sound", o.fits && o.memory_note?.ok && o.memory_note.short].filter(Boolean).join(", ");
+  const from = SITE && (o.needs?.vram ? `For cards from ${o.needs.vram} GB` : "Runs on any computer");
+  return [{ ready: from || "On this PC", download: from || `${size} GB to download`, kaggle: "Free on Kaggle", nodisk: `Needs ${Math.ceil(size + 2)} GB of free disk`, locked: o.why_not || "Too big for this PC" }[st] || `${o.price}, beta`,
+          secs && `about ${wait(secs)}${SITE && o.needs?.vram ? " on 12 GB" : ""}`, o.audio && "with sound", o.fits && o.memory_note?.ok && o.memory_note.short].filter(Boolean).join(", ");
 }
 
 // The models of a page in three groups: free ones that run here, paid ones, and the ones this computer can't use.
