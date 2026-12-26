@@ -135,6 +135,15 @@ export const SLOT_KEYS = ["image", "image2", "video", "audio", "audio2"];
 export const slotKind = (key) => ACCEPT[key].split("/")[0];
 export const KIND_WORD = { image: "a picture", video: "a video", audio: "a sound file" };
 
+// The user's words inside a ready-made prompt. Their own full stop goes when the prompt goes on with one ("dawn." -> not "dawn..").
+export const fillWords = (template, words) => {
+  const w = (words || "").trim(), next = template.match(/\{prompt\}([.,;:])/)?.[1];
+  const said = next && /[!?…]$/.test(w) && next === "." ? template.replace("{prompt}.", "{prompt}") : template;
+  return said.replace("{prompt}", () => (next ? w.replace(/[.,;:]+$/, "") : w)).replace(/\s+\.\s*$/, ".").trim();
+};
+// Ready for another sentence behind it. One that ends inside quotes ("... today.") is already closed.
+export const closed = (t) => (/[.!?…]["'”’)]*$/.test(t) ? t : `${t.replace(/[,;:]+$/, "")}.`);
+
 export const ASPECTS = ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"];
 export const QUALITY = [["draft", "Draft", "Fastest"], ["standard", "Standard", "Balanced"], ["high", "High", "Sharpest, slower"]];
 

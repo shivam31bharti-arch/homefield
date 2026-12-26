@@ -1,10 +1,25 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { estimateCost, estimateSecs, fitParams, isPaid, KIND_WORD, modeFor, modelsFor, money, needsConsent, providerName, runState, slotKind, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
+import { estimateCost, estimateSecs, fillWords, fitParams, isPaid, KIND_WORD, modeFor, modelsFor, money, needsConsent, providerName, runState, slotKind, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
+
+// How long the clip in a box is, in seconds, when a result can't be longer than it and the user picked more. Otherwise null.
+export function useShortClip({ s, mode }) {
+  const url = mode.follows_clip && s.files?.video && s.previews?.video?.url, [clip, setClip] = useState(null);
+  useEffect(() => {
+    if (!url) return;
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => { if (Number.isFinite(v.duration)) setClip({ url, secs: Math.round(v.duration * 10) / 10 }); };
+    v.src = url;
+    return () => { v.onloadedmetadata = null; v.removeAttribute("src"); v.load(); };
+  }, [url]);
+  return clip && clip.url === url && clip.secs + 0.25 < Number(s.params.duration) ? clip.secs : null;
+}
+export const shortClipNote = (secs) => `Your clip is ${secs} ${secs === 1 ? "second" : "seconds"} long, so the result will be too.`;
 
 const LS_SEL = "hf.sel.v2";
 const LS_REFS = "hf.refs.v1";
@@ -343,7 +358,7 @@ export function StoreProvider({ children }) {
       if (params) s.params = { ...s.params, ...params };
       const pr = preset && (cat?.presets?.[tool] || []).find((x) => x.id === preset);
       if (pr?.template) {
-        const out = pr.template.replace("{prompt}", pr.example || "").replace(/\s+\.\s*$/, ".").trim();
+        const out = fillWords(pr.template, pr.example);
         s.params.prompt = out;
         s.preset = { id: pr.id, raw: "", out };
       } else if (prompt != null) { s.params.prompt = prompt; s.preset = null; }

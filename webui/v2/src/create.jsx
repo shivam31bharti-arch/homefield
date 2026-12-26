@@ -1,7 +1,7 @@
 // The create screen: one big screen that lights the room, your results beside it, and the desk with the words,
 // a few choices and one button.
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useStore } from "../../src/store";
+import { shortClipNote, useShortClip, useStore } from "../../src/store";
 import { ACCEPT, canStop, estimateCost, fileName, isPaid, money, needsConsent, SLOT_KEYS, slotKind, slotLabel, startsNow, voiceLabel } from "../../src/tools";
 import { at, CLIPS, EXAMPLES, film, modelArt, pic, PRESET_ART, PRESET_ICON, SHAPE, sound } from "./clips";
 import { paletteOf, setLight } from "./light";
@@ -197,7 +197,7 @@ function LookMenus({ tool, r }) {
   return [...new Set(list.map((p) => p.group || "look"))].map((g) => {
     const here = list.filter((p) => (p.group || "look") === g), on = here.find((p) => presetOn(p, r.s, list)), name = g === "camera" ? "Camera" : tool === "music" ? "Style" : "Look", art = here.some((p) => PRESET_ART[p.id]);
     return <Menu key={g} icon={g === "camera" ? "film" : "wand"} name={name} label={on?.name || name} lit={!!on} wide={art ? "looks" : "names"}>{(close) => <div role="menu" aria-label={name}>
-      <button type="button" role="menuitemradio" aria-checked={!on} onClick={() => { if (on) patchSel(tool, (x) => dropPreset(x, on, list)); close(); }}>{art && <i><Icon name="x" size={22} /></i>}<b>{g === "camera" ? "No camera move" : `No ${name.toLowerCase()}`}</b></button>
+      <button type="button" role="menuitemradio" aria-checked={!on} onClick={() => { patchSel(tool, (x) => { for (const p of here) if (presetOn(p, x, list)) dropPreset(x, p, list); }); close(); }}>{art && <i><Icon name="x" size={22} /></i>}<b>{g === "camera" ? "No camera move" : `No ${name.toLowerCase()}`}</b></button>
       {here.map((p) => <button key={p.id} type="button" role="menuitemradio" aria-checked={p === on} title={p.template || p.append} onClick={() => { patchSel(tool, (x) => putPreset(x, p, here, list)); close(); }}>
         {art && (PRESET_ART[p.id] ? <img src={at(`${PRESET_ART[p.id]}.webp`)} alt="" loading="lazy" /> : <i><Icon name={PRESET_ICON[p.id] || "wand"} size={22} /></i>)}<b>{p.name}</b></button>)}</div>}</Menu>;
   });
@@ -293,6 +293,7 @@ function Chips({ tool, r }) {
 
 function Notes({ tool, r }) {
   const { state, chooseModel, patchSel, howLong, setModal, tabModels } = useStore();
+  const short = useShortClip(r);
   const { s, o, mode, inputs, durations, local } = r, p = s.params, here = local && s.backend !== "kaggle", list = [];
   const add = (key, icon, text, bad) => list.push(<p key={key} className={bad ? "bad" : undefined}><Icon name={icon} size={18} /><span>{text}</span></p>);
   if (needsConsent(tool, mode.id)) list.push(<label key="ok" className="agree"><input type="checkbox" checked={!!s.consent} onChange={(e) => patchSel(tool, (x) => { x.consent = e.target.checked; })} /><span>The people in these photos and videos agreed to this (or it&apos;s me). I&apos;ll label the result as AI-made.</span></label>);
@@ -310,6 +311,7 @@ function Notes({ tool, r }) {
     const q = tabModels(tool, r.tab).find((x) => x.o.id === mode.quicker && RUNS(x)), secs = q && howLong(q.o, q.mode, p);
     add("first", "clock", <>It copies about the first {mode.clip_secs} seconds of your clip.{mode.took && ` ${mode.took}`}{q && <> For a quicker try, <button type="button" className="link" onClick={() => chooseModel(tool, q.o, r.tab.id)}>use {q.o.name}</button>{secs ? ` (about ${wait(secs)})` : ""}.</>}</>);
   }
+  if (short) add("short-clip", "clock", shortClipNote(short));
   if (mode.max_clip && here) add("clip", "clock", `This PC can take up to ${[["540p", 0.518], ["720p", 0.922], ["Full HD", 2.074]].map(([n, mp]) => `${Math.floor(mode.max_clip / mp + 0.01)} seconds at ${n}`).join(", ").replace(/, ([^,]*)$/, " or $1")}. Cut a longer clip into parts.`);
   if (tool === "voice" && o.id === "voxcpm2") add("vox", "mic", "Describe the voice in brackets first: (A calm, deep male voice) Hello and welcome.");
   const n = (p.prompt || "").trim().split(/\s+/).filter(Boolean).length;
