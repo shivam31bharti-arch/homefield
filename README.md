@@ -253,12 +253,15 @@ example data from `scripts/site_data.py` and no studio behind it.
   moves. VoxCPM2 voices ran out of memory at 6 GB, so those cards get Kokoro (or Kaggle).
 - **MiniMax H3 on 12 GB cards** makes clips of up to 5 seconds in High, 8 in Standard and 10 in Draft. Longer ones got stuck or ran
   out of memory in our tests, so the studio switches them off.
+- **Camera moves** (Wan 2.1 Fun Camera) depend on the picture. A pan to the right was clear on a photo with things close to the camera,
+  and weak on a photo of a house far away.
 - **Restyle a video** keeps the moves and changes the look. It is at its best with FLUX.2 or FLUX.3 Klein downloaded too: they draw the
   first picture in the new look. It is a small model, so hands and small face details can still wobble.
-- **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). Real 8 GB and 6 GB cards, and AMD
-  and Intel graphics cards, are not tested yet. What we know about small cards is in the [GPU memory record](docs/GPU-MEMORY.md).
+- **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). Real 8 GB and 6 GB cards, cards
+  with 16 GB or more, and AMD and Intel graphics cards, are not tested yet. For 16, 24 and 32 GB the home page shows times that other
+  people published. What we know about small cards is in the [GPU memory record](docs/GPU-MEMORY.md).
 - **Lip sync** (LTX-2.3) works best with a head-and-shoulders photo looking at the camera. With a full-body photo the
-  face is small and the lips barely move. A 7-second clip takes about 3 minutes on an RTX 5070.
+  face is small and the lips barely move. A 7-second clip takes about 3 minutes on a 12 GB card.
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
 - **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
   a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.
