@@ -1,12 +1,11 @@
 // The home page: every part is a full-width scene of our own pictures, and every button does the real thing.
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { shortGpu } from "../../src/api";
 import { useStore } from "../../src/store";
 import { at, CLIPS, film, LOOKS, pic, REELS, sound, TILES } from "./clips";
 import { GetSection } from "./get";
 import { setLight } from "./light";
-import { appsHere, auto, factsOf, kindOf, localModels, readiness, titleOf, wait } from "./logic";
-import { TIMES } from "./numbers";
+import { appsHere, auto, cardSize, factsOf, kindOf, localModels, readiness, SIZES, titleOf, wait } from "./logic";
+import { REPORTS, TIMES } from "./numbers";
 import { QuickSettings } from "./quick";
 import { REPO, SITE } from "./site";
 import { Clock, Icon, LazyClip, Loop, Pick, player, still, useCalm, usePlayer, Wave } from "./ui";
@@ -16,8 +15,6 @@ const STAY = 9000;
 const MODES = [["video", "Video", "film"], ["image", "Picture", "image"], ["sound", "Sound", "volume"]];
 const START = { video: ["video", "t2v"], image: ["image", "t2i"] };
 const SOUNDS = { song: "vinyl", sfx: "storm", voice: "mic" };
-const PC = "on a 12 GB RTX 5070";
-const madeBy = (c) => (/ on |Two takes/.test(c.by) ? c.by : `${c.by}, ${PC}`);
 
 function Screen({ id, first, loud, onScreen }) {
   const c = CLIPS[id], ref = useRef(null), calm = useCalm();
@@ -105,7 +102,7 @@ function Hero() {
   const thing = tool === "voice" ? "voice" : tab === "sfx" ? "sound" : tool === "music" ? "song" : mode === "video" ? "clip" : "picture";
   const size = r?.o.download_gb ?? r?.o.needs?.disk;
   const says = { download: `${r?.o.name} is not on your PC yet: ${size} GB, one time.`, downloading: "This model is still downloading.", key: "This one needs your key first.", nodisk: "Not enough free disk space for this model.", off: "This model is too big for your PC. Pick another one." }[ready]
-    || `${edited ? `This makes a ${thing}` : thing === "voice" ? "The words this voice reads" : `The real words behind this ${thing}`}${secs ? `. About ${wait(secs * n)} ${SITE ? PC : "here"}` : ""}.`;
+    || `${edited ? `This makes a ${thing}` : thing === "voice" ? "The words this voice reads" : `The real words behind this ${thing}`}${secs ? `. About ${wait(secs * n)} ${SITE ? "on a 12 GB card" : "here"}` : ""}.`;
   return (
     <section className="hero" ref={hero} aria-label="Type a scene"
              onPointerDown={(e) => { swipe.current = e.pointerType === "touch" && !e.target.closest("form,ul") ? e.clientX : null; }}
@@ -132,7 +129,7 @@ function Hero() {
       </div>
       <div className="now">
         <div className="now-row">
-          <p aria-live="polite"><strong>{c.name}</strong><span>{madeBy(c)}</span></p>
+          <p aria-live="polite"><strong>{c.name}</strong><span>Made with {c.by}</span></p>
           {(c.sound || c.audio) && <button className="round" type="button" aria-pressed={hearing} aria-label={hearing ? "Turn the sound off" : "Turn the sound on"} onClick={hear}><Icon name={hearing ? "volume" : "mute"} size={20} /></button>}
           <button className="round" type="button" aria-label={held ? "Change scenes by itself" : "Stop changing scenes"} onClick={() => { start.current = 0; setHeld(!held); }}><Icon name={held ? "play" : "pause"} size={20} /></button>
         </div>
@@ -212,7 +209,7 @@ function Looks() {
       <ul className="looklist" ref={list} aria-label="Looks">
         {Object.entries(LOOKS).map(([id, x]) => <li key={id}><button type="button" aria-pressed={id === look} onClick={(e) => choose(id, e.currentTarget.parentElement)}><img src={pic(`s-look-${id}`)} alt="" loading="lazy" />{x.name}</button></li>)}
       </ul>
-      <p className="fact">Made by FLUX.3 Image Klein {PC}. The people are AI-made too.</p>
+      <p className="fact">Made with FLUX.3 Image Klein. The people are AI-made too.</p>
     </section>
   );
 }
@@ -351,25 +348,29 @@ function Reel() {
 const BLOCK = ["mic", "cut", "food", "fashion", "look-outfit", "tiger", "astronaut", "vinyl", "anchor", "dance", "whale"];
 
 function WillItRun() {
-  const { state, setModal } = useStore();
-  const m = state.machine, card = m.runtime !== "cpu";
-  const own = !card || m.vram_gb < 5.5 ? 0 : m.vram_gb < 7.5 ? 6 : m.vram_gb < 11 ? 8 : 12;
+  const { state, setModal, toolOptions } = useStore();
+  const m = state.machine, card = m.runtime !== "cpu", own = cardSize(m);
   const [gb, setGb] = useState(own);
+  const reports = REPORTS[gb], needs = localModels(toolOptions).map((x) => x.o).filter((o) => o.needs?.vram);
+  const more = needs.filter((o) => o.needs.vram > 12 && o.needs.vram <= gb), full = needs.filter((o) => o.needs.vram_good > 12 && o.needs.vram_good <= gb), every = needs.every((o) => o.needs.vram_good <= gb);
+  const names = (list) => list.map((o) => `${o.name}${o.needs.ram > 32 ? ` (${o.needs.ram} GB of normal memory)` : ""}`).join(", ").replace(/, ([^,]*)$/, " and $1");
   const note = !gb ? "You need a free Kaggle account with a verified phone number."
-    : gb === 12 ? "Each block is as long as the job took on our PC: an RTX 5070 with 12 GB and 32 GB of normal memory. MiniMax H3 makes a picture more than twice as big here as on a smaller card, so it takes longer."
-      : `Measured on our 12 GB card held to ${gb} GB. A real ${gb} GB card can be slower, and a model may still not fit. MiniMax H3 makes a smaller picture here than on 12 GB, so it is done sooner.`;
+    : reports ? "We haven't tested a card this big ourselves. These are times other people published for the same models. Press a card name to open their test."
+    : gb === 12 ? "Each block is as long as the job took on a 12 GB card, in a PC with 32 GB of normal memory. MiniMax H3 makes a picture more than twice as big here as on a smaller card, so it takes longer."
+      : `Measured on a 12 GB card held to ${gb} GB. A real ${gb} GB card can be slower, and a model may still not fit. MiniMax H3 makes a smaller picture here than on 12 GB, so it is done sooner.`;
   return (
     <section className="pc" id="pc">
       <div className="pc-top">
-        <h2>{SITE ? <>What can<br />your PC do?</> : card ? <>Your {shortGpu(m.name)}<br />and the clock.</> : "What runs without a graphics card?"}</h2>
-        <Pick label="Graphics card memory" value={gb} onPick={setGb} options={[[6, "6 GB"], [8, "8 GB"], [12, "12 GB"], [0, "No card"]]} />
+        <h2>{SITE || card ? <>What can<br />your PC do?</> : "What runs without a graphics card?"}</h2>
+        <Pick label="Graphics card memory" value={gb} onPick={setGb} options={[...SIZES, [0, "No card"]]} />
         <p className="fact">{gb === own && card && !SITE ? `Your card has ${Math.round(m.vram_gb)} GB. ` : ""}{note} <button type="button" className="link" onClick={() => setModal({ type: "memory" })}>See every measurement</button></p>
       </div>
       <div className="line" aria-live="polite">
         {!gb ? <div className="kaggle"><p>Voices still run on your own computer. A short line takes a few seconds.</p><p>Pictures, photo edits, video, moves, music and sound effects can run on Kaggle&apos;s free graphics cards. You get about 30 hours a week.</p><p>The first run takes 10 to 20 minutes. Kaggle can also have a queue, and then you wait longer.</p></div>
           : <>
-            <div className="ruler" style={{ "--full": `${34 + 58 * TIMES.length}px` }} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((t) => <span key={t} style={{ "--t": t }}>{t ? `${t} min` : "Start"}</span>)}</div>
-            {TIMES.map((t, n) => { const s = t.s[gb]; return (
+            <div className="ruler" style={{ "--full": `${34 + (reports ? 84 * reports.length : 58 * TIMES.length)}px` }} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((t) => <span key={t} style={{ "--t": t }}>{t ? `${t} min` : "Start"}</span>)}</div>
+            {reports?.map((t) => <div key={t.job + t.by} className="time theirs"><b>{t.job}<small>{t.by}<br /><a href={t.url} target="_blank" rel="noopener noreferrer">{t.card}</a></small></b><div className="lane"><i style={{ "--w": (t.s / 360).toFixed(4) }} /><output>{t.span || wait(t.s)}</output></div></div>)}
+            {reports ? <div className="kaggle more"><p>Everything that runs on 12 GB runs here too.</p><p>Too big for 12 GB, but they run here: {names(more)}.</p><p>{every ? "Every model fits fully on the card, so nothing has to wait for normal memory." : `These now fit fully on the card, so they run faster: ${names(full)}.`}</p></div> : TIMES.map((t, n) => { const s = t.s[gb]; return (
               <div key={t.job} className={`time ${s ? "" : "no"}`}><b>{t.job}<small>{t.by}{t.size?.[gb] && `, ${t.size[gb]}`}</small></b><div className="lane"><i style={{ "--pic": `url(${new URL(at(`s-${BLOCK[n]}.webp`), document.baseURI)})`, "--w": s ? (s / 360).toFixed(4) : 0 }} /><output>{s ? t.span?.[gb] || wait(s) : `Needs more than ${gb} GB`}</output></div></div>); })}
           </>}
       </div>
@@ -390,7 +391,7 @@ function Here() {
         <div className="get-go"><button className="btn lamp" type="button" onClick={() => go("video")}>Make something<Icon name="arrowR" size={20} /></button><button className="btn line" type="button" onClick={() => go("models")}>See all models</button></div>
       </div>
       <ul className="facts">
-        <li><strong>{card ? shortGpu(m.name) : "No graphics card"}</strong><span>{card ? `${Math.round(m.vram_gb)} GB of graphics memory and ${Math.round(m.ram_gb)} GB of normal memory. ` : `${Math.round(m.ram_gb)} GB of memory. `}{state.engine.running ? "The engine is running." : state.engine.installed ? "The engine starts with your first job." : "The engine is not installed yet."}</span></li>
+        <li><strong>{card ? `${Math.round(m.vram_gb)} GB graphics card` : "No graphics card"}</strong><span>{card ? `And ${Math.round(m.ram_gb)} GB of normal memory. ` : `${Math.round(m.ram_gb)} GB of memory. `}{state.engine.running ? "The engine is running." : state.engine.installed ? "The engine starts with your first job." : "The engine is not installed yet."}</span></li>
         <li><strong>{models} {models === 1 ? "model" : "models"} ready</strong><span>{Math.round(state.disk_free)} GB free on this disk. You download a model once, then it works offline.</span></li>
         <li><strong>{state.kaggle.configured ? "Kaggle is connected" : "Kaggle is not connected"}</strong><span>{state.kaggle.configured ? "About 30 free hours a week on a graphics card in the cloud." : <>Free graphics cards in the cloud, about 30 hours a week. <button type="button" className="link" onClick={() => setModal({ type: "settings", focus: "KAGGLE_API_TOKEN" })}>Connect it</button></>}</span></li>
       </ul>

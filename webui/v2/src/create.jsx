@@ -1,7 +1,6 @@
 // The create screen: one big screen that lights the room, your results beside it, and the desk with the words,
 // a few choices and one button.
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { shortGpu } from "../../src/api";
 import { useStore } from "../../src/store";
 import { ACCEPT, canStop, estimateCost, fileName, isPaid, money, needsConsent, SLOT_KEYS, slotKind, slotLabel, startsNow, voiceLabel } from "../../src/tools";
 import { at, CLIPS, EXAMPLES, film, modelArt, pic, PRESET_ART, PRESET_ICON, SHAPE, sound } from "./clips";
@@ -188,7 +187,7 @@ export function ModelMenu({ tool, r }) {
   return <Menu icon="cpu" name="Model" label={r.o.name} wide="models">{(close) => {
     const row = (x) => <button key={x.o.id} type="button" role="menuitemradio" aria-checked={x.o.id === r.o.id} disabled={off.includes(x)} onClick={() => { chooseModel(tool, x.o, r.tab.id); close(); }}>
       {modelArt(x.o.id) ? <img src={modelArt(x.o.id)} alt="" loading="lazy" /> : <i><Icon name={isPaid(x.o.backend) ? "key" : NAME[tool].icon} size={24} /></i>}<span><b>{x.o.name}{tags[x.o.id] && <em>{tags[x.o.id]}</em>}</b><small>{modelLine(x, r.s.params, howLong)}</small>{!off.includes(x) && !isPaid(x.o.backend) && x.o.blurb && <small className="blurb">{x.o.blurb}</small>}</span>{x.o.id === r.o.id && <Icon name="check" size={20} />}</button>;
-    return <div role="menu" aria-label="Model">{open.map(row)}{paid.length > 0 && <><p>Paid, with your own key</p>{paid.map(row)}</>}{off.length > 0 && <><p>Not on this computer</p>{off.map(row)}</>}</div>;
+    return <div role="menu" aria-label="Model">{open.map(row)}{paid.length > 0 && <><p>Paid, with your own key</p>{paid.map(row)}</>}{off.length > 0 && <><p>{SITE ? "For bigger graphics cards" : "Not on this computer"}</p>{off.map(row)}</>}</div>;
   }}</Menu>;
 }
 
@@ -334,7 +333,7 @@ function Go({ r, busy, ready }) {
   const n = Number(s.params.count || 1), est = estimateCost(o, s.params, n), secs = s.backend === "local" ? howLong(o, mode, s.params) : null;
   const queue = s.backend === "local" && jobList.some((j) => working(j) && j.backend === "local");
   return <div className="go"><button className="btn lamp" disabled={busy}>Make it</button>
-    <p>{isPaid(o.backend) ? (est != null ? `About ${money(est)}, with your key` : `${o.price}, with your key`) : s.backend === "kaggle" ? "Free, on Kaggle" : secs ? `About ${wait(secs * n)}${SITE ? " on our test PC" : ""}, free` : `Free, on your ${SITE || state.machine.runtime === "cpu" ? "PC" : shortGpu(state.machine.name)}`}{queue && ". Starts after the one before it"}</p></div>;
+    <p>{isPaid(o.backend) ? (est != null ? `About ${money(est)}, with your key` : `${o.price}, with your key`) : s.backend === "kaggle" ? "Free, on Kaggle" : secs ? `About ${wait(secs * n)}${SITE ? " on a 12 GB card" : ""}, free` : "Free, on your own PC"}{queue && ". Starts after the one before it"}</p></div>;
 }
 
 // ------------------------------------------------------------------ the page
