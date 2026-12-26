@@ -560,6 +560,22 @@ def stage_input(src: Path, job_id: str, key: str) -> str:
     return name
 
 
+def steady_clip(name: str, frames: dict, duration) -> str:
+    """For a mode with `follows_clip`: the staged clip at the speed the model plays its result, so the moves keep the clip's own
+    speed. The name of the new file, or the clip as it was when it can't be rewritten."""
+    fps, folder = int(frames.get("fps", 24)), COMFY_DIR / "input"
+    dest = folder / f"{Path(name).stem}_{fps}.mp4"
+    most = frames_for(float(duration or 5), fps, frames.get("rule", ""))
+    try:
+        subprocess.run([str(comfy_python()), "-I", str(Path(__file__).parent / "workers" / "steady_clip.py"), str(folder / name),
+                        str(dest), str(fps), str(most)], capture_output=True, timeout=600, env=ENV, check=True)
+    except (OSError, subprocess.SubprocessError):
+        dest.unlink(missing_ok=True)
+        return name
+    (folder / name).unlink(missing_ok=True)       # only Homefield's own copy, the user's file stays where it is
+    return dest.name
+
+
 # --------------------------------------------------------------------------- run
 
 def run_workflow(wf_path: Path, output_nodes: list[int] | None, on_event: Callable[[dict], None] | None = None,
@@ -740,6 +756,8 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
         tell({"type": "stage", "from": 0.36, "to": 0.96, "label": "Generating"})
     job_id = job_dir.name
     staged = {k: stage_input(Path(v), job_id, k) for k, v in files.items() if v}
+    if mode.get("follows_clip") and staged.get("video"):
+        staged["video"] = steady_clip(staged["video"], mode["inputs"]["frames"], params.get("duration"))
     wf = prepare_workflow(model, mode_name, params, staged, job_dir, fixed)
     try:
         with awake():
