@@ -18,8 +18,9 @@ HF_CACHE = ENGINES / "hf-cache"      # Mac mflux models stay inside the Homefiel
 
 
 def _friendly(err: str) -> str:
-    if "StopImageGenerationException" in err or "Stopping image generation" in err:
-        return "Stopped before it finished (Homefield was closed). Run it again."
+    # Ctrl+C in the studio's window reaches the worker too: "control-C event" is how its maths library says it
+    if any(x in err for x in ("StopImageGenerationException", "Stopping image generation", "KeyboardInterrupt", "control-C event")):
+        return "Homefield was closed before this finished. Run it again."
     return err
 
 
