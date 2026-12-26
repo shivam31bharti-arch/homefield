@@ -175,6 +175,7 @@ def _mode_info(mode_id: str, mode: dict, model: dict) -> dict:
             "keeps_shape": bool((mode.get("size") or {}).get("shape_of")),     # the result follows the photo's shape
             "kaggle": bool(model.get("kaggle")) and mode.get("kaggle") is not False,
             "clip_secs": mode.get("clip_secs"),       # it only uses this much of the user's clip, from the start
+            "follows_clip": bool(mode.get("follows_clip")),     # the result is never longer than the user's clip
             "quicker": mode.get("quicker"),           # the model to offer when this one takes too long
             "took": mode.get("took"),                 # said before the start when the time varies a lot
             "choices": mode.get("choices")}     # e.g. {camera: [{value, label}, ...]} for a pick-one input

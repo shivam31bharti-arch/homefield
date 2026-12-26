@@ -404,6 +404,7 @@ models:
         template: video_wan2_2_5B_fun_control
         outputs: [58]
         enable_nodes: [68]   # Canny: edges of the moves video guide the motion
+        follows_clip: true   # picture by picture, so the clip is first brought to the 24 pictures a second of the result
         inputs: {prompt: "6.text", negative: "7.text", image: "70.image", video: "66.file", width: "60.width",
                  height: "60.height", frames: {addr: "60.length", fps: 24, rule: "4n+1"}, seed: ["3.seed"]}
         size: {draft: 0.4, standard: 0.5, high: 0.9, multiple: 32, shape_of: video}
@@ -414,6 +415,7 @@ models:
         template: video_wan2_2_5B_fun_control
         outputs: [58]
         enable_nodes: [68]
+        follows_clip: true
         unlink: [129]
         drop_nodes: [70]
         inputs: {prompt: "6.text", negative: "7.text", video: "66.file", width: "60.width", height: "60.height",
