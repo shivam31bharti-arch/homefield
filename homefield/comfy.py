@@ -667,11 +667,23 @@ def _follow(pid: str, output_nodes: list[int] | None, hours: float = 3) -> list[
     raise RuntimeError("The computer went to sleep or the engine restarted, and this job was lost. Run it again.")
 
 
+MEMORY_SLIP = "memory compile error"      # ComfyUI's memory manager: the card was still full of the model before this one
+
+
+def free_memory() -> None:
+    """Ask the engine to let go of every model, and give the card a moment to become free."""
+    try:
+        httpx.post(url("/free"), json={"unload_models": True, "free_memory": True}, timeout=10)
+        time.sleep(3)
+    except httpx.HTTPError:
+        pass
+
+
 def _explain_error(ev, stderr: str) -> str:
     text = json.dumps(ev)[:1500] if ev else (stderr or "")[-1500:]
     low = text.lower()
     # the last one is what RelayVSR says after its decoder ran out of memory (ComfyUI then tries a way it can't use)
-    if "out of memory" in low or "outofmemory" in low or "allocation on device" in low or "decoder needs the low-quality frames" in low:
+    if "out of memory" in low or "outofmemory" in low or "allocation on device" in low or MEMORY_SLIP in low or "decoder needs the low-quality frames" in low:
         return ("The GPU ran out of memory. Try a smaller size or shorter clip ('Draft' quality), close other apps, "
                 "or pick a lighter model. Details: " + text[:400])
     # ComfyUI 0.49 says "'x.safetensors' is unavailable: the server reports 0 installed options" (code
@@ -770,9 +782,19 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
     if mode.get("follows_clip") and staged.get("video"):
         staged["video"] = steady_clip(staged["video"], mode["inputs"]["frames"], params.get("duration"))
     wf = prepare_workflow(model, mode_name, params, staged, job_dir, fixed)
-    try:
+
+    def go() -> list[Path]:
         with awake():
-            outs = run_workflow(wf, mode.get("outputs"), on_event)
+            return run_workflow(wf, mode.get("outputs"), on_event)
+
+    try:
+        try:
+            outs = go()
+        except RuntimeError as e:       # it stops in the first seconds and goes away once the card is empty: try once more
+            if MEMORY_SLIP not in str(e).lower():
+                raise
+            free_memory()
+            outs = go()
     except RuntimeError as e:   # name the model in "homefield download <model>" so /fix and the user know what to run
         raise RuntimeError(str(e).replace("download <model>", f"download {model_id}")) from None
     final = []
