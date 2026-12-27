@@ -17,10 +17,10 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from .. import __version__, catalog, comfy, engine, prompts, recommend, safety, settings
+from .. import __version__, catalog, characters, comfy, engine, film, prompts, recommend, safety, settings, talk
 from .. import detect as detect_mod
 from . import guard, media
-from .jobs import JOBS_DIR, UPLOADS, JobManager, check_spec, kind_of
+from .jobs import FILE_REF, JOBS_DIR, UPLOADS, JobManager, check_spec, kind_of
 from .providers import kaggle as kaggle_p
 from .providers import paid as paid_p
 
@@ -154,6 +154,8 @@ def state():
         "paid": paid_p.available(),
         "kaggle": {"configured": kaggle_p.configured()},
         "writer": {"local": bool(prompts.local_writer())},      # can this computer write prompts without any key?
+        "helpers": {"voices": [v for v in talk.VOICES if engine.is_here(v)], "character": comfy.ready_model(characters.EDITORS),
+                    "film": comfy.is_installed(), "music": comfy.ready_model(film.MUSIC)},      # what the jobs of several steps can use here
         "disk_free": round(engine.free_gb(comfy.COMFY_DIR), 1),
         "downloads": downloads,
         "country": _country(),
@@ -275,6 +277,44 @@ def get_upload(name: str):
 def _media(p: Path) -> FileResponse:
     # Pictures, video and audio open in the page; anything else (job.json, an unknown type) only downloads
     return FileResponse(p, filename=p.name if kind_of(p) == "file" else None)
+
+
+# --------------------------------------------------------------------------- saved characters
+
+@app.get("/api/characters")
+def list_characters():
+    return {"characters": characters.everyone()}
+
+
+@app.post("/api/characters")
+async def save_character(request: Request):
+    b = await guard.json_object(request)
+    name, ref = b.get("name"), b.get("file")
+    if not isinstance(name, str) or not isinstance(ref, str) or not FILE_REF.fullmatch(ref):
+        raise HTTPException(400, "Give a name and a picture.")
+    if b.get("consent") is not True:
+        raise HTTPException(400, "Confirm that this is you, a made-up person, or someone who said yes.")
+    try:
+        src = jobs._files({"files": {"image": ref}})["image"]
+        if kind_of(src) != "image":
+            raise ValueError("A character starts from a picture.")
+        return await asyncio.to_thread(characters.save, name, src)
+    except ValueError as e:
+        raise _bad_request(e) from e
+
+
+@app.delete("/api/characters/{cid}")
+def delete_character(cid: str):
+    try:
+        characters.remove(cid)
+    except ValueError as e:
+        raise _bad_request(e) from e
+    return {"ok": True}
+
+
+@app.get("/characters/{cid}/{name}")
+def character_photo(cid: str, name: str):
+    return _media(guard.file_in(characters.FOLDER, cid, name))
 
 
 # --------------------------------------------------------------------------- jobs

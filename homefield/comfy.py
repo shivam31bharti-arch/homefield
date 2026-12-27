@@ -512,8 +512,32 @@ def build_slots(model: dict, mode: dict, params: dict, files: dict[str, str]) ->
     return slots, ui_edits
 
 
+def free_size(wf: dict, rule: dict, canvas: tuple[int, int]) -> None:
+    """Photo editors draw on a canvas the size of the photo. With `free_size` in models.yaml the canvas gets its own width and height:
+    a new picture of a saved character is wide or tall as asked, not the shape of the character's photo."""
+    graphs = [wf, *((wf.get("definitions") or {}).get("subgraphs") or [])]
+    cut, feed = set(rule.get("cut") or []), rule.get("feed") or {}      # links that carry the photo's size; link id -> node that takes over
+    for g in graphs:
+        nodes = {n["id"]: n for n in g.get("nodes") or []}
+        links = {ln[0]: ln for ln in g.get("links") or [] if isinstance(ln, list)}
+        for n in nodes.values():
+            for i in n.get("inputs") or []:
+                if i.get("link") in cut:
+                    i["link"] = None
+            if n["id"] in (rule.get("widgets") or {}):
+                n.pop("widgets_values_named", None)       # newer templates keep a second copy by name, and that one would win
+                n["widgets_values"] = [canvas["wh".index(v)] if v in ("w", "h") else v for v in rule["widgets"][n["id"]]]
+        for o in [o for n in nodes.values() for o in n.get("outputs") or []]:
+            o["links"] = [x for x in o.get("links") or [] if x not in cut and x not in feed]
+        g["links"] = [ln for ln in g.get("links") or [] if (ln[0] if isinstance(ln, list) else ln["id"]) not in cut]
+        for link, node in feed.items():
+            if link in links and node in nodes:
+                links[link][1:3] = [node, 0]
+                nodes[node]["outputs"][0]["links"] = [link]
+
+
 def prepare_workflow(model: dict, mode_name: str, params: dict, files: dict[str, str], job_dir: Path,
-                     fixed: dict | None = None) -> Path:
+                     fixed: dict | None = None, canvas: tuple[int, int] | None = None) -> Path:
     mode = catalog.effective_mode(model, mode_name)
     if fixed:
         mode["fixed"] = {**mode.get("fixed", {}), **fixed}
@@ -542,6 +566,9 @@ def prepare_workflow(model: dict, mode_name: str, params: dict, files: dict[str,
         for node_id, idx, value in ui_edits:
             if n["id"] == node_id and isinstance(n.get("widgets_values"), list) and idx < len(n["widgets_values"]):
                 n["widgets_values"][idx] = value
+
+    if canvas and mode.get("free_size"):
+        free_size(wf, mode["free_size"], canvas)
 
     # `node_widgets: {224: [cpu, int8]}` in models.yaml: other settings for a node, also one inside a subgraph (no slot reaches those)
     own = mode.get("node_widgets") or {}
@@ -705,7 +732,7 @@ def audio_seconds(path: Path) -> float | None:
     return None
 
 
-def check_voice_length(model: dict, mode: dict, quality: str, secs: float) -> None:
+def check_voice_length(model: dict, mode: dict, quality: str, secs: float, typed: bool = False) -> None:
     """A talking photo is as long as its voice clip: say so at once when that needs more GPU memory than this card has."""
     size, limit = mode.get("size") or {}, catalog.max_work(model)
     if not size or not limit or catalog.on_kaggle():
@@ -714,8 +741,9 @@ def check_voice_length(model: dict, mode: dict, quality: str, secs: float) -> No
     if secs <= most.get(quality, most["standard"]) + 0.5:
         return
     draft = f" Draft can do up to {most['draft']} seconds." if quality != "draft" and most["draft"] > most.get(quality, 0) else ""
-    raise RuntimeError(f"This voice clip is {secs:.0f} seconds long. On this graphics card a talking photo in {quality.title()} can be up to "
-                       f"{most.get(quality, most['standard'])} seconds.{draft} Use a shorter clip, or cut it into parts.")
+    raise RuntimeError((f"Your words take {secs:.0f} seconds to say. " if typed else f"This voice clip is {secs:.0f} seconds long. ")
+                       + f"On this graphics card a talking photo in {quality.title()} can be up to {most.get(quality, most['standard'])} seconds.{draft} "
+                       + ("Use fewer words." if typed else "Use a shorter clip, or cut it into parts."))
 
 
 def check_clip_size(mode: dict, video: Path) -> None:
@@ -736,7 +764,7 @@ def check_clip_size(mode: dict, video: Path) -> None:
 
 
 def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path], job_dir: Path,
-            on_event: Callable[[dict], None] | None = None) -> list[Path]:
+            on_event: Callable[[dict], None] | None = None, canvas: tuple[int, int] | None = None) -> list[Path]:
     """Full local job: stage inputs, prepare the workflow, run it, collect outputs into job_dir."""
     model = catalog.model(model_id)
     mode = catalog.effective_mode(model, mode_name)
@@ -744,7 +772,7 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
         secs = audio_seconds(Path(files["audio"]))     # lip sync: the video is as long as the voice clip
         if secs:
             params = {**params, "duration": max(1, math.ceil(secs))}
-            check_voice_length(model, mode, str(params.get("quality") or "standard"), secs)
+            check_voice_length(model, mode, str(params.get("quality") or "standard"), secs, typed=bool(params.get("say")))
     if mode.get("gpu_limit") and files.get("video"):
         check_clip_size(mode, Path(files["video"]))
     start()
@@ -769,7 +797,7 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
     staged = {k: stage_input(Path(v), job_id, k) for k, v in files.items() if v}
     if mode.get("follows_clip") and staged.get("video"):
         staged["video"] = steady_clip(staged["video"], mode["inputs"]["frames"], params.get("duration"))
-    wf = prepare_workflow(model, mode_name, params, staged, job_dir, fixed)
+    wf = prepare_workflow(model, mode_name, params, staged, job_dir, fixed, canvas)
     try:
         with awake():
             outs = run_workflow(wf, mode.get("outputs"), on_event)
