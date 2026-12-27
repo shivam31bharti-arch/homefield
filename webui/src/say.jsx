@@ -15,6 +15,7 @@ export function VoiceSelect({ value, onChange, only }) {
   const have = only ? [only] : state.helpers?.voices || [];
   const known = voices?.kokoro?.length ? voices.kokoro : ["af_heart"];
   const list = have.includes("kokoro") ? (!value || value === "voxcpm2" || known.includes(value) ? known : [value, ...known]) : [];      // the list arrives a moment after the page
+  if (!have.length) return null;
   return (
     <div className="select">
       <select value={value || firstVoice(state)} onChange={(e) => onChange(e.target.value)} aria-label="Voice">
