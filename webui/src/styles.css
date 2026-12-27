@@ -715,9 +715,9 @@ main { padding-top: var(--nav-h); }
 .mcard.too-big { opacity: 0.8; }
 .mcard.too-big .mcard-art { opacity: 0.55; }
 .mcard.too-big .mcard-title small { color: var(--muted); }
-.mcard-top { display: flex; gap: 12px; align-items: center; }
+.mcard-top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .mcard-art { width: 44px; height: 44px; flex: none; object-fit: cover; object-position: 50% 25%; border-radius: 11px; }
-.mcard-title { flex: 1; min-width: 0; }
+.mcard-title { flex: 1 1 130px; min-width: 0; }
 .mcard-title b { display: block; font-size: 15px; font-weight: 650; }
 .mcard-title small { color: var(--faint); font-size: 12px; }
 .mcard p { margin: 0; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
