@@ -11,7 +11,7 @@ html:has(dialog[open]) { overflow: hidden; }
 .tabs a, .top-end > a:not(.running), .top-end > button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background .25s, color .25s; }
 .tabs a { flex: none; } .tabs a:focus-visible { outline-offset: -3px; }
 .tabs a:hover, .top-end > a:not(.running):hover, .top-end > button:hover { background: color-mix(in oklab, var(--lamp) 20%, transparent); }
-.top [aria-current="page"], .top [aria-current="page"]:hover { background: var(--lamp) !important; color: var(--ink); }
+.top [aria-current="page"], .top [aria-current="page"]:hover { background: color-mix(in oklab, var(--paper) 17%, transparent) !important; box-shadow: inset 0 0 0 1.5px var(--lamp); }
 .top-end { display: flex; align-items: center; gap: 2px; flex: none; } .top-end > button { padding: 0; }
 .running { position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 14px; margin-right: 6px; border-radius: 12px; overflow: hidden; background: color-mix(in oklab, var(--base) 70%, transparent); color: #fff; font-weight: 650; font-size: 15px; font-variant-numeric: tabular-nums; text-decoration: none; white-space: nowrap; box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--lamp) 60%, transparent); }
 .running::before { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--lamp); transform-origin: 0 50%; transform: scaleX(var(--p)); transition: transform .6s linear; } .running em { font-style: normal; font-weight: 500; }
@@ -85,7 +85,7 @@ dialog { color: var(--text); border: 0; padding: 0; background: none; max-width:
 @media (max-width: 1420px) { .tabs .ic { display: none; } .tabs a { padding: 0 13px; } }
 @media (max-width: 1240px) { .top { gap: 14px; } .running em { display: none; } .top:has(.running) .tabs a { padding: 0 10px; } .top-end > a:not(.running) span { display: none; } .top-end > a:not(.running) { padding: 0; } .brand > span { display: none; } .mrows li { grid-template-columns: 120px minmax(0, 1fr) 210px; } .mrows li > :is(img, i) { width: 120px; height: 90px; } .mrows dl { grid-column: 2 / -1; grid-template-columns: repeat(4, auto); justify-content: start; gap: 10px 34px; } }
 @media (max-width: 860px) {
-  .top { height: 108px; flex-wrap: wrap; align-content: center; gap: 0 12px; padding: 0 14px; } .on-home .top { margin-bottom: -108px; } .brand > span { display: inline; } .top-end { margin-left: auto; } .tabs { order: 3; flex: 1 0 100%; margin: 0 -14px; padding: 0 14px; } .running em { display: none; }
+  .top { height: 108px; flex-wrap: wrap; align-content: center; gap: 0 12px; padding: 0 14px; } .on-home .top { margin-bottom: -108px; } .brand > span { display: inline; } .top-end { margin-left: auto; } .tabs { order: 3; flex: 1 0 100%; margin: 0 -14px; padding: 0 30px 0 14px; mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 34px), transparent); } .running em { display: none; }
   .on-create .top { position: relative; } .page { min-height: calc(100dvh - 108px); padding-top: 22px; }
   .on-home .hero { padding-top: clamp(120px, 100svh - var(--low, 552px), 300px); } .alert ~ main .hero { --low: 660px; } .on-home .hero::before { height: 150px; }
   .viewer[open] { display: block; overflow-y: auto; } .v-stage { padding: 12px; min-height: 40dvh; } .v-stage > :is(img, video) { max-height: 62dvh; height: auto; } .viewer aside { overflow: visible; }
