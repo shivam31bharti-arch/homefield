@@ -13,8 +13,8 @@
   --line-3: rgba(255, 255, 255, 0.18);
   --text: #f7f7f8;
   --soft: rgba(255, 255, 255, 0.82);
-  --muted: rgba(255, 255, 255, 0.52);
-  --faint: rgba(255, 255, 255, 0.34);
+  --muted: rgba(255, 255, 255, 0.6);
+  --faint: rgba(255, 255, 255, 0.48);
   --acc: #d1fe17;
   --acc-2: #c4f20f;
   --acc-grad: linear-gradient(180deg, #dcff45 0%, #cdff00 55%, #bfee0c 100%);
@@ -712,7 +712,9 @@ main { padding-top: var(--nav-h); }
 .model-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
 .mcard { display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--panel); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); transition: background 0.15s; }
 .mcard:hover { background: var(--panel-2); }
-.mcard.too-big { opacity: 0.55; }
+.mcard.too-big { opacity: 0.8; }
+.mcard.too-big .mcard-art { opacity: 0.55; }
+.mcard.too-big .mcard-title small { color: var(--muted); }
 .mcard-top { display: flex; gap: 12px; align-items: center; }
 .mcard-art { width: 44px; height: 44px; flex: none; object-fit: cover; object-position: 50% 25%; border-radius: 11px; }
 .mcard-title { flex: 1; min-width: 0; }
