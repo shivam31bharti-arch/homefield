@@ -2,6 +2,7 @@
 them is done by workers/film_worker.py with the video library in ComfyUI's Python (no graphics card needed)."""
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 from collections.abc import Callable
@@ -111,5 +112,10 @@ def run(params: dict, files: dict[str, Path], job_dir: Path, report: Callable, s
             done = int(m[1]) / max(int(m[2]), 1)
             report(lo + (0.98 - lo) * done, f"Putting the film together… {round(done * 100)}%")
     report(lo, "Putting the film together…")
-    local_engines.film_job(job_dir / "film.json", line, jid)
+    try:
+        local_engines.film_job(job_dir / "film.json", line, jid)
+    except Exception:        # stopped or failed: no half-written film stays behind
+        with contextlib.suppress(OSError):
+            out.unlink(missing_ok=True)
+        raise
     return [out]
