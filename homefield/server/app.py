@@ -217,7 +217,7 @@ def get_catalog():
             opts.append({"id": m["id"], "name": m["name"], "by": m.get("by"), "blurb": m["blurb"],
                          "backend": "local", "license": lic["label"], "license_detail": lic["detail"],
                          "quality": m["quality"], "speed": m["speed"], "audio": m.get("audio"),
-                         "needs": m["needs"], "fits": ok, "tight": tight, "why_not": why,
+                         "needs": m["needs"], "fits": ok, "tight": tight, "why_not": why and why.replace(" GPU memory, yours", ", yours"),
                          "memory_note": catalog.memory_note(m, machine.vram) if catalog.small_card(machine.runtime, machine.vram) else None,
                          "download_gb": left, "disk_ok": left == 0 or disk_free - left >= 2,
                          "kaggle": bool(m.get("kaggle")), "installed": left == 0,      # all files here, maybe with another model

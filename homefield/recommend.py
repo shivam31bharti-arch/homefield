@@ -85,7 +85,8 @@ def check_fit(m: dict, machine: Machine, country: str | None, commercial: bool) 
     if machine.runtime not in m["runs_on"]:
         return False, [], "needs a graphics card" if machine.runtime == "cpu" else f"doesn't run on {machine.runtime.upper()}"
     if machine.runtime != "cpu" and need["vram"] > 0 and machine.vram + 0.4 < need["vram"]:
-        return False, [], f"needs {need['vram']} GB GPU memory"
+        yours = "" if machine.runtime == "mps" else f", yours has {machine.vram:.0f} GB"   # a Mac shares its memory: no card to compare
+        return False, [], f"needs {need['vram']} GB GPU memory{yours}"
     if machine.runtime == "cpu" and need["vram"] > 0:
         return False, [], "needs a GPU"
     tight = []
