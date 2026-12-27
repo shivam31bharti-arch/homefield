@@ -874,7 +874,7 @@ main { padding-top: var(--nav-h); }
 
 /* app cards of double width: the last row has no empty places */
 .apps { grid-auto-flow: dense; }
-.app.x2 { grid-column: span 2; aspect-ratio: 1.66; align-self: stretch; justify-self: stretch; }
+.app.x2 { grid-column: span 2; aspect-ratio: 1.66; max-height: 400px; align-self: stretch; justify-self: stretch; }
 .app.x2 .app-before { width: 14%; }
 
 /* ------------------------------------------------------------------ saved characters */
