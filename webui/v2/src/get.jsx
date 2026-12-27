@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { useStore } from "../../src/store";
 import { pic } from "./clips";
-import { REPO } from "./site";
-import { Icon, Sheet } from "./ui";
+import { COLAB, KAGGLE, REPO } from "./site";
+import { Icon, Pick, Sheet } from "./ui";
 
 const PROMPT = import.meta.env.VITE_PROMPT || "";
 const VERSIONS = {
@@ -13,9 +13,19 @@ const VERSIONS = {
        text: "The same tools and models with the first design. New features go into version 2." },
 };
 
+// Any AI helper that can run commands on the computer does the setup: it reads AGENTS.md. We only tested OpenCode, and say so.
+const out = (href, text) => <a href={href} target="_blank" rel="noopener noreferrer">{text}</a>;
+const HELPERS = {
+  OpenCode: ["Free, and the one we tested.", <>Install {out("https://opencode.ai", "OpenCode")}. Type <code>/connect</code>, choose Nvidia and paste your free key from {out("https://build.nvidia.com", "build.nvidia.com")}.</>],
+  Antigravity: ["Free with a Google account, up to a weekly limit.", <>Install Google&apos;s {out("https://antigravity.google/download", "Antigravity")} and sign in.</>],
+  ChatGPT: ["The free plan covers short tasks. A full setup may need a paid plan.", <>Install the {out("https://learn.chatgpt.com/docs/app", "ChatGPT desktop app")}, sign in and open Codex.</>],
+  Claude: ["Needs a paid plan, Pro or higher.", <>Install the {out("https://claude.com/download", "Claude desktop app")}, sign in and open the Code tab.</>],
+  Other: ["GitHub Copilot, Cursor and other helpers work the same way.", <>Open your own AI helper. It has to be able to run commands on your computer, so a chat in the browser is not enough.</>],
+};
+
 function Versions() {
   const { copyText } = useStore();
-  const [v, setV] = useState(2), [done, setDone] = useState(0);
+  const [v, setV] = useState(2), [done, setDone] = useState(0), [ai, setAi] = useState("OpenCode");
   const x = VERSIONS[v];
   const copy = async () => { await copyText(x.prompt); setDone(v); };
   return <div className="vers">
@@ -26,13 +36,16 @@ function Versions() {
       <a className="btn lamp" href={`${REPO}/archive/refs/tags/${x.tag}.zip`}><Icon name="down" size={20} />Download {x.name.toLowerCase()} (ZIP)</a>
       <a className="btn line" href={`${REPO}/releases`} target="_blank" rel="noopener noreferrer">All versions on GitHub</a>
     </div>
-    <h3>Install it without typing commands</h3>
+    <h3>Let an AI helper install it</h3>
+    <p>You type no commands. Use the helper you like, they all get the same prompt.</p>
+    <Pick label="AI helper" className="helpers" value={ai} onPick={setAi} options={Object.keys(HELPERS).map((k) => [k, k])} />
+    <p className="fact" aria-live="polite">{HELPERS[ai][0]}</p>
     <ol>
-      <li>Install <a href="https://opencode.ai" target="_blank" rel="noopener noreferrer">OpenCode</a>, a free app that does the setup for you. Type <code>/connect</code>, choose Nvidia and paste your free key from <a href="https://build.nvidia.com" target="_blank" rel="noopener noreferrer">build.nvidia.com</a>.</li>
-      <li>Make an empty folder, <code>C:\AI</code> on Windows or <code>~/AI</code> on a Mac, and open it in OpenCode.</li>
+      <li>{HELPERS[ai][1]}</li>
+      <li>Make an empty folder, <code>C:\AI</code> on Windows or <code>~/AI</code> on a Mac, and open it in {ai === "Other" ? "your helper" : ai}.</li>
       <li>Copy this prompt, paste it there and press Enter. <button type="button" className="btn line vcopy" onClick={copy}><Icon name={done === v ? "check" : "copy"} size={18} />{done === v ? "Copied" : `Copy the prompt for ${x.name.toLowerCase()}`}</button></li>
     </ol>
-    <p className="fact">Took the ZIP? Unpack it, open its folder in OpenCode and type <code>/setup</code>.</p>
+    <p className="fact">Took the ZIP? Unpack it, open its folder in {ai === "Other" ? "your helper" : ai} and type {ai === "OpenCode" ? <code>/setup</code> : <code>Read AGENTS.md and set up Homefield</code>}.</p>
   </div>;
 }
 
@@ -46,7 +59,7 @@ export function GetSection() {
     <ul className="facts">
       <li><strong>Your computer</strong><span>Windows 10 or 11, a Mac with Apple Silicon, or Linux. The first pack needs about 40 GB of free disk.</span></li>
       <li><strong>Your graphics card</strong><span>Video needs an NVIDIA card with 8 GB or more and 32 GB of normal memory. We tested on one 12 GB card, so a smaller card may not run every model.</span></li>
-      <li><strong>No graphics card?</strong><span>Voices run on any computer. Most other tools can run on Kaggle&apos;s free graphics cards, about 30 hours a week.</span></li>
+      <li><strong>No graphics card?</strong><span>Voices run on any computer. Most other tools can run on the free graphics cards of {out(KAGGLE, "Kaggle")} or {out(COLAB, "Google Colab")}.</span></li>
     </ul>
   </section>;
 }

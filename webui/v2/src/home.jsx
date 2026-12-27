@@ -7,7 +7,7 @@ import { setLight } from "./light";
 import { appsHere, auto, cardSize, factsOf, kindOf, localModels, readiness, SIZES, titleOf, wait } from "./logic";
 import { REPORTS, TIMES } from "./numbers";
 import { QuickSettings } from "./quick";
-import { REPO, SITE } from "./site";
+import { COLAB, KAGGLE, REPO, SITE } from "./site";
 import { Clock, Icon, LazyClip, Loop, Pick, player, still, useCalm, usePlayer, Wave } from "./ui";
 
 // ------------------------------------------------------------------ first screen: change the channel, the room follows
@@ -347,6 +347,43 @@ function Reel() {
 // ------------------------------------------------------------------ your PC, as a video editor's timeline
 const BLOCK = ["mic", "cut", "food", "fashion", "look-outfit", "tiger", "astronaut", "vinyl", "anchor", "dance", "whale"];
 
+// No graphics card: two websites that lend one for free, what each can make, and the steps in order.
+const Makes = ({ list }) => <ul className="makes">{list.map(([id, name, at]) => <li key={id}><img src={pic(id)} alt="" loading="lazy" style={{ objectPosition: at }} />{name}</li>)}</ul>;
+const ON_KAGGLE = [["fox", "Pictures"], ["look-outfit", "Photo edits", "50% 12%"], ["astronaut", "Video"], ["dance", "Moves", "50% 14%"], ["vinyl", "Music"], ["storm", "Sound effects", "24% 50%"]];
+const ON_COLAB = [["fashion", "Pictures", "50% 20%"], ["look-golden", "Photo edits", "50% 12%"], ["boat", "5-second videos"]];
+
+function NoCard() {
+  const { state, setModal } = useStore();
+  return <div className="free">
+    <article>
+      <h3>Kaggle</h3>
+      <p>About 30 free hours a week. You work in Homefield, Kaggle&apos;s graphics card does the job, and the result comes back to your library.</p>
+      <Makes list={ON_KAGGLE} />
+      <ol className="steps">
+        {SITE && <li><button type="button" className="link" onClick={() => setModal({ type: "get" })}>Get Homefield</button>. An AI helper of your choice installs it for you.</li>}
+        <li>Open Kaggle, make a free account and verify your phone number.</li>
+        <li>There, press Create New Token and copy the token. {SITE ? "Paste it in Homefield's Settings" : <button type="button" className="link" onClick={() => setModal({ type: "settings", focus: "KAGGLE_API_TOKEN" })}>Paste it in Settings</button>}, with your Kaggle username.</li>
+        <li>Open any tool, choose Kaggle under Where it runs, and press Make it.</li>
+      </ol>
+      <p className="fact">The first run takes 10 to 20 minutes. Kaggle can also have a queue, and then you wait longer.</p>
+      <a className="btn lamp" href={KAGGLE} target="_blank" rel="noopener noreferrer">{!SITE && state.kaggle.configured ? "Kaggle is connected. Open it" : "Open Kaggle"}<Icon name="arrowR" size={20} /></a>
+    </article>
+    <article>
+      <h3>Google Colab <small>Beta</small></h3>
+      <p>Nothing to install, not even Homefield. You open our notebook in the browser and make things right there.</p>
+      <Makes list={ON_COLAB} />
+      <ol className="steps">
+        <li>Open the notebook and sign in with your Google account.</li>
+        <li>Choose what to make and type your words.</li>
+        <li>Press the round play button. If Google says it didn&apos;t write this notebook, press Run anyway.</li>
+        <li>The result shows up under the box and downloads itself.</li>
+      </ol>
+      <p className="fact">The first run downloads a model of 12 to 21 GB, so it takes a while. Google doesn&apos;t promise a free card every time. The notebook is new, and we haven&apos;t run it on Colab ourselves yet.</p>
+      <a className="btn lamp" href={COLAB} target="_blank" rel="noopener noreferrer">Open in Google Colab<Icon name="arrowR" size={20} /></a>
+    </article>
+  </div>;
+}
+
 function WillItRun() {
   const { state, setModal, toolOptions } = useStore();
   const m = state.machine, card = m.runtime !== "cpu", own = cardSize(m);
@@ -354,7 +391,7 @@ function WillItRun() {
   const reports = REPORTS[gb], needs = localModels(toolOptions).map((x) => x.o).filter((o) => o.needs?.vram);
   const more = needs.filter((o) => o.needs.vram > 12 && o.needs.vram <= gb), full = needs.filter((o) => o.needs.vram_good > 12 && o.needs.vram_good <= gb), every = needs.every((o) => o.needs.vram_good <= gb);
   const names = (list) => list.map((o) => `${o.name}${o.needs.ram > 32 ? ` (${o.needs.ram} GB of normal memory)` : ""}`).join(", ").replace(/, ([^,]*)$/, " and $1");
-  const note = !gb ? "You need a free Kaggle account with a verified phone number."
+  const note = !gb ? "Voices still run on your own computer. For the rest, these two websites lend you a graphics card for free."
     : reports ? "We haven't tested a card this big ourselves. These are times other people published for the same models. Press a card name to open their test."
     : gb === 12 ? "Each block is as long as the job took on a 12 GB card, in a PC with 32 GB of normal memory. MiniMax H3 makes a picture more than twice as big here as on a smaller card, so it takes longer."
       : `Measured on a 12 GB card held to ${gb} GB. A real ${gb} GB card can be slower, and a model may still not fit. MiniMax H3 makes a smaller picture here than on 12 GB, so it is done sooner.`;
@@ -366,7 +403,7 @@ function WillItRun() {
         <p className="fact">{gb === own && card && !SITE ? `Your card has ${Math.round(m.vram_gb)} GB. ` : ""}{note} <button type="button" className="link" onClick={() => setModal({ type: "memory" })}>See every measurement</button></p>
       </div>
       <div className="line" aria-live="polite">
-        {!gb ? <div className="kaggle"><p>Voices still run on your own computer. A short line takes a few seconds.</p><p>Pictures, photo edits, video, moves, music and sound effects can run on Kaggle&apos;s free graphics cards. You get about 30 hours a week.</p><p>The first run takes 10 to 20 minutes. Kaggle can also have a queue, and then you wait longer.</p></div>
+        {!gb ? <NoCard />
           : <>
             <div className="ruler" style={{ "--full": `${34 + (reports ? 84 * reports.length : 58 * TIMES.length)}px` }} aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((t) => <span key={t} style={{ "--t": t }}>{t ? `${t} min` : "Start"}</span>)}</div>
             {reports?.map((t) => <div key={t.job + t.by} className="time theirs"><b>{t.job}<small>{t.by}<br /><a href={t.url} target="_blank" rel="noopener noreferrer">{t.card}</a></small></b><div className="lane"><i style={{ "--w": (t.s / 360).toFixed(4) }} /><output>{t.span || wait(t.s)}</output></div></div>)}

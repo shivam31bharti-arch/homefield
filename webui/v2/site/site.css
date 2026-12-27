@@ -19,6 +19,6 @@
 @media (max-width: 1240px) { .top-end > .getit { padding: 0 12px; } .getit span { display: none; } }
 @media (max-width: 1100px) { .getit-page .get-top { grid-template-columns: minmax(0, 1fr); } .getit-page .vers { max-width: 720px; } }
 @media (max-width: 760px) {
-  .getit-page { gap: 40px; } .getit-page > img { inset: 0 0 auto; height: 520px; } .getit-page::after { display: block; background: linear-gradient(to bottom, rgb(13 14 17 / .35), var(--base) 520px); }
+  .helpers { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; } .helpers button { padding: 0 4px; } .getit-page { gap: 40px; } .getit-page > img { inset: 0 0 auto; height: 520px; } .getit-page::after { display: block; background: linear-gradient(to bottom, rgb(13 14 17 / .35), var(--base) 520px); }
   .vgo .btn { flex: 1 1 100%; } .vgo .btn, .vcopy { white-space: normal; } .vpick span { padding: 10px 12px 12px; }
 }

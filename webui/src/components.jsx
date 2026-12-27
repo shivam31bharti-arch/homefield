@@ -344,8 +344,8 @@ export function friendlyError(raw) {
   const [advice, details = ""] = (raw || "Something went wrong.").split(" Details: ");
   if (/^Kaggle push failed: 4\d\d/.test(advice)) return ["Kaggle didn't accept the job. Check your Kaggle token in Settings, then rerun.", advice];
   if (/^Kaggle setup failed/.test(advice)) return ["The Kaggle worker didn't start. Rerun it; Kaggle gives a fresh machine each time.", advice];
-  if (/reports 0 installed options|not in list/.test(advice)) return ["A model file is missing. Type /fix in OpenCode to download it again, then rerun.", advice];
-  if (/^\s*[{[]/.test(advice)) return ["The engine refused this job. Rerun it, or type /fix in OpenCode.", advice];
+  if (/reports 0 installed options|not in list/.test(advice)) return ["A model file is missing. Ask your AI helper to fix Homefield (in OpenCode, type /fix), then rerun.", advice];
+  if (/^\s*[{[]/.test(advice)) return ["The engine refused this job. Rerun it, or ask your AI helper to fix Homefield (in OpenCode, type /fix).", advice];
   const clean = advice.replace(/\s*(for url:)?\s*https?:\/\/\S+/g, "").replace(/\b\w*(Error|Exception): /g, "").trim();
   return [clean.slice(0, 220), details || (clean === advice ? "" : advice)];
 }
