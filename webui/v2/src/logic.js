@@ -99,9 +99,9 @@ export function friendly(raw) {
   const [advice, details = ""] = (raw || "Something went wrong.").split(" Details: ");
   if (/^Kaggle push failed: 4\d\d/.test(advice)) return ["Kaggle didn't accept the job. Check your Kaggle token in Settings, then try again.", advice];
   if (/^Kaggle setup failed/.test(advice)) return ["The Kaggle worker didn't start. Try again: Kaggle gives you a fresh machine each time.", advice];
-  if (/reports 0 installed options|not in list/.test(advice)) return ["A model file is missing. Type /fix in OpenCode to download it again, then try again.", advice];
-  if (/has no attribute|Traceback|unexpected keyword|object is not/.test(advice)) return ["The model stopped with an error. Try again, or type /fix in OpenCode.", advice];
-  if (/^\s*[{[]/.test(advice)) return ["The engine refused this job. Try again, or type /fix in OpenCode.", advice];
+  if (/reports 0 installed options|not in list/.test(advice)) return ["A model file is missing. Ask your AI helper to fix Homefield (in OpenCode, type /fix), then try again.", advice];
+  if (/has no attribute|Traceback|unexpected keyword|object is not/.test(advice)) return ["The model stopped with an error. Try again, or ask your AI helper to fix Homefield (in OpenCode, type /fix).", advice];
+  if (/^\s*[{[]/.test(advice)) return ["The engine refused this job. Try again, or ask your AI helper to fix Homefield (in OpenCode, type /fix).", advice];
   const clean = advice.replace(/Press Rerun\./, "Press Try again.").replace(/\s*(for url:)?\s*https?:\/\/\S+/g, "").replace(/\b\w*(Error|Exception): /g, "").trim();
   return [clean.slice(0, 220), details || (clean === advice ? "" : advice)];
 }
