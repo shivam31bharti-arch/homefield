@@ -680,8 +680,8 @@ def _explain_error(ev, stderr: str) -> str:
         import re
         m = re.search(r"'([^'\\]+\.(?:safetensors|pt|pth|ckpt|gguf|bin))'", text)
         name = f" ({m.group(1)})" if m else ""
-        return (f"A model file is missing{name}. Type /fix in OpenCode to download it again "
-                "(or run: uv run homefield download <model>). Details: " + text[:400])
+        return (f"A model file is missing{name}. Ask your AI helper to fix Homefield (in OpenCode, type /fix), "
+                "or run: uv run homefield download <model>. Details: " + text[:400])
     return text
 
 
