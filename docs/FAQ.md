@@ -73,7 +73,9 @@ These models are "gated": you must accept their licence once. (LTX-2.3 lip-sync 
 makes pictures, photo edits and 5-second videos on one of Google's free graphics cards. You install nothing.
 - **Steps:** open it, sign in with Google, choose what to make, type your words and press the round play button. The result shows up
   under the box and downloads itself.
-- **Beta:** the notebook is new, and we haven't run it on Colab ourselves yet.
+- **How long:** in our test on 27 December 2026 (free T4 card) the first picture took 8 minutes, with everything it installs. In the same
+  session a photo edit then took 2.5 minutes, a video 6.5, and a video from a photo 4. Each kind downloads its own model the first time (12–21 GB).
+- **Beta:** we tested each choice once. A free session can be slower than ours.
 - **"This notebook was not authored by Google"** is normal for every notebook from GitHub. Press **Run anyway**.
 - **"This session has no graphics card":** Runtime → Change runtime type → T4 GPU → Save. If Google has none free, try again later.
 - Google sets the limits and doesn't publish them. When the session ends, everything in it is gone, so keep your downloads.
