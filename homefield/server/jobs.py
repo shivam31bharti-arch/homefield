@@ -19,7 +19,7 @@ import traceback
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import DATA, catalog, comfy, engine, local_engines, safety
+from .. import DATA, catalog, characters, comfy, engine, film, local_engines, safety, talk
 from .providers import kaggle as kaggle_p
 from .providers import local as local_p
 from .providers import paid as paid_p
@@ -37,9 +37,10 @@ def kind_of(p: Path | str) -> str:
     return KIND.get(Path(p).suffix.lower(), "file")
 
 
-FILE_REF = re.compile(r"[0-9a-f]{16}|job:[0-9a-f-]{8,40}:\d{1,3}")   # an upload id, or output n of an earlier job
+FILE_REF = re.compile(r"[0-9a-f]{16}|job:[0-9a-f-]{8,40}:\d{1,3}|char:[0-9a-f]{16}")   # an upload, output n of an earlier job, a saved character
 MAX_TEXT = 20_000
-LIMITS = {"duration": (0.1, 600), "multiplier": (1, 16), "speed": (0.1, 10), "seed": (-1, 2**64 - 1)}
+TEXTS = ("prompt", "aspect", "quality", "say", "say_voice", "character", "music_style", "join")
+LIMITS = {"still": (1, 30), "duration": (0.1, 600), "multiplier": (1, 16), "speed": (0.1, 10), "seed": (-1, 2**64 - 1)}
 
 
 def check_spec(spec: dict) -> None:
@@ -53,7 +54,7 @@ def check_spec(spec: dict) -> None:
     for k, v in params.items():
         if isinstance(v, str) and len(v) > MAX_TEXT:
             raise ValueError(f"'{k}' is too long ({len(v):,} characters; the limit is {MAX_TEXT:,}).")
-        if not (v is None or isinstance(v, (str, int, float))) or k in ("prompt", "aspect", "quality") and not isinstance(v, (str, type(None))):
+        if not (v is None or isinstance(v, (str, int, float))) or k in TEXTS and not isinstance(v, (str, type(None))):
             raise ValueError(f"'{k}' has the wrong type.")
         if isinstance(v, (int, float)) and not (math.isfinite(v) and abs(v) < 2**64):
             raise ValueError(f"'{k}' is out of range.")
@@ -67,6 +68,8 @@ def check_spec(spec: dict) -> None:
                 raise ValueError(f"'{k}' must be between {lo} and {hi}.")
     if params.get("aspect") and not re.fullmatch(r"[1-9]\d?:[1-9]\d?", params["aspect"]):
         raise ValueError("'aspect' must look like 16:9.")
+    if params.get("say_voice") and not re.fullmatch(r"[a-z]{2}_[a-z]{2,20}|voxcpm2", params["say_voice"]):
+        raise ValueError("Unknown voice.")
     for k, ref in files.items():
         if ref and not (isinstance(ref, str) and FILE_REF.fullmatch(ref)):
             raise ValueError(f"Uploaded file for '{k}' is missing; upload it again.")
@@ -147,6 +150,17 @@ class JobManager:
 
     # ------------------------------------------------------------------ create
     def create(self, spec: dict) -> dict:
+        params, files = dict(spec.get("params") or {}), {k: v for k, v in (spec.get("files") or {}).items() if v}
+        spec = {**spec, "params": params, "files": files}
+        for words in (params.get("prompt"), params.get("say"), params.get("music_style")):
+            if reason := safety.check(words, spec.get("backend") or "local"):
+                raise ValueError(reason)
+        if film.is_film(spec):
+            return self._queue(self._film(spec), "Short film", "film")
+        if params.get("character"):
+            spec = self._with_character(spec)
+        if params.get("say"):
+            self._typed_words(spec)
         backend = spec.get("backend") or "local"
         model_id = spec["model"]
         if backend in ("local", "kaggle"):
@@ -172,12 +186,54 @@ class JobManager:
         for slot, path in self._files(spec).items():
             if slot in SLOT_KIND and kind_of(path) != SLOT_KIND[slot]:
                 raise ValueError(f"That box needs {KIND_NAME[SLOT_KIND[slot]]}, but the file is {KIND_NAME.get(kind_of(path), 'something else')}.")
-        params = spec.get("params") or {}
-        reason = safety.check(params.get("prompt"), backend)
-        if reason:
-            raise ValueError(reason)
+        return self._queue(spec, name, mode)
+
+    def _film(self, spec: dict) -> dict:
+        if not comfy.is_installed():
+            raise ValueError("A film is put together with Homefield's engine. Download a picture or video model first, the engine comes with it.")
+        params = film.check(spec["params"], spec["files"])
+        for slot, path in self._files(spec, waiting=True).items():
+            want = ("audio",) if slot == "music" else ("video", "image")
+            if kind_of(path) not in want:
+                raise ValueError("Music must be a sound file." if slot == "music" else f"Shot {slot[4:]} must be a video or a picture.")
+        return {**spec, "model": "film", "backend": "local", "params": params}
+
+    def _with_character(self, spec: dict) -> dict:
+        """A saved character in a new picture or video: the job runs with a model that starts from a photo."""
+        cid = spec["params"]["character"]
+        characters.photo(cid)
+        if (spec.get("backend") or "local") != "local":
+            raise ValueError("Saved characters work with the models on this computer only. Pick one of those, or take the character out.")
+        editor, m = characters.editor(), catalog.model(spec["model"])
+        tool = spec.get("tool") or m["tool"]
+        if tool in ("image", "edit"):
+            return {**spec, "tool": "image", "model": editor, "mode": "edit", "files": {"image": f"char:{cid}"}}
+        if tool != "video" or "i2v" not in m["modes"]:
+            raise ValueError(f"{m['name']} can't start from a picture, and a saved character needs that. Pick another model.")
+        return {**spec, "mode": "i2v", "files": {}}
+
+    def _typed_words(self, spec: dict) -> None:
+        """A talking photo from typed words: check now that there is a voice for them and that they can fit."""
+        params, files = spec["params"], spec["files"]
+        if files.get("audio"):          # a voice clip was added after all: that one is used
+            params.pop("say")
+            return
+        backend = spec.get("backend") or "local"
+        if backend == "kaggle":
+            raise ValueError("Typed words work on this computer only. For Kaggle, add a voice clip.")
+        params["say"] = params["say"].strip()
+        if not params["say"]:
+            raise ValueError(WORDS["voice"])
+        talk.voice_model(params.get("say_voice"))
+        if backend == "local":
+            talk.check_words(params["say"], catalog.model(spec["model"]), str(params.get("quality") or "standard"))
+        if not str(params.get("prompt") or "").strip():
+            params["prompt"] = "A person looks into the camera and talks. The camera stands still, the whole head stays in the picture."
+
+    def _queue(self, spec: dict, name: str, mode: str) -> dict:
+        backend, params = spec.get("backend") or "local", spec.get("params") or {}
         jid = time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3)
-        j = {"id": jid, "created": time.time(), "updated": time.time(), "tool": spec.get("tool"), "model": model_id,
+        j = {"id": jid, "created": time.time(), "updated": time.time(), "tool": spec.get("tool"), "model": spec["model"],
              "model_name": name, "mode": mode, "backend": backend, "params": params, "files": spec.get("files") or {},
              "status": "queued", "progress": 0.0, "message": "Waiting…", "outputs": [], "error": None}
         self.jobs[jid] = j
@@ -199,9 +255,8 @@ class JobManager:
         elif j["status"] == "running" and j["backend"] == "local":
             # _run_one sees the id in self.cancelled and keeps "Stopped" instead of "failed".
             self.cancelled.add(jid)
-            if engine.engine_of(catalog.model(j["model"])):       # a voice, or a picture on a Mac: its own program
-                local_engines.stop(jid)
-            else:
+            local_engines.stop(jid)       # its own program: a voice, a picture on a Mac, the voice step of a talking photo, a film
+            if film.is_film(j) or not engine.engine_of(catalog.model(j["model"])):
                 comfy.interrupt()
             self.update(jid, status="cancelled", message="Stopped")
 
@@ -216,36 +271,68 @@ class JobManager:
                     self.loop.call_soon_threadsafe(q.put_nowait, msg)
 
     # ------------------------------------------------------------------ running
-    def _files(self, j: dict) -> dict[str, Path]:
+    def _files(self, j: dict, waiting: bool = False) -> dict[str, Path]:
+        """The real files behind the references of a job. `waiting`: leave out results that are still being made here."""
         out = {}
         for k, fid in (j.get("files") or {}).items():
             if not fid:
                 continue
+            gone = f"The file of shot {k[4:]} is missing. Add it again." if k in film.SHOTS else f"Uploaded file for '{k}' is missing; upload it again."
             if not FILE_REF.fullmatch(str(fid)):      # it goes into a glob below: "../x" would leave the uploads folder
-                raise ValueError(f"Uploaded file for '{k}' is missing; upload it again.")
+                raise ValueError(gone)
+            if str(fid).startswith("char:"):
+                out[k] = characters.photo(str(fid)[5:])
+                continue
             matches = list(UPLOADS.glob(f"{fid}.*"))
             if not matches:
                 # allow re-using an earlier output: "job:<id>:<n>"
                 if str(fid).startswith("job:"):
                     _, src_id, n = str(fid).split(":")
-                    src = self.jobs.get(src_id, {}).get("outputs", [])
+                    src_job = self.jobs.get(src_id, {})
+                    src = src_job.get("outputs", [])
+                    if waiting and src_job.get("status") in ("queued", "running") and src_job.get("backend") == "local":
+                        continue
                     if int(n) < len(src):
                         out[k] = JOBS_DIR / src_id / src[int(n)]["name"]
                         continue
-                raise ValueError(f"Uploaded file for '{k}' is missing; upload it again.")
+                raise ValueError(gone)
             out[k] = matches[0]
         return out
 
     def _finish(self, j: dict, paths: list[Path], t0: float):
         outs = [{"name": p.name, "kind": kind_of(p), "url": f"/files/{j['id']}/{p.name}"} for p in paths]
         self.update(j["id"], status="done", progress=1.0, message="Done", outputs=outs, took=round(time.time() - t0, 1))
-        if j["backend"] == "local":
+        if j["backend"] == "local" and not film.is_film(j) and not (j.get("params") or {}).get("character"):      # those take more than one step
             tested = catalog.read_state("tested", {}) or {}
             p = j.get("params") or {}
             tested.setdefault(j["model"], {})[j["mode"]] = {      # the size and length let the studio estimate other settings
                 "ok": True, "secs": round(time.time() - t0, 1), "at": time.time(),
                 "quality": p.get("quality"), "duration": p.get("duration")}
             catalog.write_state("tested", tested)
+
+    def _make(self, j: dict, files: dict[str, Path], job_dir: Path, report: Callable) -> list[Path]:
+        """The job itself, with the steps some jobs need first: the voice for typed words, the first picture with a saved character."""
+        jid, params, start = j["id"], j.get("params") or {}, 0.0
+        if film.is_film(j):
+            return film.run(params, files, job_dir, report, lambda: jid in self.cancelled)
+        if params.get("character") and j["mode"] == "edit":
+            return characters.draw(params["character"], params, job_dir, local_p.engine_reporter(report))
+        if params.get("character"):
+            first = characters.draw(params["character"], params, job_dir / f"{jid}-start",
+                                    local_p.engine_reporter(report, 0.03, 0.3, "Drawing your character"), first_moment=True)
+            files, start = {**files, "image": first[0]}, 0.32
+        elif params.get("say"):
+            report(0.02, "Making the voice…")
+            files, start = {**files, "audio": talk.make_voice(params["say"], params.get("say_voice"), job_dir / "voice", jid)}, 0.08
+        if jid in self.cancelled:
+            return []
+
+        def rest(progress, message):
+            report(progress if progress is None else start + (1 - start) * progress, message)
+        if j["backend"] == "local":
+            return local_p.run(j, files, job_dir, rest)
+        provider, _, _ = paid_p.find(j["model"])
+        return (paid_p.run_fal if provider == "fal" else paid_p.run_gemini)(j, files, job_dir, rest)
 
     def _run_one(self, jid: str):
         j = self.jobs.get(jid)
@@ -260,11 +347,7 @@ class JobManager:
         try:
             self.update(jid, status="running", progress=0.01, message="Starting…", started=t0)
             files = self._files(j)
-            if j["backend"] == "local":
-                paths = local_p.run(j, files, job_dir, report)
-            else:
-                provider, _, _ = paid_p.find(j["model"])
-                paths = (paid_p.run_fal if provider == "fal" else paid_p.run_gemini)(j, files, job_dir, report)
+            paths = self._make(j, files, job_dir, report)
             if jid in self.cancelled:
                 return
             if not paths:

@@ -59,8 +59,13 @@ def run(job: dict, files: dict[str, Path], job_dir: Path, report) -> list[Path]:
         return local_engines.mac_image_job(m["id"], params, job_dir, _worker_reporter(report, 0.05, 0.95, "Generating"))
 
     report(0.02, "Starting the engine…")
-    state = {"phase": "Generating"}
-    span = [0.1, 0.95]        # the part of the progress bar this step fills
+    return comfy.run_job(m["id"], job["mode"], params, files, job_dir, engine_reporter(report))
+
+
+def engine_reporter(report, lo: float = 0.1, hi: float = 0.95, name: str | None = None):
+    """Turn the engine's events into card progress + message. `name` is what the card says when this is one step of a longer job."""
+    state = {"phase": name or "Generating", **({"name": name} if name else {})}
+    span = [lo, hi]        # the part of the progress bar this step fills
 
     def on_event(ev: dict):
         t = ev.get("type")
@@ -78,8 +83,7 @@ def run(job: dict, files: dict[str, Path], job_dir: Path, report) -> list[Path]:
         elif t == "progress" and ev.get("total"):
             frac = ev["completed"] / ev["total"]
             report(span[0] + (span[1] - span[0]) * frac, f"{state['phase']}… {round(frac * 100)}%")
-
-    return comfy.run_job(m["id"], job["mode"], params, files, job_dir, on_event)
+    return on_event
 
 
 def _phase(class_type: str, title: str) -> str | None:

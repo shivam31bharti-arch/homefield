@@ -144,6 +144,7 @@ models:
         template: image_flux3_klein_distilled_image_edit
         outputs: [9]
         inputs: {prompt: "49.prompt", image: "11.image", seed: ["7.seed"]}
+        free_size: {feed: {24: 44}, widgets: {44: [w, h, 1]}}      # a saved character in a new picture: its own shape, not the photo's
         prompt_hint: "Describe the change, e.g. 'make the jacket red'."
         test: {prompt: "Make it look like a watercolor painting", image: "@sample_image"}
 
@@ -164,6 +165,7 @@ models:
         template: image_flux2_klein_image_edit_4b_distilled
         outputs: [9]
         inputs: {prompt: "75.text", image: "76.image", seed: ["75.noise_seed"]}
+        free_size: {cut: [171, 172, 173, 174], widgets: {62: [4, w, h], 66: [w, h, 1]}}
         test: {prompt: "Change the background to a beach at sunset", image: "@sample_image"}
 
   # Built from the official `utility_birefnet_remove_background` template (scripts/make_variant_templates.py): it only

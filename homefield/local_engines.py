@@ -95,8 +95,13 @@ def without_emoji(text: str) -> str:
     return re.sub(r"\s+([,.!?;:])", r"\1", re.sub(r"[ \t]{2,}", " ", _EMOJI.sub(" ", text))).strip()
 
 
+def film_job(spec: Path, on_line: Callable[[str], None], job_id: str) -> None:
+    """Join the shots of a film. It needs the video library that comes with ComfyUI, not the graphics card."""
+    _run_worker(comfy.comfy_python(), "film_worker.py", [str(spec)], on_line=on_line, job_id=job_id)
+
+
 def voice_job(model_id: str, params: dict, files: dict[str, Path], job_dir: Path,
-              on_event: Callable[[dict], None] | None = None) -> list[Path]:
+              on_event: Callable[[dict], None] | None = None, job_id: str | None = None) -> list[Path]:
     job_dir.mkdir(parents=True, exist_ok=True)
     out = job_dir / "output_0.wav"
     py = comfy._venv_bin(VOICE_VENV, "python")
@@ -122,7 +127,7 @@ def voice_job(model_id: str, params: dict, files: dict[str, Path], job_dir: Path
                 args += ["--reference-text", params["reference_text"]]
     else:
         raise ValueError(f"{model_id} is not a voice model")
-    _run_worker(py, "voice_worker.py", args, on_line=_line_reporter(on_event), job_id=job_dir.name)
+    _run_worker(py, "voice_worker.py", args, on_line=_line_reporter(on_event), job_id=job_id or job_dir.name)
     if on_event:
         on_event({"type": "progress", "completed": 1, "total": 1})
     return [out]
