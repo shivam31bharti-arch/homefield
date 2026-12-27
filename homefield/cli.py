@@ -5,7 +5,7 @@
   homefield catalog [--validate]        list models / check the catalog
   homefield install                     install ComfyUI (the engine) for this PC
   homefield link-models                 reuse the models of a ComfyUI you already have
-  homefield download --quick            first image + voice model + upscaler (~21-26 GB)
+  homefield download --quick            first image + voice model + upscaler (25-30 GB, plus the engine)
   homefield download [model ...]        download models (default: the plan's local models)
   homefield test [model ...]            run a short test generation per model -> state/tested.json
   homefield start                       start the studio (opens http://127.0.0.1:7860)
@@ -56,9 +56,10 @@ def cmd_recommend(a):
         return
     if a.preset and a.preset not in r.PRESETS:
         sys.exit(f"Unknown preset '{a.preset}'. Options: {', '.join(r.PRESETS)}")
+    from .engine import left_gb
     try:
         plan = r.recommend(_machine(a), ucs, country=a.country, commercial=a.commercial == "yes",
-                           priority=a.priority, force_kaggle=a.kaggle)
+                           priority=a.priority, force_kaggle=a.kaggle, left_gb=None if a.preset else left_gb)
     except ValueError as e:
         sys.exit(f"Error: {e}")
     if not a.preset:
@@ -112,7 +113,7 @@ def cmd_download(a):
     _check_model_ids(a.models)
     if a.quick:
         ids = engine.quick_pack()
-        gb = sum(engine.model_disk_gb(i) for i in ids)
+        gb = sum(engine.left_gb(i) for i in ids)
         print(f"Quick start: {', '.join(catalog.model(i)['name'] for i in ids)} (about {gb:.0f} GB). "
               "Everything else downloads when you first use it.")
     else:
@@ -131,8 +132,8 @@ def cmd_test(a):
     if a.models:
         ids = a.models
     else:   # the plan's local models that are downloaded
-        installed = catalog.read_state("installed", {}) or {}
-        ids = [m for m in (catalog.read_state("plan", {}) or {}).get("local_models", []) if m in installed]
+        from .engine import is_here
+        ids = [m for m in (catalog.read_state("plan", {}) or {}).get("local_models", []) if is_here(m)]
     results = smoketest.run(ids, all_modes=a.all_modes)
     if any(not r.get("ok") for r in results.values()):
         sys.exit(1)

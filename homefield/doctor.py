@@ -5,7 +5,7 @@ import json
 import shutil
 
 from . import DATA, ENGINES, ROOT, STATE, catalog, comfy, detect, settings
-from .engine import VOICE_VENV, say
+from .engine import VOICE_VENV, is_here, say
 
 
 def checks() -> list[dict]:
@@ -46,18 +46,17 @@ def checks() -> list[dict]:
         if "Error" in tail or "Traceback" in tail:
             add("ComfyUI log", False, tail[-600:], "Read state/comfyui.log; often a CUDA/driver mismatch (update the NVIDIA driver) or a missing package.")
     add("Voice engine", comfy._venv_bin(VOICE_VENV, "python").exists(), str(VOICE_VENV), "homefield install")
-    installed = catalog.read_state("installed", {}) or {}
     tested = catalog.read_state("tested", {}) or {}
     for mid in (plan or {}).get("local_models", []):
         t = tested.get(mid, {})
         ok_modes = [k for k, v in t.items() if v.get("ok")]
         bad = {k: v.get("error") for k, v in t.items() if not v.get("ok")}
         if bad:
-            add(f"Model {mid}", False, f"test failed: {list(bad.values())[0][:300]}", "/fix in OpenCode, or homefield test " + mid)
+            add(f"Model {mid}", False, f"test failed: {list(bad.values())[0][:300]}", "ask your AI helper to fix it (OpenCode: /fix), or homefield test " + mid)
         elif ok_modes:
             add(f"Model {mid}", True, f"tested ({', '.join(ok_modes)})")
-        elif mid in installed:
-            add(f"Model {mid}", True, "downloaded, not tested yet")
+        elif is_here(mid):
+            add(f"Model {mid}", True, "here, not tested yet")
         else:   # not a problem: models download when first used (studio Download button)
             add(f"Model {mid}", None, "not downloaded yet (downloads when you first use it)",
                 f"homefield download {mid}, then homefield test {mid}")
@@ -65,8 +64,11 @@ def checks() -> list[dict]:
     keys = settings.masked()
     gated = (plan or {}).get("gated_repos") or []
     if gated:
-        add("Hugging Face token", keys["HF_TOKEN"]["set"], "set" if keys["HF_TOKEN"]["set"] else "missing",
-            f"Accept the licence at huggingface.co/{gated[0]} and add a read token in Settings.")
+        waits = [m for m in (plan or {}).get("local_models", []) if catalog.model(m).get("gated") and not is_here(m)]
+        have = keys["HF_TOKEN"]["set"]      # only needed for the download: no problem once those models are here
+        add("Hugging Face token", True if have else False if waits else None,
+            "set" if have else "missing" if waits else "not set, and not needed: the models that ask for it are already here",
+            f"Accept the licence at huggingface.co/{catalog.model(waits[0])['gated'] if waits else gated[0]} and add a read token in Settings.")
     if (plan or {}).get("needs_kaggle"):
         add("Kaggle token", keys["KAGGLE_API_TOKEN"]["set"], "set" if keys["KAGGLE_API_TOKEN"]["set"] else "missing",
             "kaggle.com → Settings → API → Create New Token, then /kaggle")
@@ -92,7 +94,7 @@ def last_failed_job(add) -> None:
         elif j.get("status") == "failed" and key not in worked:
             err = (j.get("error") or "").split(" Details: ")[0]
             add("Last failed job", False, f"{j.get('id')} ({j.get('model')}, {j.get('mode')}, {j.get('backend')}): {err[:300]}",
-                f"Full error: data/jobs/{j.get('id')}/job.json. Fix the cause, then press Rerun on the card.")
+                f"Full error: data/jobs/{j.get('id')}/job.json. Fix the cause, then run the job again from its card.")
             return
 
 

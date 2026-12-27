@@ -1,15 +1,32 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { estimateCost, estimateSecs, fitParams, isPaid, modeFor, modelsFor, money, needsConsent, providerName, runState, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
+import { estimateCost, estimateSecs, fillWords, fitParams, isPaid, KIND_WORD, modeFor, modelsFor, money, needsConsent, providerName, runState, slotKind, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
+
+// How long the clip in a box is, in seconds, when a result can't be longer than it and the user picked more. Otherwise null.
+export function useShortClip({ s, mode }) {
+  const url = mode.follows_clip && s.files?.video && s.previews?.video?.url, [clip, setClip] = useState(null);
+  useEffect(() => {
+    if (!url) return;
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => { if (Number.isFinite(v.duration)) setClip({ url, secs: Math.round(v.duration * 10) / 10 }); };
+    v.src = url;
+    return () => { v.onloadedmetadata = null; v.removeAttribute("src"); v.load(); };
+  }, [url]);
+  return clip && clip.url === url && clip.secs + 0.25 < Number(s.params.duration) ? clip.secs : null;
+}
+export const shortClipNote = (secs) => `Your clip is ${secs} ${secs === 1 ? "second" : "seconds"} long, so the result will be too.`;
 
 const LS_SEL = "hf.sel.v2";
 const LS_REFS = "hf.refs.v1";
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const clone = (x) => JSON.parse(JSON.stringify(x));
+// The answer to "make this" can arrive after the live update that says it already started: the newest news about a job stays.
+const withJobs = (m, list) => { const n = new Map(m); for (const j of list) if ((j.updated || 0) >= (m.get(j.id)?.updated || 0)) n.set(j.id, j); return n; };
 
 const ROUTES = new Set(["explore", "assets", "models", ...TOOLS]);
 const parseRoute = () => {
@@ -62,7 +79,7 @@ export function StoreProvider({ children }) {
         const msg = JSON.parse(ev.data);
         if (msg.type === "job") {
           const before = jobsRef.current.get(msg.job.id);
-          setJobs((m) => new Map(m).set(msg.job.id, msg.job));
+          setJobs((m) => withJobs(m, [msg.job]));
           if (before && before.status !== "done" && msg.job.status === "done") toast(`${msg.job.model_name}: done`, "good");
           if (before && before.status !== "failed" && msg.job.status === "failed")
             toast(`${msg.job.model_name} failed: ${(msg.job.error || "").split(" Details: ")[0]}`.slice(0, 300), "bad");
@@ -133,11 +150,24 @@ export function StoreProvider({ children }) {
     return d && { ...d, params: { ...d.params, ...s.params }, files: s.files || {}, previews: s.previews || {} };
   }, [sels, state, toolOptions, defaultSel]);
 
-  // Everything a tool page needs, normalised (valid tab, mode and length).
-  const resolve = useCallback((tool) => {
+  // A tab keeps the chosen model when it can do that tab, else it takes the best one that runs.
+  const applyTab = useCallback((tool, s, tabId) => {
+    const tab = TABS[tool].find((t) => t.id === tabId);
+    if (!tab) return;
+    s.tab = tab.id;
+    const cur = toolOptions(tool).find((x) => x.id === s.option);
+    const mode = cur && modeFor(cur, tab, s.mode);
+    if (mode && runState(state, cur, mode) !== "locked") { s.mode = mode.id; return; }
+    const best = bestFor(tool, tab);
+    if (best) { s.option = best.o.id; s.mode = best.mode.id; s.backend = best.st === "kaggle" ? "kaggle" : backendOf(best.o); }
+  }, [bestFor, state, toolOptions]);
+
+  // Everything a tool page needs, normalised (valid tab, mode and length). With `tabId`: as it would be on that tab.
+  const resolve = useCallback((tool, tabId) => {
     const base = rawSel(tool);
     if (!base) return null;
     const s = clone(base);
+    if (tabId) applyTab(tool, s, tabId);
     const o = toolOptions(tool).find((x) => x.id === s.option);
     const can = TABS[tool].filter((t) => modeFor(o, t));
     const tab = can.find((t) => t.id === s.tab) || can.find((t) => t.modes.includes(s.mode)) || can[0];
@@ -150,29 +180,19 @@ export function StoreProvider({ children }) {
     if (durations && !durations.includes(Number(s.params.duration))) s.params.duration = durations[Math.min(1, durations.length - 1)];
     if (o.backend === "local" && s.backend !== "kaggle") s.params = fitParams(mode, s.params);
     return { s, o, tab, mode, inputs: new Set(mode.inputs), durations, local: o.backend === "local", st: runState(state, o, mode) };
-  }, [rawSel, state, toolOptions]);
+  }, [applyTab, rawSel, state, toolOptions]);
 
-  const patchSel = useCallback((tool, fn) => {
+  // With `tabId` the change is made on that tab of the page.
+  const patchSel = useCallback((tool, fn, tabId) => {
     setSels((all) => {
       const cur = rawSel(tool, all);
       if (!cur) return all;
       const next = clone(cur);
+      if (tabId) applyTab(tool, next, tabId);
       fn(next);
       return { ...all, [tool]: next };
     });
-  }, [rawSel]);
-
-  // A tab keeps the chosen model when it can do that tab, else it takes the best one that runs.
-  const applyTab = useCallback((tool, s, tabId) => {
-    const tab = TABS[tool].find((t) => t.id === tabId);
-    if (!tab) return;
-    s.tab = tab.id;
-    const cur = toolOptions(tool).find((x) => x.id === s.option);
-    const mode = cur && modeFor(cur, tab, s.mode);
-    if (mode && runState(state, cur, mode) !== "locked") { s.mode = mode.id; return; }
-    const best = bestFor(tool, tab);
-    if (best) { s.option = best.o.id; s.mode = best.mode.id; s.backend = best.st === "kaggle" ? "kaggle" : backendOf(best.o); }
-  }, [bestFor, state, toolOptions]);
+  }, [applyTab, rawSel]);
 
   const chooseTab = useCallback((tool, tabId) => patchSel(tool, (s) => applyTab(tool, s, tabId)), [applyTab, patchSel]);
 
@@ -189,13 +209,18 @@ export function StoreProvider({ children }) {
   const go = useCallback((r) => { location.hash = `#/${r}`; }, []);
 
   const upload = useCallback(async (tool, key, file) => {
+    const want = slotKind(key), kind = (file.type || "").split("/")[0];
+    if (KIND_WORD[kind] && kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[kind]}.`, "bad"); return false; }
     const fd = new FormData();
     fd.append("file", file);
     toast(`Uploading ${file.name}…`);
     try {
       const r = await api("/api/upload", { method: "POST", body: fd });
+      if (r.kind !== want) { toast(`That box needs ${KIND_WORD[want]}, and this is ${KIND_WORD[r.kind]}.`, "bad"); return false; }
       patchSel(tool, (s) => { s.files[key] = r.id; s.previews[key] = { url: r.url, kind: r.kind, name: file.name }; });
+      return true;
     } catch (e) { toast(e.message, "bad"); }
+    return false;
   }, [patchSel, toast]);
 
   const clearSlot = useCallback((tool, key) => patchSel(tool, (s) => { delete s.files[key]; delete s.previews[key]; }), [patchSel]);
@@ -227,7 +252,7 @@ export function StoreProvider({ children }) {
                    backend: o.backend === "local" ? s.backend : o.backend, params, files, count };
     try {
       const res = await api("/api/jobs", { method: "POST", body });
-      setJobs((m) => { const n = new Map(m); res.jobs.forEach((j) => n.set(j.id, j)); return n; });
+      setJobs((m) => withJobs(m, res.jobs));
       if (Object.keys(s.previews || {}).length) {
         setRefs((x) => { const n = { ...x }; res.jobs.forEach((j) => { n[j.id] = s.previews; }); return n; });
       }
@@ -253,7 +278,7 @@ export function StoreProvider({ children }) {
         if (isPaid(j.backend)
             && !confirm(`Run this paid job again? ${providerName(j.backend)} charges your account again.`)) return;
         const r = await api(`/api/jobs/${j.id}/retry`, { method: "POST" });
-        setJobs((m) => { const n = new Map(m); r.jobs.forEach((x) => n.set(x.id, x)); return n; });
+        setJobs((m) => withJobs(m, r.jobs));
         if (refs[j.id]) setRefs((x) => ({ ...x, ...Object.fromEntries(r.jobs.map((n) => [n.id, refs[j.id]])) }));
         toast("Running it again");
       } else if (act === "cancel") {
@@ -311,7 +336,7 @@ export function StoreProvider({ children }) {
     try {
       const res = await api("/api/jobs", { method: "POST", body: { tool: j.tool, model: o.id, mode: o.backend === "local" ? mode.id : "default",
                                                                    backend, params, files: j.files || {}, count } });
-      setJobs((m) => { const n = new Map(m); res.jobs.forEach((x) => n.set(x.id, x)); return n; });
+      setJobs((m) => withJobs(m, res.jobs));
       if (refs[j.id]) setRefs((x) => ({ ...x, ...Object.fromEntries(res.jobs.map((n) => [n.id, refs[j.id]])) }));
       setModal(null);
       go(j.tool);
@@ -333,7 +358,7 @@ export function StoreProvider({ children }) {
       if (params) s.params = { ...s.params, ...params };
       const pr = preset && (cat?.presets?.[tool] || []).find((x) => x.id === preset);
       if (pr?.template) {
-        const out = pr.template.replace("{prompt}", pr.example || "").replace(/\s+\.\s*$/, ".").trim();
+        const out = fillWords(pr.template, pr.example);
         s.params.prompt = out;
         s.preset = { id: pr.id, raw: "", out };
       } else if (prompt != null) { s.params.prompt = prompt; s.preset = null; }

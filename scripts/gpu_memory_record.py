@@ -26,7 +26,7 @@ LABELS = {
     "smooth": "Smoother motion, 4 s clip", "ace": "Song, 60 seconds", "camera": "Camera move, 3 s, Standard",
     "wanfast": "Photo to video, 3 s, Standard", "wanfast-5s": "Photo to video, 5 s, Standard",
     "h3flex": "Photo to video with sound, 5 s, Standard", "relay": "Enlarge a 4 s clip 2x", "relay4": "Enlarge a 4 s clip 4x", "ltxavatar": "Talking photo, 8 s, Standard",
-    "control": "Motion transfer, 3 s, Standard", "wan5b": "Text to video, 3 s, Standard", "animate2": "Motion transfer, 6 s clip",
+    "control": "Motion transfer, 3 s, Standard", "wan5b": "Text to video, 3 s, Standard", "animate2": "Motion transfer, first 3 s of a clip",
     "s3": "Enlarge a small picture 4x", "s3-big": "Enlarge a 4 MP picture", "s3-video": "Enlarge a 4 s clip", "as15": "Song, 60 seconds",
     # the heaviest settings the studio offers on small cards
     "x-flux2": "Edit a 4 MP picture, High", "x-flux3": "Edit a 4 MP picture, High", "x-biref": "Remove a background, 4 MP picture",

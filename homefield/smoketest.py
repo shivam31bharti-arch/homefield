@@ -45,12 +45,42 @@ def _sample_video() -> Path:
     return p
 
 
+def _sample_audio() -> Path:
+    """Three seconds of a humming voice with pauses, like words: enough for a mouth to follow."""
+    p = SAMPLES / "sample.wav"
+    if p.exists():
+        return p
+    SAMPLES.mkdir(parents=True, exist_ok=True)
+    import math
+    import struct
+    import wave
+    rate = 24000
+    with wave.open(str(p), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        for i in range(3 * rate):
+            t = i / rate
+            loud = max(0.0, math.sin(2 * math.pi * 2.5 * t))        # five "syllables" in two seconds
+            tone = sum(math.sin(2 * math.pi * 140 * n * t) / n for n in (1, 2, 3, 5))
+            w.writeframesraw(struct.pack("<h", int(9000 * loud * tone / 2)))
+    return p
+
+
+SAMPLE_FILES = {"@sample_image": _sample_image, "@sample_video": _sample_video, "@sample_audio": _sample_audio}
+
+
 def _resolve(value, key) -> Path:
-    if value == "@sample_image":
-        return _sample_image()
-    if value == "@sample_video":
-        return _sample_video()
-    raise ValueError(f"Unknown test file {value!r} for {key} in catalog/models.yaml (use @sample_image or @sample_video)")
+    if value not in SAMPLE_FILES:
+        raise ValueError(f"Unknown test file {value!r} for {key} in catalog/models.yaml (use {', '.join(SAMPLE_FILES)})")
+    return SAMPLE_FILES[value]()
+
+
+def _note(mid: str, mode_name: str, result: dict) -> None:
+    """Add one result to state/tested.json. Read again right before: the studio, or a second test, may have added its own meanwhile."""
+    tested = catalog.read_state("tested", {}) or {}
+    tested.setdefault(mid, {})[mode_name] = {**result, "at": time.time()}
+    catalog.write_state("tested", tested)
 
 
 class PeakMeter:
@@ -107,10 +137,19 @@ class PeakMeter:
 
 
 def run(model_ids: list[str], all_modes: bool = False) -> dict:
+    """The tests, and afterwards the graphics card is free again: an engine that was started for them is stopped."""
+    was_running = comfy.is_running()
+    try:
+        return _run(model_ids, all_modes)
+    finally:
+        if not was_running:
+            comfy.stop()
+
+
+def _run(model_ids: list[str], all_modes: bool) -> dict:
     if not model_ids:
         say("Nothing to test. Download a model first (homefield download --quick), or name one: homefield test z-image-turbo")
         return {}
-    tested = catalog.read_state("tested", {}) or {}
     prof = catalog.read_state("profile", {}) or {}
     results = {}
     from .recommend import Machine, check_fit
@@ -157,13 +196,13 @@ def run(model_ids: list[str], all_modes: bool = False) -> dict:
                 peak = meter.summary()
                 say(f"   ✓ worked in {secs}s → {outs[0]}")
                 say(f"     peak GPU memory {peak['vram_peak_gb']} GB, peak RAM in use {peak['ram_peak_used_gb']} GB")
-                tested.setdefault(mid, {})[mode_name] = {"ok": True, "secs": secs, "at": time.time(), "output": str(outs[0]), **peak}
+                _note(mid, mode_name, {"ok": True, "secs": secs, "output": str(outs[0]), "quality": params["quality"],
+                                       "duration": params.get("duration"), **peak})
                 results[key] = {"ok": True, "secs": secs, **peak}
             except Exception as e:
                 say(f"   ✗ failed: {e}")
-                tested.setdefault(mid, {})[mode_name] = {"ok": False, "error": str(e)[:1000], "at": time.time()}
+                _note(mid, mode_name, {"ok": False, "error": str(e)[:1000]})
                 results[key] = {"ok": False, "error": str(e)}
-            catalog.write_state("tested", tested)
     ok = sum(1 for r in results.values() if r["ok"])
     say(f"\nTests: {ok}/{len(results)} passed.")
     if ok < len(results):

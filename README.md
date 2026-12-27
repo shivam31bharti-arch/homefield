@@ -12,7 +12,9 @@ Homefield checks your computer, asks what you want to make, and installs the **b
 on your hardware**. Then it **tests the first ones on your PC**; the rest are checked the first time you use them.
 No credits, no subscription.
 
-No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week). Want premium models anyway?
+No strong graphics card? Use a free one from **[Kaggle](https://www.kaggle.com/settings)** or
+**[Google Colab](https://colab.research.google.com/github/shivam31bharti-arch/homefield/blob/main/notebooks/homefield-colab.ipynb)**:
+[the steps are below](#no-graphics-card). Want premium models anyway?
 Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labelled with their price and are in
 **beta** (not yet tested with real keys).
 
@@ -23,24 +25,32 @@ Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labe
 
 ## Install: paste one prompt
 
-1. Install **[OpenCode](https://opencode.ai)** (free). Type `/connect`, choose **Nvidia** and paste your free key from
-   [build.nvidia.com](https://build.nvidia.com). Then `/models` → **Nemotron 3.5 Super**.
+1. Install an **AI helper**, a program that runs the commands for you. Use the one you like:
+
+   | Helper | What it costs | How to start |
+   |---|---|---|
+   | **[OpenCode](https://opencode.ai)** (the one we tested) | Free | Type `/connect`, choose **Nvidia** and paste your free key from [build.nvidia.com](https://build.nvidia.com). Then `/models` → **Nemotron 3.5 Super** |
+   | **[Antigravity](https://antigravity.google/download)** by Google | Free with a Google account, up to a weekly limit | Sign in |
+   | **[ChatGPT desktop app](https://learn.chatgpt.com/docs/app)** | The free plan covers short tasks. A full setup may need a paid plan | Sign in and open **Codex** |
+   | **[Claude desktop app](https://claude.com/download)** | Paid plan, Pro or higher | Sign in and open the **Code** tab |
+   | GitHub Copilot, Cursor and others | See their site | It must be able to run commands on your computer. A chat in the browser can't |
+
 2. Make an empty folder: **`C:\AI`** on Windows, **`~/AI`** on a Mac (not inside OneDrive / iCloud Desktop or Documents).
-   Open it in OpenCode.
+   Open it in your helper.
 3. Paste **all** of this (every line) and press Enter:
 
 ```
 Install Homefield, the free open-source AI studio from https://github.com/shivam31bharti-arch/homefield, on this computer for me. Use only that GitHub repo; don't install any other app with a similar name. I am not technical, so explain each step in one simple line.
 1. Check that git works with: git --version. If it is missing, install it (Windows: winget install --id Git.Git -e --source winget; Mac: xcode-select --install). Tell me exactly what to click, wait for me, then use git's full path if needed.
 2. If AGENTS.md is in this folder, Homefield is already here: don't clone and skip to step 4. If a homefield folder is here, run: git -C homefield pull --ff-only. Otherwise run: git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git homefield. Never delete, rename or re-clone a homefield folder: it holds my models, results and keys.
-3. Move this session into the homefield folder. If you can't, tell me to type /cd homefield and then /setup.
-4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool. Never ask me to paste API keys, tokens or passwords in this chat.
+3. Move this session into the homefield folder. If you can't, tell me to open the homefield folder in this app and to type: Read AGENTS.md and set up Homefield (in OpenCode: /cd homefield, then /setup).
+4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool, or as a short numbered list if you have no such tool. Never ask me to paste API keys, tokens or passwords in this chat.
 5. If anything fails, find the cause, fix it yourself and try again. If my computer is too weak, set up the free Kaggle path.
 ```
 
-OpenCode downloads Homefield, checks your PC, asks what you want to make, installs the right models, tests them and
-opens the studio at **http://127.0.0.1:7860**. You type no commands. When OpenCode asks to run a Homefield command
-(`uv run homefield …`, the bootstrap script), click **Allow always**.
+Your helper downloads Homefield, checks your PC, asks what you want to make, installs the right models, tests them and
+opens the studio at **http://127.0.0.1:7860**. You type no commands. When it asks to run a Homefield command
+(`uv run homefield …`, the bootstrap script), allow it.
 
 The first image and voice are usually ready in **30–60 minutes**: Homefield first downloads about 25–30 GB (the engine
 and a quick-start pack). Without a graphics card, the first image runs on Kaggle (free account needed; the first Kaggle
@@ -63,11 +73,11 @@ GET THE CODE
   Otherwise run: git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git homefield
   Never delete, rename or re-clone a homefield folder: it holds my models (engines/), results (data/) and keys (.env).
   If the pull fails, follow "Updating" in homefield/AGENTS.md.
-- Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Type /cd homefield, press Enter, then type /setup".
+- Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Open the homefield folder in this app and type: Read AGENTS.md and set up Homefield" (in OpenCode: "Type /cd homefield, press Enter, then type /setup").
 
 SET UP
 - Read AGENTS.md in the homefield folder and follow "Setup" step by step, starting with the bootstrap script for my system.
-- Ask every choice with the question tool (what I want to make, country, fast or best quality, commercial use).
+- Ask every choice with the question tool, or as a short numbered list if you have none (what I want to make, country, fast or best quality, commercial use).
 - Before any big download, tell me the size and time. Run long steps (install, download, test, start) in the background, not in the foreground.
 - Never ask me to paste API keys, tokens or passwords into this chat. Keys go into the studio's Settings page. Never open, print or copy .env, kaggle.json or token files.
 - Never delete my files, never change Windows or Mac system settings, never run anything as administrator without asking me first.
@@ -79,14 +89,26 @@ WHEN THINGS GO WRONG
 ```
 </details>
 
-Other commands in OpenCode: `/fix` (something broke), `/kaggle` (connect free GPUs), `/start`, `/test`, `/add-model`,
-`/update-homefield`. If NVIDIA's free model is slow, type **`/models`** and pick *Nemotron 3.5 Lightning* (same key) or
+Later, open the `homefield` folder in your helper again and just say what you need:
+
+| You want | In OpenCode, type | In any other helper, type |
+|---|---|---|
+| Set up, or continue the setup | `/setup` | Read AGENTS.md and set up Homefield |
+| Something broke | `/fix` | Read AGENTS.md and fix Homefield |
+| Kaggle's free graphics cards | `/kaggle` | Read AGENTS.md and connect Kaggle |
+| Start the studio | `/start` | Read AGENTS.md and start Homefield |
+| Test the models | `/test` | Read AGENTS.md and test my models |
+| Another model | `/add-model` | Read AGENTS.md and add this model: … |
+| The newest version | `/update-homefield` | Read AGENTS.md and update Homefield |
+
+In OpenCode: if NVIDIA's free model is slow, type **`/models`** and pick *Nemotron 3.5 Lightning* (same key) or
 *DeepSeek V4.1 Flash Free* (no key needed).
 
-<details><summary>Manual install (without OpenCode)</summary>
+<details><summary>Manual install (without an AI helper)</summary>
 
 ```bash
-git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git homefield && cd homefield
+git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git homefield
+cd homefield
 # Windows (PowerShell):  powershell -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
 # macOS / Linux:         sh scripts/bootstrap.sh
 uv run homefield recommend --use-cases photo,video_real,voice --country IN --priority balanced
@@ -96,6 +118,29 @@ uv run homefield test
 uv run homefield start
 ```
 </details>
+
+**To close Homefield,** close its black window, or press Ctrl+C in it. That also stops the engine and frees your graphics card.
+Closing only the browser tab leaves the studio on. If your AI helper started it, ask the helper to stop the studio, or quit the helper.
+
+## No graphics card?
+Voices run on any computer. For the rest, two websites lend you a graphics card for free.
+
+**[Kaggle](https://www.kaggle.com/settings): about 30 hours a week, for pictures, photo edits, video, moves, music and sound effects**
+1. Install Homefield with the prompt above. Your AI helper does it, and shows you the next steps too.
+2. [Open Kaggle](https://www.kaggle.com/settings), make a free account and verify your phone number.
+3. There, press **Create New Token** and copy the token. Paste it in Homefield → **Settings**, with your Kaggle username.
+4. Open any tool, switch *This PC / Kaggle* to **Kaggle**, and press **Generate**.
+
+The first run takes 10–20 minutes. Kaggle can also have a queue, and then you wait longer.
+
+**[Google Colab](https://colab.research.google.com/github/shivam31bharti-arch/homefield/blob/main/notebooks/homefield-colab.ipynb) (beta): nothing to install, for pictures, photo edits and 5-second videos**
+1. [Open our notebook](https://colab.research.google.com/github/shivam31bharti-arch/homefield/blob/main/notebooks/homefield-colab.ipynb) and sign in with your Google account.
+2. Choose what to make and type your words.
+3. Press the round **play** button. If Google says it didn't write this notebook, press **Run anyway**.
+4. The result shows up under the box and downloads itself.
+
+In our test on 27 December 2026 the first picture took 8 minutes, with everything it installs. After that, a photo edit took 2.5 minutes and a
+5-second video 4 to 7. Google doesn't promise a free card every time.
 
 ## Why Homefield
 There are other free AI studios. This is what Homefield does differently (checked 21 Dec 2026):
@@ -110,8 +155,8 @@ There are other free AI studios. This is what Homefield does differently (checke
   Fix it" rewrites the prompt for what went wrong and makes new versions.
 - **Free means free.** The local and Kaggle models need no API key or credits. Paid models (fal.ai, Gemini) are
   optional, use your own key, and show their price before you generate.
-- **A free AI agent installs it and fixes it.** OpenCode with a free NVIDIA key runs the setup, tests the quick-start
-  models and explains errors in plain language.
+- **An AI helper installs it and fixes it.** OpenCode with a free NVIDIA key, or the helper you already use, runs the setup,
+  tests the quick-start models and explains errors in plain language.
 - **Licence-aware.** Every model card shows its licence. Models that aren't licensed in your country are hidden.
 - **Official, pinned workflows.** Each local model runs an official ComfyUI workflow template at a tested ComfyUI
   version, with no pile of custom nodes to break.
@@ -126,7 +171,8 @@ Other good projects: [Openjutsu](https://github.com/D3voz/openjutsu) (motion tra
 - Any laptop works for voice, and for everything else through Kaggle.
 - Free disk space: about 40 GB for the quick start (25–30 GB of downloads plus the engine), 200–250 GB for every
   video model.
-- [OpenCode](https://opencode.ai) (free) and a free NVIDIA API key from [build.nvidia.com](https://build.nvidia.com).
+- An AI helper for the setup: [OpenCode](https://opencode.ai) with a free key from [build.nvidia.com](https://build.nvidia.com), or
+  [another one](#install-paste-one-prompt).
 
 > ⚠️ **Tested on one 12 GB card only** (RTX 5070, 32 GB RAM). On an 8 GB or 6 GB card a model may not fit, even one the studio
 > shows as ready. We held our card to 8 GB and 6 GB, measured every installed model, and collected reports from people who own
@@ -215,18 +261,25 @@ different thing, and you still use it in [step 1 of the install](#install-paste-
 - **Video on your own PC needs an NVIDIA card with 8 GB or more.** On 8-12 GB cards the big video models borrow
   system RAM (32 GB recommended), so a 5-second clip takes minutes, not seconds. On cards under 16 GB, Wan Animate 2
   runs at 368×640 (its default 482×854 runs out of memory on 12 GB).
+- **Wan Animate 2 copies about the first 3 seconds of your clip**, however long the clip is: it always makes 81 frames. Cut your clip
+  so the move you want is at the start. Wan 2.2 5B Fun Control copies up to 5 seconds and is quicker.
+  On our 12 GB card the same 3-second clip took between 4.5 and 20 minutes: the model is bigger than the card's memory, so parts
+  of it go back and forth between the card and normal memory all the time.
 - **MiniMax H3 and LTX lip-sync on 8 GB cards** need 32 GB of RAM: at their busiest moment 30 GB was in use. H3 makes smaller clips
   there (up to 832×480).
 - **6 GB cards:** pictures, photo edits, background removal, photo enlarging and songs are offered, plus Wan camera
   moves. VoxCPM2 voices ran out of memory at 6 GB, so those cards get Kokoro (or Kaggle).
 - **MiniMax H3 on 12 GB cards** makes clips of up to 5 seconds in High, 8 in Standard and 10 in Draft. Longer ones got stuck or ran
   out of memory in our tests, so the studio switches them off.
+- **Camera moves** (Wan 2.1 Fun Camera) depend on the picture. A pan to the right was clear on a photo with things close to the camera,
+  and weak on a photo of a house far away.
 - **Restyle a video** keeps the moves and changes the look. It is at its best with FLUX.2 or FLUX.3 Klein downloaded too: they draw the
   first picture in the new look. It is a small model, so hands and small face details can still wobble.
-- **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). Real 8 GB and 6 GB cards, and AMD
-  and Intel graphics cards, are not tested yet. What we know about small cards is in the [GPU memory record](docs/GPU-MEMORY.md).
+- **Tested on:** Windows 11 with an RTX 5070 12 GB, and Apple Silicon Macs (images and voice). Real 8 GB and 6 GB cards, cards
+  with 16 GB or more, and AMD and Intel graphics cards, are not tested yet. What we know about small cards is in the
+  [GPU memory record](docs/GPU-MEMORY.md).
 - **Lip sync** (LTX-2.3) works best with a head-and-shoulders photo looking at the camera. With a full-body photo the
-  face is small and the lips barely move. A 7-second clip takes about 2 minutes on an RTX 5070.
+  face is small and the lips barely move. A 7-second clip takes about 3 minutes on a 12 GB card.
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
 - **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
   a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.

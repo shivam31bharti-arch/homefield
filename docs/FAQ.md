@@ -5,11 +5,18 @@ Yes. The models are open, and run on your own computer or on Kaggle's free GPUs.
 fal.ai or Gemini key for premium models. Those options always show their price.
 
 ## Which models will I get?
-It depends on your graphics card, memory, country and what you want to make. Run `/setup` in OpenCode, or
-`uv run homefield recommend --use-cases photo,video_real,voice` to see the picks. Every pick is tested on your PC
-(`homefield test`) before you use it.
+It depends on your graphics card, memory, country and what you want to make. Ask your AI helper to set up Homefield
+(in OpenCode: `/setup`), or run `uv run homefield recommend --use-cases photo,video_real,voice` to see the picks. The setup tests the quick-start
+models on your PC. To test the others too, download them and run `uv run homefield test`.
 
-## The NVIDIA key (for the OpenCode agent)
+## Do I have to use OpenCode?
+No. Any AI helper that can run commands on your computer can do the setup: it reads the file `AGENTS.md`. The README has
+[a list with the costs](../README.md#install-paste-one-prompt). We tested the setup with OpenCode only.
+- The commands with a slash (`/setup`, `/fix`, `/kaggle`) exist only in OpenCode. In another helper, write it in words, for example
+  *Read AGENTS.md and fix Homefield*.
+- A chat in the browser can't do it, because it can't run anything on your computer.
+
+## The NVIDIA key (only for OpenCode)
 - Get it free at https://build.nvidia.com: open a model page → **Get API Key** → sign in → verify the email → verify by SMS.
   Generate the key from a model page (keys made elsewhere sometimes return 403).
 - In OpenCode type `/connect` → **Nvidia** → paste the key (`nvapi-...`, shown only once).
@@ -61,11 +68,29 @@ These models are "gated": you must accept their licence once. (LTX-2.3 lip-sync 
 - **What runs on Kaggle's T4:** Z-Image Turbo, FLUX.2 Klein 4B edits, Wan 2.2 5B video, SeedVR2 3B, ACE-Step music,
   frame interpolation, Kokoro and VoxCPM2 voice. Big models (LTX-2.5, MiniMax H3) don't fit a T4 well.
 
+## Google Colab (beta)
+[The Homefield notebook](https://colab.research.google.com/github/shivam31bharti-arch/homefield/blob/main/notebooks/homefield-colab.ipynb)
+makes pictures, photo edits and 5-second videos on one of Google's free graphics cards. You install nothing.
+- **Steps:** open it, sign in with Google, choose what to make, type your words and press the round play button. The result shows up
+  under the box and downloads itself.
+- **How long:** in our test on 27 December 2026 (free T4 card) the first picture took 8 minutes, with everything it installs. In the same
+  session a photo edit then took 2.5 minutes, a video 6.5, and a video from a photo 4. Each kind downloads its own model the first time (12–21 GB).
+- **Beta:** we tested each choice once. A free session can be slower than ours.
+- **"This notebook was not authored by Google"** is normal for every notebook from GitHub. Press **Run anyway**.
+- **"This session has no graphics card":** Runtime → Change runtime type → T4 GPU → Save. If Google has none free, try again later.
+- Google sets the limits and doesn't publish them. When the session ends, everything in it is gone, so keep your downloads.
+- The studio itself doesn't run on Colab: Google doesn't allow web apps like that on the free plan.
+
+## How do I close Homefield?
+Close its black window, or press Ctrl+C in it. The engine stops with it, and your graphics card is free again. Closing only the
+browser tab leaves the studio on. If your AI helper started the studio, ask the helper to stop it, or quit the helper.
+
 ## My video model is slow
 On 12 GB cards, the big video models (LTX-2.5, MiniMax H3) don't fully fit, so they borrow system RAM. Expect roughly
 5–11 minutes per 5-second clip on an RTX 5070. Tips: use **Draft** quality and short clips while you try ideas, close
 games and other GPU apps, and have 32 GB RAM. Pika H3 Flex and FastH3 are the fast H3 variants.
-Measured with H3 Flex on an RTX 5070 12 GB: 4 seconds in Draft about 2.7 minutes, 5 seconds in Standard about 5.4 minutes.
+Measured with H3 Flex on an RTX 5070 12 GB: 4 seconds in Draft about 2.7 minutes.
+5 seconds in Standard: 5 min 35 s from words, 6 min 52 s from one photo, 7 min 21 s between two photos.
 The studio offers up to 5 seconds in High, 8 in Standard and 10 in Draft on 12 GB cards. Longer clips didn't fit in our tests.
 
 ## Will it run on an 8 GB or 6 GB graphics card?

@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppRow } from "./appcards";
 import { Icon } from "./icons";
-import { useStore } from "./store";
+import { shortClipNote, useShortClip, useStore } from "./store";
 import { fmtSecs } from "./api";
-import { ASPECTS, fitsGpu, HOW, HOW_HEAD, longest, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
+import { ASPECTS, closed, fillWords, fitsGpu, HOW, HOW_HEAD, longest, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
 import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModeTabs, ModelArt, ModelBadges, ModelList, ModelRail,
          Popover, readiness, Seg, Slot, usePop } from "./components";
 import { PromptTools, ShortPromptHint } from "./help";
@@ -44,9 +44,9 @@ export function applyPreset(prompt, pr, groupPresets) {
   for (const other of groupPresets) {
     if (other.append && base.endsWith(other.append)) base = base.slice(0, -other.append.length).trim();
   }
-  if (pr.template) return pr.template.replace("{prompt}", base || pr.example || "").replace(/\s+\.\s*$/, ".").trim();
+  if (pr.template) return fillWords(pr.template, base || pr.example);
   if (!base) return pr.append;
-  return `${base.replace(/[.,;]?$/, ".")} ${pr.append}`.replace(/\.\./g, ".");
+  return `${closed(base)} ${pr.append}`;
 }
 
 function PresetChips({ tool, compact }) {
@@ -299,6 +299,7 @@ function SidePanel({ tool }) {
   const { s, o, tab, mode, inputs, durations, local } = resolve(tool);
   const p = s.params;
   const set = (k, v) => patchSel(tool, (x) => { x.params[k] = v; });
+  const short = useShortClip({ s, mode });
   const slots = SLOT_KEYS.filter((k) => inputs.has(k));
   const wantsPrompt = inputs.has("prompt");
   const sub = local ? o.modes.filter((m) => tab.modes.includes(m.id)) : [];      // e.g. 2x and 4x under "Video"
@@ -336,6 +337,7 @@ function SidePanel({ tool }) {
         {mode.max_clip && local && s.backend !== "kaggle" && (
           <small className="hint">This PC can take up to {[["540p", 0.518], ["720p", 0.922], ["Full HD", 2.074]].map(([n, mp]) => `${Math.floor(mode.max_clip / mp + 0.01)}s at ${n}`).join(", ").replace(/, ([^,]*)$/, " or $1")} (24 frames a second). Longer clip? Cut it into parts.</small>
         )}
+        {short && <small className="hint">{shortClipNote(short)}</small>}
 
         {wantsPrompt && (
           <div className="fgroup">
