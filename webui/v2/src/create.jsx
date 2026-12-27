@@ -103,14 +103,16 @@ function Stage({ tool, j, ex, onWords }) {
         {failed && <Failed j={j} />}
       </figure>
     </div>
-    <div className="under">
+    <div className="under" style={{ "--ar": ar }}>
       <div className="who">
         <strong>{name}</strong>
         <span>{c ? <>An example, made by {c.by}{audio && <>. <Clock url={audio} name={c.audio} /></>}</> : <>{j.model_name}, {where(j)}{j.took ? `, in ${wait(j.took)}` : ""}{audio && <>. <Clock url={audio} /></>}</>}</span>
       </div>
-      {!busy && !failed && <div className="acts">
+      {!busy && !failed && (kind === "video" || hasSound) && <div className="acts">
         {kind === "video" && <button type="button" className="sq" aria-label={playing ? "Pause" : "Play"} title={playing ? "Pause" : "Play"} onClick={play}><Icon name={playing ? "pause" : "play"} size={20} /></button>}
         {hasSound && <button type="button" className="sq" aria-pressed={vid.loud} aria-label={vid.loud ? "Turn the sound off" : "Turn the sound on"} title={vid.loud ? "Sound off" : "Sound on"} onClick={() => setVid((x) => ({ ...x, loud: !x.loud }))}><Icon name={vid.loud ? "volume" : "mute"} size={20} /></button>}
+      </div>}
+      {!busy && !failed && (out || (c?.words && tool !== "upscale")) && <div className="acts do">
         {c?.words && tool !== "upscale" && <button type="button" onClick={() => onWords(c)}><Icon name="text" size={18} />Use these words</button>}
         {out && <>
           <a href={out.url} download={fileName(j, out)}><Icon name="down" size={18} />Save</a>
@@ -291,12 +293,17 @@ function Chips({ tool, r }) {
   </div>;
 }
 
+// Has to be ticked before a job with somebody's face or voice can start, so it stands right at the button.
+function Agree({ tool, r }) {
+  const { patchSel } = useStore(), { s, mode } = r;
+  return needsConsent(tool, mode.id) ? <label className="agree"><input type="checkbox" checked={!!s.consent} onChange={(e) => patchSel(tool, (x) => { x.consent = e.target.checked; })} /><span>The people in these photos and videos agreed to this (or it&apos;s me). I&apos;ll label the result as AI-made.</span></label> : null;
+}
+
 function Notes({ tool, r }) {
   const { state, chooseModel, patchSel, howLong, setModal, tabModels } = useStore();
   const short = useShortClip(r);
   const { s, o, mode, inputs, durations, local } = r, p = s.params, here = local && s.backend !== "kaggle", list = [];
   const add = (key, icon, text, bad) => list.push(<p key={key} className={bad ? "bad" : undefined}><Icon name={icon} size={18} /><span>{text}</span></p>);
-  if (needsConsent(tool, mode.id)) list.push(<label key="ok" className="agree"><input type="checkbox" checked={!!s.consent} onChange={(e) => patchSel(tool, (x) => { x.consent = e.target.checked; })} /><span>The people in these photos and videos agreed to this (or it&apos;s me). I&apos;ll label the result as AI-made.</span></label>);
   const d = state.downloads?.[o.id];
   if (d?.status === "failed" && !o.installed) add("dl", "info", friendly(d.error)[0], true);
   if (o.gated && !o.installed && here) add("gate", "key", <>This model asks you to accept its licence first, on <a href={`https://huggingface.co/${o.gated}`} target="_blank" rel="noopener noreferrer">its Hugging Face page</a>. Then add your free token in <button type="button" className="link" onClick={() => setModal({ type: "settings", focus: "HF_TOKEN" })}>Settings</button>.</>);
@@ -387,7 +394,6 @@ export function Create({ tool }) {
     <main className={`create ${over ? "over" : ""}`} onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) take(f); }}>
       <h1 className="sr">{t.h}</h1>
-      <section className={`stage ${job && working(job) && !ex ? "busy" : ""}`} aria-label="Result"><Stage key={ex || job.id} tool={tool} j={ex ? null : job} ex={ex} onWords={useWords} /></section>
       {/* The small windows (Ideas, Seed) are forms too, and React passes their Enter on to this one: only its own button starts a job. */}
       <form className="desk" onSubmit={(e) => { e.preventDefault(); if (e.target === e.currentTarget) make(); }}
             onKeyDown={(e) => { if (e.key === "Enter" && e.target.matches("input") && e.currentTarget.contains(e.target)) e.preventDefault(); }}>
@@ -396,19 +402,18 @@ export function Create({ tool }) {
           {wants && <div className="help"><IdeasMenu tool={tool} r={r} /><Improve tool={tool} r={r} /></div>}
         </div>}
         <div className="desk-in">
+          {wants ? <div className="texts"><label><span className="sr">{t.ask}</span><textarea ref={words} rows={2} value={prompt} placeholder={mode.prompt_hint || t.ask} spellCheck={false} onChange={(e) => patchSel(tool, (x) => { x.params.prompt = e.target.value; })}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); make(); } }} /></label>
+            {inputs.has("lyrics") && <label><span className="sr">Lyrics</span><textarea rows={2} value={s.params.lyrics || ""} placeholder={"Lyrics: [verse] your words here, or [instrumental]"} onChange={(e) => patchSel(tool, (x) => { x.params.lyrics = e.target.value; })} /></label>}
+            {inputs.has("target") && <label className="short"><span className="sr">Who to replace</span><input value={s.params.target || ""} placeholder="Who to replace: man in the blue shirt" onChange={(e) => patchSel(tool, (x) => { x.params.target = e.target.value; })} /></label>}</div>
+            : <p className="noword">{mode.id === "cutout" ? "No words needed. You get your photo back with a see-through background." : mode.id === "smooth" ? "No words needed. Your clip gets more frames, so it moves more smoothly." : "No words needed. Add a file and press Make it."}</p>}
           {slots.length > 0 && <div className="slots">{slots.map((k) => <Slot key={k} tool={tool} k={k} mode={mode} s={s} />)}</div>}
-          <div className="say">
-            {wants ? <div className="texts"><label><span className="sr">{t.ask}</span><textarea ref={words} rows={2} value={prompt} placeholder={mode.prompt_hint || t.ask} spellCheck={false} onChange={(e) => patchSel(tool, (x) => { x.params.prompt = e.target.value; })}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); make(); } }} /></label>
-              {inputs.has("lyrics") && <label><span className="sr">Lyrics</span><textarea rows={2} value={s.params.lyrics || ""} placeholder={"Lyrics: [verse] your words here, or [instrumental]"} onChange={(e) => patchSel(tool, (x) => { x.params.lyrics = e.target.value; })} /></label>}
-              {inputs.has("target") && <label className="short"><span className="sr">Who to replace</span><input value={s.params.target || ""} placeholder="Who to replace: man in the blue shirt" onChange={(e) => patchSel(tool, (x) => { x.params.target = e.target.value; })} /></label>}</div>
-              : <p className="noword">{mode.id === "cutout" ? "No words needed. You get your photo back with a see-through background." : mode.id === "smooth" ? "No words needed. Your clip gets more frames, so it moves more smoothly." : "No words needed. Add a file and press Make it."}</p>}
-            <Chips tool={tool} r={r} />
-          </div>
-          <Go r={r} busy={busy} ready={ready} />
+          <Chips tool={tool} r={r} />
+          <div className="send"><Agree tool={tool} r={r} /><Go r={r} busy={busy} ready={ready} /></div>
         </div>
         <Notes tool={tool} r={r} />
       </form>
+      <section className={`stage ${job && working(job) && !ex ? "busy" : ""}`} aria-label="Result"><Stage key={ex || job.id} tool={tool} j={ex ? null : job} ex={ex} onWords={useWords} /></section>
       <Rail tool={tool} mine={mine} job={ex ? null : job} ex={ex} onPick={(x) => setPicked({ ...x, newest })} />
       {over && <p className="dropnote">Drop it anywhere</p>}
     </main>

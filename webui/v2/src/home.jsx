@@ -109,7 +109,7 @@ function Hero() {
              onPointerUp={(e) => { if (swipe.current !== null && Math.abs(e.clientX - swipe.current) > 50) flip(e.clientX < swipe.current ? 1 : -1, true); swipe.current = null; }}>
       <div className="screen" aria-hidden="true">{layers.map((l, i) => <Screen key={l.n} id={l.id} first={l.n === 0} loud={hearing && i === layers.length - 1 && !!c.sound} onScreen={onScreen} />)}</div>
       <div className="hero-l">
-        <h1>Type a scene.<br />Your PC films it.</h1>
+        <h1>Type a scene.{" "}<br />Your PC films it.</h1>
         <p className="lede">Video, pictures, voices and music, made on your own computer. No credits, no subscription, no watermark.</p>
         <form className="composer" onSubmit={(e) => { if (e.target === e.currentTarget) make(e); else e.preventDefault(); }}>
           <div className="modes" role="group" aria-label="What to make">
