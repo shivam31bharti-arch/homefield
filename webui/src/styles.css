@@ -516,7 +516,7 @@ main { padding-top: var(--nav-h); }
 .view-toggle button.on { background: var(--fill-3); color: var(--text); }
 .feed-list { display: flex; flex-direction: column; gap: 12px; max-width: 1240px; }
 .fcard { display: grid; grid-template-columns: minmax(0, 1fr) 320px; background: var(--panel); border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); animation: fade 0.3s; }
-.fmedia { position: relative; background: #050506; display: grid; place-items: center; max-height: 600px; min-height: 200px; cursor: zoom-in; }
+.fmedia { position: relative; width: 100%; background: #050506; display: grid; place-items: center; max-height: 600px; min-height: 200px; cursor: zoom-in; }
 .fmedia.audio { cursor: default; }
 /* Voice and music cards: compact, a short waveform with the details beside it (not a full-width player) */
 .fcard.audio { max-width: 760px; grid-template-columns: minmax(0, 1fr) 280px; }

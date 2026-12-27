@@ -12,7 +12,8 @@
 //   chameleon.webp is a picture 416 pixels wide (chameleon-before.webp) after SeedVR2 7B. greenhouse.webp: a photo and its FLUX.3 Image Klein edit, side by side.
 //   sunflowers.webp: the saved character Nora (nora.webp), drawn by FLUX.3 Image Klein. koi, wave, train, bird, film-1 to film-4: MiniMax H3 (6-step).
 //   film.mp4: the Short Film page itself (film-1 to film-4, voice Kokoro, music ACE Music V1 Flash); film-cut.mp4 is a short silent cut of it.
-//   talk.mp4, talk-tall.mp4: LTX 2.3 Avatar with Kokoro voices. boat: Wan 2.2 5B. storm: Wan 2.2. dance: Wan Animate 2.
+//   talk.mp4, talk-tall.mp4: LTX 2.3 Avatar with Kokoro voices. boat: Wan 2.2 5B. storm: Wan 2.2. moves: Wan Animate 2 from one Z-Image Turbo photo and a dance clip, twice as big with RelayVSR; copy.mp4 shows both side by side.
+//   balloon.webp: part of a 400-pixel picture (balloon-before.webp) after SeedVR2 7B.
 //   pair.mp4: tiger.mp4 and its Wan 2.2 Fun Control restyle, side by side. lofi.mp3: ACE Music V1 Flash; thunder.mp3: Stable Audio 3 on Kaggle.
 // Files: webui/public/showcase -> /static/showcase.
 import { useEffect, useRef } from "react";

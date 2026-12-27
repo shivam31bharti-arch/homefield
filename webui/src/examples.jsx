@@ -11,7 +11,7 @@ export const EXAMPLES = {
     { type: "pair", ratio: 1.778, art: clipOf("pair"), left: "The video", right: "The result", title: "Restyle a video", by: "Wan 2.2 Fun Control",
       text: "Same walk, new look. The words: everything in the clip is folded from layered coloured paper.", use: "Restyle a video",
       open: { tab: "restyle", prompt: "Everything in the clip is folded from layered coloured paper, crisp paper edges, soft studio light, the same movement" } },
-    { type: "clip", ratio: 0.72, art: clipOf("dance"), title: "Copy the moves", by: "Wan Animate 2", text: "One photo, and the moves of a dance clip.", use: "Copy a dance", open: { tab: "motion" } },
+    { type: "pair", ratio: 1.204, art: clipOf("copy"), left: "The moves", right: "The result", title: "Copy the moves", by: "Wan Animate 2", text: "One photo of him, and the moves of a dance clip.", use: "Copy a dance", open: { tab: "motion" } },
   ],
   lipsync: [
     { type: "talk", ratio: 1.778, art: clipOf("talk"), title: "“Hello! I was a single photo a minute ago.”", by: "LTX 2.3 Avatar · voice: Emma", from: "anchor", text: "One photo and one typed sentence. The voice was made on the way.", use: "Use these words",
@@ -27,6 +27,7 @@ export const EXAMPLES = {
   ],
   upscale: [
     { type: "slider", ratio: 1.765, before: picOf("chameleon-before"), after: picOf("chameleon"), title: "Drag the line", by: "SeedVR2 7B", text: "Left: part of a small picture, 416 pixels wide. Right: the same part after one press." },
+    { type: "slider", ratio: 0.766, before: picOf("balloon-before"), after: picOf("balloon"), title: "400 pixels in, 1600 out", by: "SeedVR2 7B", text: "The same press on a small saved picture." },
   ],
 };
 

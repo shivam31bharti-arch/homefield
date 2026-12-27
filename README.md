@@ -200,7 +200,8 @@ Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` t
 | **Edit** | FLUX.3 Klein, FLUX.2 Klein 4B, Qwen-Image-Edit 2511, H3-Image (incl. Character Swap), BiRefNet (remove a background) |
 | **Video** | LTX-2.5 (with sound), MiniMax H3 / Pika H3 Flex / FastH3 (with sound; text to video, image to video, first + last frame), Wan 2.2 5B (+ FastWan, 4 steps), Wan 2.1 Fun Camera (pick a camera move: pan, zoom, rotate) |
 | **Motion** | Wan Animate 2, SCAIL-2 character replacement, Wan 2.2 Fun Control (8 GB / Kaggle; also restyles a video) |
-| **Lip Sync** | LTX-2.3 talking avatar, InfiniteTalk (two speakers) |
+| **Lip Sync** | LTX-2.3 talking avatar (type the words and pick a voice, or add a voice clip), InfiniteTalk (two speakers) |
+| **Film** | Puts up to 12 clips and pictures in a row and adds a voice-over (Kokoro or VoxCPM2) and music (ACE Music, ACE-Step or your own file). One video of up to 5 minutes |
 | **Voice** | VoxCPM2 (30 languages incl. Hindi, cloning, voice design), Kokoro (any CPU) |
 | **Music** | ACE Music V1 Flash, ACE-Step 1.5, MiniMax Music 3, Stable Audio 3 (sound effects) |
 | **Upscale** | Photos: SeedVR2 3B/7B. Videos: RelayVSR 2×/4× (4× needs 12 GB), FILM frame interpolation, Real-ESRGAN |
@@ -208,6 +209,9 @@ Run `uv run homefield recommend --preset rtx5070 --use-cases photo,video_real` t
 The home page has one-click apps on top of these: photo to video, first to last frame, restyle a video, camera moves,
 talking photo, new background, remove background, change outfit, new hairstyle, relight, swap or remove an object, toy
 in a box, clay figure, anime, product ad, thumbnail, voice clone, full song and sound effects.
+
+**Saved characters:** save a photo and a name once, then press **Character** next to the prompt to put the same person in new pictures and
+videos. FLUX.3 or FLUX.2 Klein draws the person in the new scene first, so one of the two has to be downloaded. The photo stays on your computer.
 
 Paid (your key): fal.ai and Gemini models, always labelled with their price.
 
@@ -280,6 +284,9 @@ different thing, and you still use it in [step 1 of the install](#install-paste-
   [GPU memory record](docs/GPU-MEMORY.md).
 - **Lip sync** (LTX-2.3) works best with a head-and-shoulders photo looking at the camera. With a full-body photo the
   face is small and the lips barely move. A 7-second clip takes about 3 minutes on a 12 GB card.
+- **Saved characters** keep the face from the photo, but not every small detail: look at jewellery, logos and hands before you publish. They
+  work on your own computer, not on Kaggle.
+- **Short films:** a voice-over can be up to 3,000 characters (about 4 minutes). Films are 720p, or 1080p when every clip is full HD.
 - **Macs** run images (MLX) and voice locally. Video, motion and lip-sync go to Kaggle or a paid key.
 - **Kaggle:** about 30 GPU hours a week, the first run takes 10-20 minutes, and Kaggle sometimes queues GPU jobs for
   a long time. There is no free lip-sync on Kaggle yet. Homefield refuses adult content on Kaggle.

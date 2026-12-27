@@ -12,7 +12,7 @@ export const APPS = [
     prompt: "The subject moves naturally, hair and clothes react to the wind, small things in the background keep moving. The camera glides slowly closer. Soft natural sound." },
   { id: "morph", kind: "video", name: "First to last frame", sub: "Two photos, one smooth shot", tool: "video", tab: "flf2v", art: "dragonflf", at: "66% 50%", clip: true, isNew: true, wide: true,
     prompt: "One smooth continuous shot that moves from the first picture to the last. Natural movement, no cuts." },
-  { id: "dance", kind: "video", name: "Copy a dance", sub: "Your character does the moves", tool: "motion", tab: "motion", art: "dance", clip: true, hot: true },
+  { id: "dance", kind: "video", name: "Copy a dance", sub: "Your character does the moves", tool: "motion", tab: "motion", art: "moves", clip: true, at: "50% 12%", hot: true },
   { id: "restyle", kind: "video", name: "Restyle a video", sub: "Same moves, new look", tool: "motion", tab: "restyle", art: "app-restyle", clip: true, isNew: true, preset: "re-paper", wide: true },
   { id: "camera", kind: "video", name: "Camera moves", sub: "Pan, zoom or rotate a photo", tool: "video", tab: "camera", art: "boat", clip: true, wide: true },
   { id: "talk", kind: "video", name: "Talking photo", sub: "A photo and a voice clip", tool: "lipsync", tab: "avatar", typed: false, art: "host" },

@@ -539,8 +539,8 @@ const voiceName = (v) => (v === "voxcpm2" ? "VoxCPM2 voice" : voiceLabel(v || "a
 export function SettingChips({ j }) {
   const { chars } = useStore();
   const p = j.params || {}, who = p.character && chars.find((c) => c.id === p.character);
-  const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale
-  const items = [visual && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
+  const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale; a copied move has the shape of its model or clip
+  const items = [visual && j.tool !== "motion" && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
                  voiceLabel(p.voice), p.say && voiceName(p.say_voice), who && `with ${who.name}`, p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : providerName(j.backend)),
                  j.took && fmtSecs(j.took)].filter(Boolean);
   return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
@@ -555,7 +555,7 @@ export function FeedCard({ j, list }) {
   const thumbs = Object.values(ref).filter((p) => p.kind === "image" || p.kind === "video");
   const isAudio = out?.kind === "audio" || (!out && ["voice", "music"].includes(j.tool));
   const failed = j.status === "failed";
-  const ratio = isAudio || failed || (done && j.tool === "upscale") ? undefined   // an upscale keeps the shape of its file
+  const ratio = isAudio || failed || (done && ["upscale", "motion"].includes(j.tool)) ? undefined   // these have the shape of their file
      : aspectCss(j.params?.aspect || "16:9");
   return (
     <article className={`fcard ${failed ? "failed" : ""} ${isAudio ? "audio" : ""}`}>
