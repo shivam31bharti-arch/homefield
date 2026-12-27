@@ -19,7 +19,7 @@ import traceback
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import DATA, catalog, comfy, safety
+from .. import DATA, catalog, comfy, engine, local_engines, safety
 from .providers import kaggle as kaggle_p
 from .providers import local as local_p
 from .providers import paid as paid_p
@@ -72,6 +72,12 @@ def check_spec(spec: dict) -> None:
             raise ValueError(f"Uploaded file for '{k}' is missing; upload it again.")
 
 
+SLOT_KIND = {"image": "image", "image2": "image", "video": "video", "audio": "audio", "audio2": "audio"}
+KIND_NAME = {"image": "a picture", "video": "a video", "audio": "a sound file"}
+NO_WORDS = "Type a description first."
+WORDS = {"voice": "Type the text to speak first.", "music": "Describe the music first.", "edit": "Say what should change first."}
+
+
 class JobManager:
     def __init__(self):
         self.jobs: dict[str, dict] = {}
@@ -97,7 +103,7 @@ class JobManager:
                 continue
             if j.get("status") in ("queued", "running"):
                 j["status"] = "failed"
-                j["error"] = "Homefield was closed before this finished. Press Rerun."
+                j["error"] = "Homefield was closed before this finished. Run it again."
             self.jobs[j["id"]] = j
 
     def _save(self, j: dict):
@@ -151,12 +157,21 @@ class JobManager:
             if self.runs_here:
                 self.runs_here(m, backend, mode, spec.get("params") or {})
             name = m["name"]
+            # The page asks for words too, but a script can come straight here. Moves come from the clip and enlarging needs none.
+            if "prompt" in (m["modes"][mode].get("inputs") or {}) and m["tool"] not in ("motion", "upscale") and not str((spec.get("params") or {}).get("prompt") or "").strip():
+                raise ValueError(WORDS.get(spec.get("tool") or m["tool"], NO_WORDS))
         else:
-            provider, _, item = paid_p.find(model_id)
+            provider, tool, item = paid_p.find(model_id)
             if backend != provider:
                 raise ValueError(f"{item['name']} does not run on '{backend}'.")
+            takes_words = provider != "fal" or "{prompt}" in json.dumps(item.get("args", {}))
+            if takes_words and tool not in ("motion", "upscale") and not str((spec.get("params") or {}).get("prompt") or "").strip():
+                raise ValueError(WORDS.get(tool, NO_WORDS))
             mode = spec.get("mode") or "default"
             name = item["name"]
+        for slot, path in self._files(spec).items():
+            if slot in SLOT_KIND and kind_of(path) != SLOT_KIND[slot]:
+                raise ValueError(f"That box needs {KIND_NAME[SLOT_KIND[slot]]}, but the file is {KIND_NAME.get(kind_of(path), 'something else')}.")
         params = spec.get("params") or {}
         reason = safety.check(params.get("prompt"), backend)
         if reason:
@@ -181,10 +196,13 @@ class JobManager:
         if j["status"] == "queued":
             self.cancelled.add(jid)
             self.update(jid, status="cancelled", message="Cancelled")
-        elif j["status"] == "running" and j["backend"] == "local" and catalog.model(j["model"]).get("engine") not in ("kokoro", "voxcpm"):
-            # A ComfyUI job: interrupt it. _run_one sees the id in self.cancelled and keeps "Stopped" instead of "failed".
+        elif j["status"] == "running" and j["backend"] == "local":
+            # _run_one sees the id in self.cancelled and keeps "Stopped" instead of "failed".
             self.cancelled.add(jid)
-            comfy.interrupt()
+            if engine.engine_of(catalog.model(j["model"])):       # a voice, or a picture on a Mac: its own program
+                local_engines.stop(jid)
+            else:
+                comfy.interrupt()
             self.update(jid, status="cancelled", message="Stopped")
 
     def delete(self, jid: str):

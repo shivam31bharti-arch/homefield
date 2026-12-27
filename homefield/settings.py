@@ -21,6 +21,13 @@ ENV_FILE = ROOT / ".env"
 # Windows Notepad often saves ".env" as ".env.txt": accept that too.
 ENV_FILES = [ROOT / ".env", ROOT / ".env.txt"]
 KNOWN_KEYS = ["HF_TOKEN", "KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "FAL_KEY", "GEMINI_API_KEY", "HOMEFIELD_COUNTRY"]
+# ISO 3166-1, the two-letter codes of every country
+COUNTRIES = set("""AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG
+CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR
+GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY
+MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS
+PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA
+UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW""".split())
 SECRET_KEYS = {"HF_TOKEN", "KAGGLE_API_TOKEN", "FAL_KEY", "GEMINI_API_KEY"}
 
 
@@ -51,8 +58,19 @@ def get(key: str) -> str | None:
     return os.environ.get(key) or None
 
 
+def country_code(text: str) -> str:
+    """'in' -> 'IN'. "UK" is what people type for GB. Refuses a code that is no country: every licence rule would then miss."""
+    code = (text or "").strip().upper()
+    code = "GB" if code == "UK" else code
+    if code and code not in COUNTRIES:
+        raise ValueError(f"“{text}” is not a country code. Use the two letters of your country, for example IN, US or GB.")
+    return code
+
+
 def set_values(values: dict[str, str]) -> None:
-    """Write keys into .env, keeping other lines and comments."""
+    """Write keys into .env, keeping other lines and comments. An empty value removes the key."""
+    if "HOMEFIELD_COUNTRY" in values:
+        values = {**values, "HOMEFIELD_COUNTRY": country_code(values["HOMEFIELD_COUNTRY"])}
     lines = ENV_FILE.read_text(encoding="utf-8").splitlines() if ENV_FILE.exists() else [
         "# Homefield secrets. This file stays on your computer (it is in .gitignore)."]
     for k, v in values.items():
@@ -68,9 +86,14 @@ def set_values(values: dict[str, str]) -> None:
             else:
                 lines[idx] = f"{k}={v}"
             os.environ[k] = v
-        elif idx is not None:
-            lines.pop(idx)
+        else:
+            if idx is not None:
+                lines.pop(idx)
             os.environ.pop(k, None)
+            other = ENV_FILES[1]          # Notepad's .env.txt: the key would come back from there
+            if other.exists():
+                keep = [line for line in other.read_text(encoding="utf-8-sig", errors="replace").splitlines() if not pattern.match(line)]
+                other.write_text("\n".join(keep) + "\n", encoding="utf-8")
     ENV_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

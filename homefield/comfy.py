@@ -25,7 +25,7 @@ from typing import Callable, Iterator
 
 import httpx
 
-from . import ENGINES, ROOT, STATE, catalog, settings
+from . import ENGINES, ROOT, STATE, catalog, settings, tied
 from .awake import awake
 
 settings.load_env()   # .env may set HOMEFIELD_COMFY_PORT: load it before PORT is read (the CLI does not load it first)
@@ -33,6 +33,7 @@ settings.load_env()   # .env may set HOMEFIELD_COMFY_PORT: load it before PORT i
 IS_WIN = platform.system() == "Windows"
 COMFY_DIR = Path(os.environ.get("HOMEFIELD_COMFY_DIR", ENGINES / "ComfyUI"))
 TOOLS_VENV = Path(os.environ.get("HOMEFIELD_TOOLS_VENV", ENGINES / "tools"))
+UNFINISHED = COMFY_DIR.with_name(COMFY_DIR.name + "-unfinished")   # there while the engine is being installed, and after a stop halfway
 TEMPLATES_DIR = ENGINES / "templates"
 PINNED_TEMPLATES = ROOT / "catalog" / "templates"
 HOST = "127.0.0.1"
@@ -100,7 +101,7 @@ def comfy_python() -> Path:
 
 
 def is_installed() -> bool:
-    return (COMFY_DIR / "main.py").exists() and comfy_python().exists() and comfy_cli().exists()
+    return not UNFINISHED.exists() and (COMFY_DIR / "main.py").exists() and comfy_python().exists() and comfy_cli().exists()
 
 
 def cli(*args: str, timeout: int | None = 600, json_out: bool = True) -> dict:
@@ -184,6 +185,15 @@ def launch_args() -> list[str]:
     return args
 
 
+def add_guard() -> None:
+    """Before every start: the engine only answers to this PC's own addresses (see workers/engine_guard.py). It is copied each time,
+    so an update of ComfyUI or of Homefield never leaves an old one or none."""
+    src, dest = Path(__file__).parent / "workers" / "engine_guard.py", COMFY_DIR / "custom_nodes" / "homefield_guard.py"
+    dest.parent.mkdir(exist_ok=True)
+    if not dest.exists() or dest.read_bytes() != src.read_bytes():
+        shutil.copyfile(src, dest)
+
+
 def _log_tail(path: Path, lines: int = 25) -> str:
     try:
         text = path.read_bytes()[-20000:].decode("utf-8", errors="replace")
@@ -213,14 +223,14 @@ def _start(wait: int) -> bool:
         return True
     if not is_installed():
         raise RuntimeError("The engine (ComfyUI) is not installed yet. Run: homefield install")
+    add_guard()
     log = open(STATE / "comfyui.log", "ab")
     kwargs = {}
     if IS_WIN:
         kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP | getattr(subprocess, "CREATE_NO_WINDOW", 0)
     else:
         kwargs["start_new_session"] = True
-    proc = subprocess.Popen([str(comfy_python()), *launch_args()], cwd=COMFY_DIR, stdout=log, stderr=log,
-                            env=ENV, **kwargs)
+    proc = tied.popen([str(comfy_python()), *launch_args()], cwd=COMFY_DIR, stdout=log, stderr=log, env=ENV, **kwargs)
     _proc = proc
     before = catalog.read_state("comfyui_pid") or {}
     catalog.write_state("comfyui_pid", {"pid": proc.pid, "port": PORT, "started": time.time()})
@@ -237,6 +247,12 @@ def _start(wait: int) -> bool:
             return True
         time.sleep(2)
     return False
+
+
+def adopt() -> None:
+    """The studio found the engine already running (left over from an older Homefield): from now on it ends with the studio."""
+    if last := (catalog.read_state("comfyui_pid") or {}).get("pid"):
+        tied.tie(int(last), str(comfy_python()))
 
 
 def stop() -> None:
@@ -389,9 +405,9 @@ def first_frame(video: Path, dest: Path) -> Path | None:
 
 def ready_model(model_ids: list[str]) -> str | None:
     """The first of these models that is downloaded and fits this GPU."""
-    have = catalog.read_state("installed", {}) or {}
+    from .engine import is_here
     vram = float(((catalog.read_state("profile", {}) or {}).get("primary_gpu") or {}).get("vram_gb") or 0)
-    return next((m for m in model_ids if m in have and vram + 0.4 >= catalog.model(m)["needs"]["vram"]), None)
+    return next((m for m in model_ids if vram + 0.4 >= catalog.model(m)["needs"]["vram"] and is_here(m)), None)
 
 
 def fill_prompt(template: str, prompt: str, duration: float) -> str:
@@ -527,6 +543,13 @@ def prepare_workflow(model: dict, mode_name: str, params: dict, files: dict[str,
             if n["id"] == node_id and isinstance(n.get("widgets_values"), list) and idx < len(n["widgets_values"]):
                 n["widgets_values"][idx] = value
 
+    # `node_widgets: {224: [cpu, int8]}` in models.yaml: other settings for a node, also one inside a subgraph (no slot reaches those)
+    own = mode.get("node_widgets") or {}
+    for nodes in [wf["nodes"], *(sg.get("nodes") or [] for sg in (wf.get("definitions") or {}).get("subgraphs") or [])]:
+        for n in nodes:
+            if n["id"] in own:
+                n["widgets_values"] = list(own[n["id"]])
+
     job_dir.mkdir(parents=True, exist_ok=True)
     wf_path = job_dir / "workflow.json"
     wf_path.write_text(json.dumps(wf), encoding="utf-8")
@@ -548,6 +571,22 @@ def stage_input(src: Path, job_id: str, key: str) -> str:
     return name
 
 
+def steady_clip(name: str, frames: dict, duration) -> str:
+    """For a mode with `follows_clip`: the staged clip at the speed the model plays its result, so the moves keep the clip's own
+    speed. The name of the new file, or the clip as it was when it can't be rewritten."""
+    fps, folder = int(frames.get("fps", 24)), COMFY_DIR / "input"
+    dest = folder / f"{Path(name).stem}_{fps}.mp4"
+    most = frames_for(float(duration or 5), fps, frames.get("rule", ""))
+    try:
+        subprocess.run([str(comfy_python()), "-I", str(Path(__file__).parent / "workers" / "steady_clip.py"), str(folder / name),
+                        str(dest), str(fps), str(most)], capture_output=True, timeout=600, env=ENV, check=True)
+    except (OSError, subprocess.SubprocessError):
+        dest.unlink(missing_ok=True)
+        return name
+    (folder / name).unlink(missing_ok=True)       # only Homefield's own copy, the user's file stays where it is
+    return dest.name
+
+
 # --------------------------------------------------------------------------- run
 
 def run_workflow(wf_path: Path, output_nodes: list[int] | None, on_event: Callable[[dict], None] | None = None,
@@ -557,8 +596,7 @@ def run_workflow(wf_path: Path, output_nodes: list[int] | None, on_event: Callab
            "--wait", "--port", str(PORT), "--host", HOST, "--timeout", str(timeout), "--no-notify"]
     if output_nodes:
         cmd += ["--output-node-ids", ",".join(str(n) for n in output_nodes)]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                            errors="replace", env=ENV)
+    proc = tied.popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", env=ENV)
     outputs: list[Path] = []
     last_error = None
     envelope = None
@@ -626,7 +664,7 @@ def _follow(pid: str, output_nodes: list[int] | None, hours: float = 3) -> list[
         if missing > 15:      # about half a minute: neither finished, running nor waiting
             break
         time.sleep(2)
-    raise RuntimeError("The computer went to sleep or the engine restarted, and this job was lost. Press Rerun.")
+    raise RuntimeError("The computer went to sleep or the engine restarted, and this job was lost. Run it again.")
 
 
 def _explain_error(ev, stderr: str) -> str:
@@ -643,8 +681,8 @@ def _explain_error(ev, stderr: str) -> str:
         import re
         m = re.search(r"'([^'\\]+\.(?:safetensors|pt|pth|ckpt|gguf|bin))'", text)
         name = f" ({m.group(1)})" if m else ""
-        return (f"A model file is missing{name}. Type /fix in OpenCode to download it again "
-                "(or run: uv run homefield download <model>). Details: " + text[:400])
+        return (f"A model file is missing{name}. Ask your AI helper to fix Homefield (in OpenCode, type /fix), "
+                "or run: uv run homefield download <model>. Details: " + text[:400])
     return text
 
 
@@ -729,6 +767,8 @@ def run_job(model_id: str, mode_name: str, params: dict, files: dict[str, Path],
         tell({"type": "stage", "from": 0.36, "to": 0.96, "label": "Generating"})
     job_id = job_dir.name
     staged = {k: stage_input(Path(v), job_id, k) for k, v in files.items() if v}
+    if mode.get("follows_clip") and staged.get("video"):
+        staged["video"] = steady_clip(staged["video"], mode["inputs"]["frames"], params.get("duration"))
     wf = prepare_workflow(model, mode_name, params, staged, job_dir, fixed)
     try:
         with awake():

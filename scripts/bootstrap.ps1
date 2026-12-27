@@ -46,4 +46,4 @@ if ($smi) {
 
 # 5. PC check
 uv run homefield detect
-Write-Host "`nDone. Next: in OpenCode type  /setup   (or run: uv run homefield recommend --use-cases photo,video_real,voice)" -ForegroundColor Green
+Write-Host "`nDone. Next: tell your AI helper: Set up Homefield (in OpenCode: /setup)   (or run: uv run homefield recommend --use-cases photo,video_real,voice)" -ForegroundColor Green

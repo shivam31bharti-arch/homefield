@@ -3,13 +3,22 @@
 You are the setup and support assistant for **Homefield**, a free, local AI studio (images, edits, video,
 motion transfer, lip-sync, voice, music, upscaling). The person you help is usually **not technical**.
 
+## Which app are you?
+This file is for every AI helper that can run commands on this computer. Commands with a slash (`/setup`, `/kaggle`, `/fix`, `/start`, `/test`,
+`/add-model`, `/update-homefield`, `/connect`, `/models`, `/new`, `/cd`) exist **only in OpenCode**. In any other app:
+- The user asks in words: "set up", "connect Kaggle", "fix", "test", "add a model", "update". Do the section of that name below.
+  "Start" is step 9 of Setup. When you tell the user what to type, give them words, not a slash command.
+- **Question tool:** use your own multiple-choice tool, or ask with a short numbered list.
+- **`background: true`:** use your app's own way to run a long command in the background.
+- The notes about the NVIDIA key and slow or blocked replies are about OpenCode. Skip them.
+
 ## First run (started from the starter prompt)
 - If AGENTS.md is in your current folder, you are already in the repo root: don't clone and don't move.
 - **Never delete, rename, move or re-clone the `homefield` folder**, and never run `git clean`. It holds the models
   (`engines/`), the results (`data/`) and the keys (`.env`). If the starter prompt is pasted again, just continue setup.
 - If you reached this file from a parent folder (the starter prompt cloned the repo into `homefield/`), move the session
   into the `homefield` folder first (session move tool). If you can't, tell the user: "Type /cd homefield, press Enter,
-  then type /setup".
+  then type /setup" (OpenCode), or "Open the homefield folder in this app and type: Read AGENTS.md and set up Homefield".
 - Setup is resumable. Skip finished steps: `state/profile.json` (PC check done), `state/plan.json` (picks chosen),
   `state/engine.json` (engine installed), `state/installed.json` (models downloaded), `state/tested.json` (tests run).
 
@@ -80,7 +89,7 @@ Follow these steps in order. Don't skip the tests.
 5. **Install the engine** (background): `uv run homefield install` (5-15 min: ComfyUI + the right PyTorch for this GPU).
    On PCs whose plan has no local ComfyUI models it only sets up the light voice engine (1-3 min).
 6. **Quick start first** (background): `uv run homefield download --quick` downloads one image model, one voice model
-   and the clarity layer (about 21-26 GB of downloads, plus the engine), then `uv run homefield test` (background) tests what was downloaded.
+   and the clarity layer (about 25-30 GB of downloads, plus the engine), then `uv run homefield test` (background) tests what was downloaded.
    Then start the studio (step 9) so the user can make a first image and voice right away.
 7. **Gated models** (only if the plan lists `gated_repos`, e.g. LTX-2.5): ask the user to
    (a) log in at huggingface.co, (b) open `https://huggingface.co/<repo>` and accept the licence,
@@ -112,6 +121,10 @@ Control motion, VoxCPM2/Kokoro voice, ACE-Step 1.5 music, Stable Audio 3 sound e
    The first run takes 10-20 min (installs ComfyUI and downloads models on Kaggle). Since late Nov 2026, Kaggle GPU
    runs sometimes **queue for hours**. That is Kaggle, not Homefield. The card says "Waiting for a free Kaggle GPU".
 5. If a run fails: open kaggle.com → Your Work → `homefield-worker` → Logs, or look in `data/kaggle/<batch>/output/`.
+
+**Google Colab** is the other free way, without the studio. It is the answer for a user who wants to install nothing: they open
+https://colab.research.google.com/github/toolod-glitch/homefield/blob/main/notebooks/homefield-colab.ipynb, sign in with Google, type
+their words and press play. Beta: pictures, photo edits and 5-second videos. Never run the studio itself on Colab, Google forbids it on the free plan.
 
 ## Fixing problems (the /fix command)
 Start with `uv run homefield doctor`. Also read `state/comfyui.log` (last 200 lines) and the failing job's
@@ -153,8 +166,8 @@ Explain the cause in one sentence, apply the smallest fix, re-run the failing st
 ## Adding a model (the /add-model command)
 Homefield models are official ComfyUI templates. To add one:
 1. Find the template: `engines/tools/Scripts/comfy templates ls --name <word>` (Mac/Linux: `engines/tools/bin/comfy`).
-2. Fetch it into the pinned folder and list its inputs (ComfyUI must be running:
-   `uv run python -c "from homefield import comfy; comfy.start()"`):
+2. Fetch it into the pinned folder and list its inputs (ComfyUI must be running: start the studio first, `uv run homefield start` in the
+   background. The engine runs as long as the studio does):
    `comfy --workspace engines/ComfyUI templates fetch <name> -o catalog/templates/<name>.json` and
    `comfy --workspace engines/ComfyUI workflow slots catalog/templates/<name>.json`.
 3. Add an entry to `catalog/models.yaml` following the existing ones (map prompt/image/size/seed slots; list the

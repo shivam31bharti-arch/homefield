@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
 import { api, fmtSecs, shortGpu, timeAgo } from "./api";
-import { groupOf, NAV, NEW_BADGE, providerName, TABS, TOOL } from "./tools";
+import { fileName, groupOf, NAV, NEW_BADGE, providerName, TABS, TOOL } from "./tools";
 import { JobMedia, Popover, SettingChips, usePop } from "./components";
 import { canFix, FixSheet } from "./help";
 
@@ -123,7 +123,7 @@ function Settings({ focus }) {
   const k = state.keys || {};
   const save = async () => {
     const body = {};
-    for (const [key] of KEYS) { const v = (vals[key] || "").trim(); if (v) body[key] = key === "HOMEFIELD_COUNTRY" ? v.toUpperCase() : v; }
+    for (const [key] of KEYS) { const v = (vals[key] || "").trim(); if (vals[key] === null) body[key] = ""; else if (v) body[key] = key === "HOMEFIELD_COUNTRY" ? v.toUpperCase() : v; }
     if (!Object.keys(body).length) { setModal(null); return; }
     setSaving(true);
     try {
@@ -146,9 +146,10 @@ function Settings({ focus }) {
       <div className="fields">
         {KEYS.map(([key, label, help, type]) => (
           <label key={key} className="field">
-            <span className="f-label">{label}{k[key]?.set && <span className="badge good">saved</span>}</span>
-            <input type={type} autoComplete="off" spellCheck={false} value={vals[key] || ""} autoFocus={focus === key}
-                   placeholder={k[key]?.set ? `saved (${k[key].preview || "•••"}) · type to replace` : "not set"}
+            <span className="f-label">{label}{k[key]?.set && vals[key] !== null && <span className="badge good">saved</span>}
+              {k[key]?.set && <button type="button" className="link" aria-label={`${vals[key] === null ? "Keep" : "Remove"}: ${label}`} onClick={(e) => { e.preventDefault(); setVals((v) => ({ ...v, [key]: v[key] === null ? "" : null })); }}>{vals[key] === null ? "Keep it" : "Remove"}</button>}</span>
+            <input type={type} aria-label={label} autoComplete="off" spellCheck={false} value={vals[key] || ""} autoFocus={focus === key}
+                   placeholder={vals[key] === null ? "removed when you press Save" : k[key]?.set ? `saved (${k[key].preview || "•••"}) · type to replace` : "not set"}
                    onChange={(e) => setVals((v) => ({ ...v, [key]: e.target.value }))} />
             <small>{help}</small>
           </label>
@@ -214,7 +215,7 @@ function Viewer({ id, list }) {
           </div>
         )}
         <div className="v-actions">
-          {o && <a className="btn accent" href={o.url} download><Icon name="down" size={15} />Download</a>}
+          {o && <a className="btn accent" href={o.url} download={fileName(j, o, out)}><Icon name="down" size={15} />Download</a>}
           {canFix(j) && <button className="btn fixit" onClick={() => setModal({ type: "fix", id: j.id })}><Icon name="redo" size={15} />Not right? Fix it</button>}
           <button className="btn" onClick={() => jobAction(j, "retry")}><Icon name="redo" size={15} />Rerun</button>
           <button className="btn" onClick={() => jobAction(j, "reuse")}><Icon name="layers" size={15} />Reuse settings</button>

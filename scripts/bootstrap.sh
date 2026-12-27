@@ -32,4 +32,4 @@ echo "Setting up Homefield..."
 uv sync --extra kaggle --extra fal --python 3.12
 
 uv run homefield detect
-printf "\nDone. Next: in OpenCode type  /setup\n"
+printf "\nDone. Next: tell your AI helper: Set up Homefield (in OpenCode: /setup)\n"

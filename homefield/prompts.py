@@ -14,7 +14,7 @@ import time
 
 import httpx
 
-from . import catalog, comfy
+from . import catalog, comfy, engine
 
 MAX_OUT = 1800       # characters of one written prompt
 
@@ -133,8 +133,7 @@ def local_writer() -> str | None:
     vram = float((prof.get("primary_gpu") or {}).get("vram_gb") or 0)
     if prof.get("runtime") not in ("cuda", "rocm") or vram < 5.5 or not comfy.is_installed():
         return None
-    folder = comfy.COMFY_DIR / "models" / "text_encoders"
-    return next((f for f in LOCAL_WRITERS if (folder / f).exists()), None)
+    return next((f for f in LOCAL_WRITERS if engine.model_file("text_encoders", f)), None)
 
 
 def write_local(msgs: list[dict], max_tokens: int = 700, timeout: float = 120) -> str:
