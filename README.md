@@ -2,7 +2,8 @@
 
 **Your own AI studio. Free, on your computer.**
 
-> **This is version 1**, with the first design. Version 2 has a new design and the same tools:
+> **This is version 1**, with the first design. Version 2 has a new design and the same models. Short films, saved characters and
+> talking videos from typed words are only in this version so far. Version 2:
 > [see it in your browser](https://shivam31bharti-arch.github.io/homefield/) or [pick a version to download](https://github.com/shivam31bharti-arch/homefield/releases).
 
 ![The Homefield studio: the home page with its one-click apps](docs/images/studio.jpg)
