@@ -118,6 +118,18 @@ def _install(cuda: str | None = None, force: bool = False, voice: bool = True, w
         with_comfy = force or comfy.COMFY_DIR.exists() or plan_needs_comfy(plan)
 
     if with_comfy:
+        half = comfy.UNFINISHED.exists() or ((comfy.COMFY_DIR / ".venv").exists() and not comfy.comfy_python().exists())
+        if half:
+            # The last install was stopped halfway (window closed, PC off): its Python folders are there but incomplete.
+            say("  Found an unfinished ComfyUI install; setting up its Python environment again.")
+            rmtree(comfy.TOOLS_VENV)
+            rmtree(comfy.COMFY_DIR / ".venv")
+            if not (comfy.COMFY_DIR / "main.py").exists() and not (comfy.COMFY_DIR / "models").exists():
+                rmtree(comfy.COMFY_DIR)      # stopped while ComfyUI itself was downloading; a folder with models always stays
+        if force or not comfy.comfy_cli().exists() or not comfy.comfy_python().exists():
+            comfy.UNFINISHED.parent.mkdir(parents=True, exist_ok=True)
+            comfy.UNFINISHED.touch()
+
         # 1. comfy-cli (ComfyUI's official installer/runner) in its own small venv
         py = ensure_venv(comfy.TOOLS_VENV)
         if force or not comfy.comfy_cli().exists():
@@ -125,21 +137,20 @@ def _install(cuda: str | None = None, force: bool = False, voice: bool = True, w
         subprocess.run([str(comfy.comfy_cli()), "--skip-prompt", "tracking", "disable"], capture_output=True, env=comfy.ENV)
 
         # 2. ComfyUI itself (pinned version), with the right PyTorch for this GPU
-        if comfy.COMFY_DIR.exists() and not comfy.comfy_python().exists() and (comfy.COMFY_DIR / ".venv").exists():
-            # An unfinished install: redo only its Python environment, keep models/inputs/outputs/custom nodes.
-            say("  Found an unfinished ComfyUI install; setting up its Python environment again.")
-            rmtree(comfy.COMFY_DIR / ".venv")
         if force or not comfy.comfy_python().exists():
             flags = {"cuda": ["--nvidia"], "rocm": ["--amd"], "mps": ["--m-series"], "cpu": ["--cpu"]}[runtime]
             if runtime == "cuda":
                 cv = cuda or prof.get("cuda_version_for_install") or "12.8"
                 flags += ["--cuda-version", cv]
+            if comfy.COMFY_DIR.exists():
+                flags.append("--restore")      # without it comfy-cli stops with "already installed" (after a stop halfway, or for an update)
             say(f"  ComfyUI {COMFYUI_VERSION} (the version Homefield is tested with)")
             # cwd=ENGINES: comfy-cli writes override.txt / requirements.compiled into the current folder
             run([comfy.comfy_cli(), "--workspace", comfy.COMFY_DIR, "--skip-prompt", "install", "--version",
                  COMFYUI_VERSION, "--fast-deps", "--skip-manager", *flags], cwd=str(ENGINES))
         else:
             say("  ComfyUI already installed (use --force to reinstall).")
+        comfy.UNFINISHED.unlink(missing_ok=True)
         link_existing_models(quiet=True)
     else:
         say("  Your plan runs its image/video models on Kaggle, so the big local engine (ComfyUI) is skipped.\n"
