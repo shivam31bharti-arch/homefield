@@ -18,14 +18,14 @@ function useApps(keep) {
   }).sort((a, b) => !a.best - !b.best);
 }
 
-function AppCard({ a, wide }) {
+function AppCard({ a, span = 1 }) {
   const { chars, openTool, patchSel, setModal } = useStore();
   const open = () => {
     openTool(a.tool, { tab: a.tab, preset: a.preset, prompt: a.prompt, model: a.model, typed: a.typed, params: a.cast && chars[0] ? { character: chars[0].id } : undefined });
     if (a.cast && !chars.length) setModal({ type: "character", pick: (id) => patchSel(a.tool, (x) => { x.params.character = id; }, a.tab) });
   };
   return (
-    <button className={`app ${a.best ? "" : "off"} ${wide ? "x2" : ""}`} disabled={!a.best} title={a.why || a.sub} onClick={open}>
+    <button className={`app ${a.best ? "" : "off"} ${span > 1 ? "x2" : ""}`} style={span > 1 ? { gridColumn: `span ${span}` } : undefined} disabled={!a.best} title={a.why || a.sub} onClick={open}>
       <span className="app-art" style={a.at && { "--at": a.at }}><ArtMedia art={artOf(a.art, a.clip)} /></span>
       {a.before && a.best && <span className="app-before"><ArtMedia art={artOf(`${a.art}-before`)} /><i>{a.tag || "Before"}</i></span>}
       {(a.hot || a.isNew) && a.best && <span className={`new ${a.hot ? "hot" : ""}`}>{a.hot ? "Our pick" : "New"}</span>}
@@ -54,13 +54,14 @@ export function AppGrid() {
   const [grid, cols] = useColumns();
   const cards = useApps((a) => kind === "all" || a.kind === kind);
   // The last row has no holes: as many cards as there are empty places get double width, the ones with a wide picture first.
-  const room = cols > 1 ? (cols - (cards.length % cols)) % cols : 0;
+  // A category with fewer cards than columns shares the row out between them.
+  const few = cards.length < cols, room = cols > 1 && !few ? (cols - (cards.length % cols)) % cols : 0;
   const wide = new Set([...cards].sort((a, b) => !!b.wide - !!a.wide || !a.best - !b.best).slice(0, room).map((a) => a.id));
   return (
     <>
       <div className="sec-head"><h2>One-click apps</h2>
         <div className="pill-tabs">{APP_KINDS.map(([k, l]) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{l}</button>)}</div></div>
-      <div className="apps" ref={grid}>{cards.map((a) => <AppCard key={a.id} a={a} wide={wide.has(a.id)} />)}</div>
+      <div className="apps" ref={grid}>{cards.map((a, i) => <AppCard key={a.id} a={a} span={few ? Math.floor(cols / cards.length) + (i < cols % cards.length) : wide.has(a.id) ? 2 : 1} />)}</div>
     </>
   );
 }
