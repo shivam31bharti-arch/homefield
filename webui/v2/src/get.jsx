@@ -7,7 +7,7 @@ import { Icon, Pick, Sheet } from "./ui";
 
 const PROMPT = import.meta.env.VITE_PROMPT || "";
 const VERSIONS = {
-  2: { name: "Version 2", sub: "The new design, the one on this site", tag: "v2.0.0", shot: "v2.webp", prompt: PROMPT,
+  2: { name: "Version 2", sub: "The new design, the one on this site", tag: "v2.0.1", shot: "v2.webp", prompt: PROMPT,
        text: "Opens with the design you see here. The first design is inside it too, so you can switch at any time." },
   1: { name: "Version 1", sub: "The first design", tag: "v1.0.0", shot: "v1.webp", prompt: PROMPT.replace("git clone --depth 1 ", "git clone --depth 1 --branch version-1 "),
        text: "The same tools and models with the first design. New features go into version 2." },

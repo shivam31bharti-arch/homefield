@@ -5,7 +5,7 @@
 [![Homefield version 2: a snow tiger fills the screen, with a box to type your own scene](docs/images/studio-v2.jpg)](https://toolod-glitch.github.io/homefield/)
 
 - **[See version 2 in your browser](https://toolod-glitch.github.io/homefield/)**, nothing to install
-- **[Download version 2](https://github.com/toolod-glitch/homefield/archive/refs/tags/v2.0.0.zip)** (ZIP, the new design)
+- **[Download version 2](https://github.com/toolod-glitch/homefield/archive/refs/tags/v2.0.1.zip)** (ZIP, the new design)
 - **[Download version 1](https://github.com/toolod-glitch/homefield/archive/refs/tags/v1.0.0.zip)** (ZIP, the [first design](docs/images/studio.jpg))
 
 Images, photo edits, video, motion transfer, lip-sync, voiceovers, music and upscaling, all in one dashboard.
@@ -148,7 +148,7 @@ In our test on 27 December 2026 the first picture took 8 minutes, with everythin
 |---|---|---|
 | Design | New: big pictures, one page per tool. The first design is inside it too. | The first design only |
 | Look at it | [In your browser](https://toolod-glitch.github.io/homefield/) | [Screenshot](docs/images/studio.jpg) |
-| Download | [ZIP](https://github.com/toolod-glitch/homefield/archive/refs/tags/v2.0.0.zip) | [ZIP](https://github.com/toolod-glitch/homefield/archive/refs/tags/v1.0.0.zip) |
+| Download | [ZIP](https://github.com/toolod-glitch/homefield/archive/refs/tags/v2.0.1.zip) | [ZIP](https://github.com/toolod-glitch/homefield/archive/refs/tags/v1.0.0.zip) |
 | With git | `git clone --depth 1 https://github.com/toolod-glitch/homefield.git` | `git clone --depth 1 --branch version-1 https://github.com/toolod-glitch/homefield.git` |
 
 Both have the same tools and run the same models. New features go into version 2. The online version is a preview: it shows every
