@@ -6,7 +6,7 @@
 
 - **[See version 2 in your browser](https://shivam31bharti-arch.github.io/homefield/)**, nothing to install
 - **[Download version 2](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v2.0.1.zip)** (ZIP, the new design)
-- **[Download version 1](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v1.0.1.zip)** (ZIP, the [first design](docs/images/studio.jpg))
+- **[Download version 1](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v1.1.0.zip)** (ZIP, the [first design](docs/images/studio.jpg) with short films and saved characters)
 
 Images, photo edits, video, motion transfer, lip-sync, voiceovers, music and upscaling, all in one dashboard.
 Homefield checks your computer, asks what you want to make, and installs the **best free open model that actually runs
@@ -146,13 +146,14 @@ In our test on 27 December 2026 the first picture took 8 minutes, with everythin
 ## Which version?
 | | Version 2 | Version 1 |
 |---|---|---|
-| Design | New: big pictures, one page per tool. The first design is inside it too. | The first design only |
+| Design | New: big pictures, one page per tool. The first design is inside it too, without the extras in the next row. | The first design only |
+| Only here | | Short films from several shots, saved characters, talking videos from typed words |
 | Look at it | [In your browser](https://shivam31bharti-arch.github.io/homefield/) | [Screenshot](docs/images/studio.jpg) |
-| Download | [ZIP](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v2.0.1.zip) | [ZIP](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v1.0.1.zip) |
+| Download | [ZIP](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v2.0.1.zip) | [ZIP](https://github.com/shivam31bharti-arch/homefield/archive/refs/tags/v1.1.0.zip) |
 | With git | `git clone --depth 1 https://github.com/shivam31bharti-arch/homefield.git` | `git clone --depth 1 --branch version-1 https://github.com/shivam31bharti-arch/homefield.git` |
 
-Both have the same tools and run the same models. New features go into version 2. The online version is a preview: it shows every
-page, but making something needs the studio on your own computer.
+Both run the same models. The online version is a preview: it shows every page of version 2, but making something needs the studio on
+your own computer.
 
 - **With the prompt above** you get version 2. For version 1, use the command from the table in step 2 of the prompt, or
   [copy the finished prompt from the preview](https://shivam31bharti-arch.github.io/homefield/).
