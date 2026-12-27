@@ -33,6 +33,7 @@ settings.load_env()   # .env may set HOMEFIELD_COMFY_PORT: load it before PORT i
 IS_WIN = platform.system() == "Windows"
 COMFY_DIR = Path(os.environ.get("HOMEFIELD_COMFY_DIR", ENGINES / "ComfyUI"))
 TOOLS_VENV = Path(os.environ.get("HOMEFIELD_TOOLS_VENV", ENGINES / "tools"))
+UNFINISHED = COMFY_DIR.with_name(COMFY_DIR.name + "-unfinished")   # there while the engine is being installed, and after a stop halfway
 TEMPLATES_DIR = ENGINES / "templates"
 PINNED_TEMPLATES = ROOT / "catalog" / "templates"
 HOST = "127.0.0.1"
@@ -100,7 +101,7 @@ def comfy_python() -> Path:
 
 
 def is_installed() -> bool:
-    return (COMFY_DIR / "main.py").exists() and comfy_python().exists() and comfy_cli().exists()
+    return not UNFINISHED.exists() and (COMFY_DIR / "main.py").exists() and comfy_python().exists() and comfy_cli().exists()
 
 
 def cli(*args: str, timeout: int | None = 600, json_out: bool = True) -> dict:
