@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { useStore } from "./store";
 import { fmtSecs, timeAgo } from "./api";
-import { ACCEPT, canStop, estimateCost, fileName, isPaid, money, providerName, slotLabel, startsNow, TOOL, voiceLabel } from "./tools";
+import { ACCEPT, canStop, estimateCost, fileName, isPaid, money, personSlot, providerName, slotLabel, startsNow, TOOL, voiceLabel } from "./tools";
 import { modelThumb } from "./showcase";
 import { canFix } from "./help";
 
@@ -228,7 +228,7 @@ function Media({ p, className = "" }) {
 }
 
 export function Slot({ tool, k, modeId, variant = "card" }) {
-  const { resolve, upload, clearSlot } = useStore();
+  const { chars, resolve, upload, fillSlot, clearSlot } = useStore();
   const [drag, setDrag] = useState(false);
   const input = useRef(null);
   const { s } = resolve(tool);
@@ -253,6 +253,11 @@ export function Slot({ tool, k, modeId, variant = "card" }) {
           {variant === "card" && <><b>{label}</b><small>Click or drop a file</small></>}
         </div>
       )}
+      {!has && variant === "card" && chars.length > 0 && personSlot(tool, k, modeId) && (
+        <div className="slot-cast"><span>Saved</span>{chars.slice(0, 5).map((c) => (
+          <button key={c.id} type="button" title={`Use ${c.name}`} aria-label={`Use ${c.name}`}
+                  onClick={(e) => { e.stopPropagation(); fillSlot(tool, k, `char:${c.id}`, { url: c.url, kind: "image", name: c.name }); }}><img src={c.url} alt="" /></button>))}</div>
+      )}
       <input ref={input} type="file" accept={ACCEPT[k]} hidden onChange={(e) => { onFile(e.target.files[0]); e.target.value = ""; }} />
     </div>
   );
@@ -260,7 +265,8 @@ export function Slot({ tool, k, modeId, variant = "card" }) {
 
 // ------------------------------------------------------------------ generate button
 // What the big button should do right now: download the model, connect a key, or generate.
-export function readiness(state, { s, o, st }) {
+export function readiness(state, { s, o, st }, castModel) {
+  if (st === "nocast") return !castModel ? "unavailable" : (state.downloads || {})[castModel.id]?.status === "running" ? "downloading" : "download";
   if (s.backend === "kaggle") return state.kaggle.configured ? "ready" : "key";
   if (st === "locked") return "unavailable";       // never offer the download of a model that can't run here
   if (st === "nodisk" || st === "paidkey") return st === "nodisk" ? "nodisk" : "key";
@@ -268,13 +274,15 @@ export function readiness(state, { s, o, st }) {
   return "ready";
 }
 
-export function GenerateButton({ tool, variant = "block" }) {
-  const { state, resolve, generate, download, howLong, setModal } = useStore();
+// `tab`: for that tab of the page. `job`: settings for this one job only. `onDone` gets the jobs that were started.
+export function GenerateButton({ tool, tab, variant = "block", label = "Generate", job, onDone }) {
+  const { state, resolve, generate, download, howLong, setModal, castModel } = useStore();
   const [busy, setBusy] = useState(false);
-  const r = resolve(tool);
-  const { s, o, mode } = r;
+  const r = resolve(tool, tab);
+  const { s, mode, who, typed } = r;
+  const o = r.st === "nocast" && castModel ? castModel : r.o;      // the model that is still missing
   const cls = `gen ${variant}`;
-  const ready = readiness(state, r);
+  const ready = readiness(state, r, castModel);
   if (ready === "unavailable" || ready === "nodisk") {
     return (
       <button className={`${cls} off`} disabled title={o.why_not || "Not enough free disk space"}>
@@ -312,25 +320,36 @@ export function GenerateButton({ tool, variant = "block" }) {
     );
   }
   const est = estimateCost(o, s.params, s.params.count);
-  const secs = s.backend === "local" ? howLong(o, mode, s.params) : null;
-  const n = Number(s.params.count || 1);
+  const secs = s.backend === "local" && !who && !typed ? howLong(o, mode, { ...s.params, ...job }) : null;
+  const n = Number(job?.count || s.params.count || 1);
   const cost = isPaid(o.backend) ? (est != null ? `≈ ${money(est)} · beta` : `${o.price} · beta`)
     : s.backend === "kaggle" ? "Free · Kaggle GPU" : secs ? `Free · about ${fmtSecs(secs * n)}` : "Free · this PC";
   return (
-    <button className={cls} disabled={busy} onClick={async () => { setBusy(true); await generate(tool); setTimeout(() => setBusy(false), 700); }}>
-      <span className="gen-main">Generate<Icon name="sparkle" size={16} /></span>
+    <button className={cls} disabled={busy} onClick={async () => {
+      setBusy(true);
+      const jobs = await generate(tool, { tab, with: job });
+      setTimeout(() => setBusy(false), 700);
+      if (jobs) onDone?.(jobs);
+    }}>
+      <span className="gen-main">{label}<Icon name="sparkle" size={16} /></span>
       <span className="gen-sub">{cost}</span>
     </button>
   );
 }
 
-export function DownloadNote({ tool }) {
-  const { state, resolve } = useStore();
-  const { s, o, mode } = resolve(tool);
+// `brief`: only what stops you from starting, not how fast it will be.
+export function DownloadNote({ tool, tab, brief }) {
+  const { state, resolve, castModel } = useStore();
+  const { s, o, mode, st, who } = resolve(tool, tab);
   const d = (state.downloads || {})[o.id];
+  if (st === "nocast") return (
+    <div className="notes"><div className="note"><Icon name="user" size={14} />{castModel ? `A saved character needs ${castModel.name}, the model that edits photos. It is a one-time download of ${castModel.download_gb ?? castModel.needs.disk} GB.`
+      : "Saved characters need a model that edits photos, and none of them fits this computer."}</div></div>);
+  if (who && tool === "image") return null;       // the notes are about a model that isn't used now
   const notes = [];
-  if (o.backend === "local" && s.backend === "local" && o.tight?.length) notes.push(<div key="t" className="note warn"><Icon name="info" size={14} />{o.tight.join(" · ")}</div>);
-  if (o.backend === "local" && s.backend === "local" && o.fits && o.memory_note) notes.push(<div key="m" className={`note ${o.memory_note.ok ? "" : "warn"}`} title={o.memory_note.text}><Icon name="cpu" size={14} />{o.memory_note.ok ? o.memory_note.short : o.memory_note.text}</div>);
+  const slow = o.backend === "local" && s.backend === "local" && !brief;
+  if (slow && o.tight?.length) notes.push(<div key="t" className="note warn"><Icon name="info" size={14} />{o.tight.join(" · ")}</div>);
+  if (slow && o.fits && o.memory_note) notes.push(<div key="m" className={`note ${o.memory_note.ok ? "" : "warn"}`} title={o.memory_note.text}><Icon name="cpu" size={14} />{o.memory_note.ok ? o.memory_note.short : o.memory_note.text}</div>);
   if (mode.clip_secs && s.backend === "local") notes.push(<div key="c" className="note"><Icon name="clock" size={14} />It copies about the first {mode.clip_secs} seconds of your clip.{mode.took && ` ${mode.took}`}</div>);
   if (d?.status === "failed" && !o.installed) notes.push(<div key="f" className="note bad"><Icon name="info" size={14} />{d.error || "Download failed"}</div>);
   if (o.gated && !o.installed && s.backend === "local")
@@ -468,7 +487,7 @@ function QuickActions({ j }) {
   const out = j.outputs?.[0];
   if (j.status !== "done" || !out) return null;
   const acts = out.kind === "image" ? [["animate", "Animate", "film"], ["edit", "Edit", "wand"], ["upscale", "Upscale", "sparkle"], ["cutout", "Cut out", "cut"]]
-    : out.kind === "video" ? [["upscale", "Upscale", "sparkle"], ["smooth", "Smoother", "smooth"], ["restyle", "Restyle", "wand"]] : [["lipsync", "Lip-sync", "mouth"]];
+    : out.kind === "video" ? [...(j.tool === "film" ? [] : [["film", "Add to film", "reel"]]), ["upscale", "Upscale", "sparkle"], ["smooth", "Smoother", "smooth"], ["restyle", "Restyle", "wand"]] : [["lipsync", "Lip-sync", "mouth"]];
   return (
     <>
       {canFix(j) && <button className="qa fixit" onClick={(e) => { e.stopPropagation(); setModal({ type: "fix", id: j.id }); }}><Icon name="redo" size={13} />Not right? Fix it</button>}
@@ -484,7 +503,7 @@ export function ResultTile({ j, list }) {
   const { setModal, jobAction } = useStore();
   const out = j.outputs?.[0];
   const done = j.status === "done" && out;
-  const ratio = out?.kind === "audio" ? "16 / 10" : j.status === "done" ? undefined : aspectCss(j.params?.aspect || (["video", "motion", "lipsync"].includes(j.tool) ? "16:9" : "1:1"));
+  const ratio = out?.kind === "audio" ? "16 / 10" : j.status === "done" ? undefined : aspectCss(j.params?.aspect || (["video", "motion", "lipsync", "film"].includes(j.tool) ? "16:9" : "1:1"));
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
   return (
     <div className={`tile ${done ? "done" : j.status} ${out?.kind === "audio" ? "audio" : ""}`} style={{ aspectRatio: ratio }}
@@ -512,11 +531,14 @@ export function ResultTile({ j, list }) {
   );
 }
 
+const voiceName = (v) => (v === "voxcpm2" ? "VoxCPM2 voice" : voiceLabel(v || "af_heart"));
+
 export function SettingChips({ j }) {
-  const p = j.params || {};
+  const { chars } = useStore();
+  const p = j.params || {}, who = p.character && chars.find((c) => c.id === p.character);
   const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale
   const items = [visual && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
-                 voiceLabel(p.voice), p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : providerName(j.backend)),
+                 voiceLabel(p.voice), p.say && voiceName(p.say_voice), who && `with ${who.name}`, p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : providerName(j.backend)),
                  j.took && fmtSecs(j.took)].filter(Boolean);
   return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
 }
@@ -541,7 +563,8 @@ export function FeedCard({ j, list }) {
       </div>
       <aside className="fside">
         <div className="fhead"><span className="fmodel">{j.model_name}</span>{j.sample ? <span className="badge acc">Sample</span> : <span className="fwhen">{timeAgo(j.created)}</span>}</div>
-        {j.params?.prompt ? <p className="fprompt">{j.params.prompt}</p> : <p className="fprompt dim">No prompt</p>}
+        {j.params?.say ? <p className="fprompt">“{j.params.say}”</p>
+          : j.params?.prompt ? <p className="fprompt">{j.params.prompt}</p> : <p className="fprompt dim">{j.tool === "film" ? `${Object.keys(j.files || {}).filter((k) => k !== "music").length} shots` : "No prompt"}</p>}
         {thumbs.length > 0 && <div className="frefs">{thumbs.map((p, i) => <Media key={i} p={p} />)}</div>}
         <SettingChips j={j} />
         <div className="factions">

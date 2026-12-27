@@ -639,7 +639,7 @@ models:
     name: LTX-2.3 Talking Avatar
     by: Lightricks
     tool: lipsync
-    blurb: "Photo + voice clip → a talking video with lip-sync."
+    blurb: "Photo + your words or a voice clip → a talking video with lip-sync."
     styles: {lipsync: 4}
     quality: 4
     speed: 4
