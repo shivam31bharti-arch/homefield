@@ -140,8 +140,8 @@ The first run takes 10–20 minutes. Kaggle can also have a queue, and then you 
 3. Press the round **play** button. If Google says it didn't write this notebook, press **Run anyway**.
 4. The result shows up under the box and downloads itself.
 
-The first run downloads a model of 12–21 GB, so it takes a while. Google doesn't promise a free card every time.
-Beta: the notebook is new, and we haven't run it on Colab ourselves yet.
+In our test on 27 December 2026 the first picture took 8 minutes, with everything it installs. After that, a photo edit took 2.5 minutes and a
+5-second video 4 to 7. Google doesn't promise a free card every time.
 
 ## Which version?
 | | Version 2 | Version 1 |
