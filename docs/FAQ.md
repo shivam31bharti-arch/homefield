@@ -5,11 +5,18 @@ Yes. The models are open, and run on your own computer or on Kaggle's free GPUs.
 fal.ai or Gemini key for premium models. Those options always show their price.
 
 ## Which models will I get?
-It depends on your graphics card, memory, country and what you want to make. Run `/setup` in OpenCode, or
-`uv run homefield recommend --use-cases photo,video_real,voice` to see the picks. The setup tests the quick-start
+It depends on your graphics card, memory, country and what you want to make. Ask your AI helper to set up Homefield
+(in OpenCode: `/setup`), or run `uv run homefield recommend --use-cases photo,video_real,voice` to see the picks. The setup tests the quick-start
 models on your PC. To test the others too, download them and run `uv run homefield test`.
 
-## The NVIDIA key (for the OpenCode agent)
+## Do I have to use OpenCode?
+No. Any AI helper that can run commands on your computer can do the setup: it reads the file `AGENTS.md`. The README has
+[a list with the costs](../README.md#install-paste-one-prompt). We tested the setup with OpenCode only.
+- The commands with a slash (`/setup`, `/fix`, `/kaggle`) exist only in OpenCode. In another helper, write it in words, for example
+  *Read AGENTS.md and fix Homefield*.
+- A chat in the browser can't do it, because it can't run anything on your computer.
+
+## The NVIDIA key (only for OpenCode)
 - Get it free at https://build.nvidia.com: open a model page → **Get API Key** → sign in → verify the email → verify by SMS.
   Generate the key from a model page (keys made elsewhere sometimes return 403).
 - In OpenCode type `/connect` → **Nvidia** → paste the key (`nvapi-...`, shown only once).
@@ -61,9 +68,20 @@ These models are "gated": you must accept their licence once. (LTX-2.3 lip-sync 
 - **What runs on Kaggle's T4:** Z-Image Turbo, FLUX.2 Klein 4B edits, Wan 2.2 5B video, SeedVR2 3B, ACE-Step music,
   frame interpolation, Kokoro and VoxCPM2 voice. Big models (LTX-2.5, MiniMax H3) don't fit a T4 well.
 
+## Google Colab (beta)
+[The Homefield notebook](https://colab.research.google.com/github/toolod-glitch/homefield/blob/main/notebooks/homefield-colab.ipynb)
+makes pictures, photo edits and 5-second videos on one of Google's free graphics cards. You install nothing.
+- **Steps:** open it, sign in with Google, choose what to make, type your words and press the round play button. The result shows up
+  under the box and downloads itself.
+- **Beta:** the notebook is new, and we haven't run it on Colab ourselves yet.
+- **"This notebook was not authored by Google"** is normal for every notebook from GitHub. Press **Run anyway**.
+- **"This session has no graphics card":** Runtime → Change runtime type → T4 GPU → Save. If Google has none free, try again later.
+- Google sets the limits and doesn't publish them. When the session ends, everything in it is gone, so keep your downloads.
+- The studio itself doesn't run on Colab: Google doesn't allow web apps like that on the free plan.
+
 ## How do I close Homefield?
 Close its black window, or press Ctrl+C in it. The engine stops with it, and your graphics card is free again. Closing only the
-browser tab leaves the studio on. If OpenCode started the studio, ask OpenCode to stop it, or quit OpenCode.
+browser tab leaves the studio on. If your AI helper started the studio, ask the helper to stop it, or quit the helper.
 
 ## My video model is slow
 On 12 GB cards, the big video models (LTX-2.5, MiniMax H3) don't fully fit, so they borrow system RAM. Expect roughly

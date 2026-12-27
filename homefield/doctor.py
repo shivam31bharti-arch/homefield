@@ -52,7 +52,7 @@ def checks() -> list[dict]:
         ok_modes = [k for k, v in t.items() if v.get("ok")]
         bad = {k: v.get("error") for k, v in t.items() if not v.get("ok")}
         if bad:
-            add(f"Model {mid}", False, f"test failed: {list(bad.values())[0][:300]}", "/fix in OpenCode, or homefield test " + mid)
+            add(f"Model {mid}", False, f"test failed: {list(bad.values())[0][:300]}", "ask your AI helper to fix it (OpenCode: /fix), or homefield test " + mid)
         elif ok_modes:
             add(f"Model {mid}", True, f"tested ({', '.join(ok_modes)})")
         elif is_here(mid):

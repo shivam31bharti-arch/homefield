@@ -13,7 +13,9 @@ Homefield checks your computer, asks what you want to make, and installs the **b
 on your hardware**. Then it **tests the first ones on your PC**; the rest are checked the first time you use them.
 No credits, no subscription.
 
-No strong graphics card? Jobs can run on **Kaggle's free GPUs** (about 30 hours a week). Want premium models anyway?
+No strong graphics card? Use a free one from **[Kaggle](https://www.kaggle.com/settings)** or
+**[Google Colab](https://colab.research.google.com/github/toolod-glitch/homefield/blob/main/notebooks/homefield-colab.ipynb)**:
+[the steps are below](#no-graphics-card). Want premium models anyway?
 Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labelled with their price and are in
 **beta** (not yet tested with real keys).
 
@@ -24,24 +26,32 @@ Paste your own **fal.ai** or **Google Gemini** key. Paid options are always labe
 
 ## Install: paste one prompt
 
-1. Install **[OpenCode](https://opencode.ai)** (free). Type `/connect`, choose **Nvidia** and paste your free key from
-   [build.nvidia.com](https://build.nvidia.com). Then `/models` → **Nemotron 3.5 Super**.
+1. Install an **AI helper**, a program that runs the commands for you. Use the one you like:
+
+   | Helper | What it costs | How to start |
+   |---|---|---|
+   | **[OpenCode](https://opencode.ai)** (the one we tested) | Free | Type `/connect`, choose **Nvidia** and paste your free key from [build.nvidia.com](https://build.nvidia.com). Then `/models` → **Nemotron 3.5 Super** |
+   | **[Antigravity](https://antigravity.google/download)** by Google | Free with a Google account, up to a weekly limit | Sign in |
+   | **[ChatGPT desktop app](https://learn.chatgpt.com/docs/app)** | The free plan covers short tasks. A full setup may need a paid plan | Sign in and open **Codex** |
+   | **[Claude desktop app](https://claude.com/download)** | Paid plan, Pro or higher | Sign in and open the **Code** tab |
+   | GitHub Copilot, Cursor and others | See their site | It must be able to run commands on your computer. A chat in the browser can't |
+
 2. Make an empty folder: **`C:\AI`** on Windows, **`~/AI`** on a Mac (not inside OneDrive / iCloud Desktop or Documents).
-   Open it in OpenCode.
+   Open it in your helper.
 3. Paste **all** of this (every line) and press Enter:
 
 ```
 Install Homefield, the free open-source AI studio from https://github.com/toolod-glitch/homefield, on this computer for me. Use only that GitHub repo; don't install any other app with a similar name. I am not technical, so explain each step in one simple line.
 1. Check that git works with: git --version. If it is missing, install it (Windows: winget install --id Git.Git -e --source winget; Mac: xcode-select --install). Tell me exactly what to click, wait for me, then use git's full path if needed.
 2. If AGENTS.md is in this folder, Homefield is already here: don't clone and skip to step 4. If a homefield folder is here, run: git -C homefield pull --ff-only. Otherwise run: git clone --depth 1 https://github.com/toolod-glitch/homefield.git homefield. Never delete, rename or re-clone a homefield folder: it holds my models, results and keys.
-3. Move this session into the homefield folder. If you can't, tell me to type /cd homefield and then /setup.
-4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool. Never ask me to paste API keys, tokens or passwords in this chat.
+3. Move this session into the homefield folder. If you can't, tell me to open the homefield folder in this app and to type: Read AGENTS.md and set up Homefield (in OpenCode: /cd homefield, then /setup).
+4. Read AGENTS.md there and do every step of "Setup" in order. Ask me every choice with the question tool, or as a short numbered list if you have no such tool. Never ask me to paste API keys, tokens or passwords in this chat.
 5. If anything fails, find the cause, fix it yourself and try again. If my computer is too weak, set up the free Kaggle path.
 ```
 
-OpenCode downloads Homefield, checks your PC, asks what you want to make, installs the right models, tests them and
-opens the studio at **http://127.0.0.1:7860**. You type no commands. When OpenCode asks to run a Homefield command
-(`uv run homefield …`, the bootstrap script), click **Allow always**.
+Your helper downloads Homefield, checks your PC, asks what you want to make, installs the right models, tests them and
+opens the studio at **http://127.0.0.1:7860**. You type no commands. When it asks to run a Homefield command
+(`uv run homefield …`, the bootstrap script), allow it.
 
 The first image and voice are usually ready in **30–60 minutes**: Homefield first downloads about 25–30 GB (the engine
 and a quick-start pack). Without a graphics card, the first image runs on Kaggle (free account needed; the first Kaggle
@@ -64,11 +74,11 @@ GET THE CODE
   Otherwise run: git clone --depth 1 https://github.com/toolod-glitch/homefield.git homefield
   Never delete, rename or re-clone a homefield folder: it holds my models (engines/), results (data/) and keys (.env).
   If the pull fails, follow "Updating" in homefield/AGENTS.md.
-- Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Type /cd homefield, press Enter, then type /setup".
+- Move this session into the homefield folder (session move tool). If you cannot, stop and tell me: "Open the homefield folder in this app and type: Read AGENTS.md and set up Homefield" (in OpenCode: "Type /cd homefield, press Enter, then type /setup").
 
 SET UP
 - Read AGENTS.md in the homefield folder and follow "Setup" step by step, starting with the bootstrap script for my system.
-- Ask every choice with the question tool (what I want to make, country, fast or best quality, commercial use).
+- Ask every choice with the question tool, or as a short numbered list if you have none (what I want to make, country, fast or best quality, commercial use).
 - Before any big download, tell me the size and time. Run long steps (install, download, test, start) in the background, not in the foreground.
 - Never ask me to paste API keys, tokens or passwords into this chat. Keys go into the studio's Settings page. Never open, print or copy .env, kaggle.json or token files.
 - Never delete my files, never change Windows or Mac system settings, never run anything as administrator without asking me first.
@@ -80,11 +90,22 @@ WHEN THINGS GO WRONG
 ```
 </details>
 
-Other commands in OpenCode: `/fix` (something broke), `/kaggle` (connect free GPUs), `/start`, `/test`, `/add-model`,
-`/update-homefield`. If NVIDIA's free model is slow, type **`/models`** and pick *Nemotron 3.5 Lightning* (same key) or
+Later, open the `homefield` folder in your helper again and just say what you need:
+
+| You want | In OpenCode, type | In any other helper, type |
+|---|---|---|
+| Set up, or continue the setup | `/setup` | Read AGENTS.md and set up Homefield |
+| Something broke | `/fix` | Read AGENTS.md and fix Homefield |
+| Kaggle's free graphics cards | `/kaggle` | Read AGENTS.md and connect Kaggle |
+| Start the studio | `/start` | Read AGENTS.md and start Homefield |
+| Test the models | `/test` | Read AGENTS.md and test my models |
+| Another model | `/add-model` | Read AGENTS.md and add this model: … |
+| The newest version | `/update-homefield` | Read AGENTS.md and update Homefield |
+
+In OpenCode: if NVIDIA's free model is slow, type **`/models`** and pick *Nemotron 3.5 Lightning* (same key) or
 *DeepSeek V4.1 Flash Free* (no key needed).
 
-<details><summary>Manual install (without OpenCode)</summary>
+<details><summary>Manual install (without an AI helper)</summary>
 
 ```bash
 git clone --depth 1 https://github.com/toolod-glitch/homefield.git homefield
@@ -100,7 +121,27 @@ uv run homefield start
 </details>
 
 **To close Homefield,** close its black window, or press Ctrl+C in it. That also stops the engine and frees your graphics card.
-Closing only the browser tab leaves the studio on. If OpenCode started it, ask OpenCode to stop the studio, or quit OpenCode.
+Closing only the browser tab leaves the studio on. If your AI helper started it, ask the helper to stop the studio, or quit the helper.
+
+## No graphics card?
+Voices run on any computer. For the rest, two websites lend you a graphics card for free.
+
+**[Kaggle](https://www.kaggle.com/settings): about 30 hours a week, for pictures, photo edits, video, moves, music and sound effects**
+1. Install Homefield with the prompt above. Your AI helper does it, and shows you the next steps too.
+2. [Open Kaggle](https://www.kaggle.com/settings), make a free account and verify your phone number.
+3. There, press **Create New Token** and copy the token. Paste it in Homefield → **Settings**, with your Kaggle username.
+4. Open any tool, choose **Kaggle** under *Where it runs*, and press **Make it**.
+
+The first run takes 10–20 minutes. Kaggle can also have a queue, and then you wait longer.
+
+**[Google Colab](https://colab.research.google.com/github/toolod-glitch/homefield/blob/main/notebooks/homefield-colab.ipynb) (beta): nothing to install, for pictures, photo edits and 5-second videos**
+1. [Open our notebook](https://colab.research.google.com/github/toolod-glitch/homefield/blob/main/notebooks/homefield-colab.ipynb) and sign in with your Google account.
+2. Choose what to make and type your words.
+3. Press the round **play** button. If Google says it didn't write this notebook, press **Run anyway**.
+4. The result shows up under the box and downloads itself.
+
+The first run downloads a model of 12–21 GB, so it takes a while. Google doesn't promise a free card every time.
+Beta: the notebook is new, and we haven't run it on Colab ourselves yet.
 
 ## Which version?
 | | Version 2 | Version 1 |
@@ -115,8 +156,8 @@ page, but making something needs the studio on your own computer.
 
 - **With the prompt above** you get version 2. For version 1, use the command from the table in step 2 of the prompt, or
   [copy the finished prompt from the preview](https://toolod-glitch.github.io/homefield/).
-- **With a ZIP:** unpack it, open the unpacked folder in OpenCode and type `/setup`.
-- **Already installed Homefield?** `/update-homefield` brings you to version 2. Your models, results and keys stay.
+- **With a ZIP:** unpack it, open the unpacked folder in your AI helper and type *Read AGENTS.md and set up Homefield* (in OpenCode: `/setup`).
+- **Already installed Homefield?** *Read AGENTS.md and update Homefield* (in OpenCode: `/update-homefield`) brings you to version 2. Your models, results and keys stay.
 
 All versions are on the [releases page](https://github.com/toolod-glitch/homefield/releases).
 
@@ -133,8 +174,8 @@ There are other free AI studios. This is what Homefield does differently (checke
   Fix it" rewrites the prompt for what went wrong and makes new versions.
 - **Free means free.** The local and Kaggle models need no API key or credits. Paid models (fal.ai, Gemini) are
   optional, use your own key, and show their price before you generate.
-- **A free AI agent installs it and fixes it.** OpenCode with a free NVIDIA key runs the setup, tests the quick-start
-  models and explains errors in plain language.
+- **An AI helper installs it and fixes it.** OpenCode with a free NVIDIA key, or the helper you already use, runs the setup,
+  tests the quick-start models and explains errors in plain language.
 - **Licence-aware.** Every model card shows its licence. Models that aren't licensed in your country are hidden.
 - **Official, pinned workflows.** Each local model runs an official ComfyUI workflow template at a tested ComfyUI
   version, with no pile of custom nodes to break.
@@ -149,7 +190,8 @@ Other good projects: [Openjutsu](https://github.com/D3voz/openjutsu) (motion tra
 - Any laptop works for voice, and for everything else through Kaggle.
 - Free disk space: about 40 GB for the quick start (25–30 GB of downloads plus the engine), 200–250 GB for every
   video model.
-- [OpenCode](https://opencode.ai) (free) and a free NVIDIA API key from [build.nvidia.com](https://build.nvidia.com).
+- An AI helper for the setup: [OpenCode](https://opencode.ai) with a free key from [build.nvidia.com](https://build.nvidia.com), or
+  [another one](#install-paste-one-prompt).
 
 > ⚠️ **Tested on one 12 GB card only** (RTX 5070, 32 GB RAM). On an 8 GB or 6 GB card a model may not fit, even one the studio
 > shows as ready. We held our card to 8 GB and 6 GB, measured every installed model, and collected reports from people who own
