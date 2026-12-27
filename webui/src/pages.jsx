@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { Icon, Logo } from "./icons";
 import { useStore } from "./store";
-import { fmtSecs, shortGpu } from "./api";
+import { fmtSecs } from "./api";
 import { NEW_BADGE, TOOL, TOOLS } from "./tools";
 import { AppGrid } from "./appcards";
+import { StartBand } from "./home";
 import { Masonry } from "./components";
 import { ArtMedia, FEATURE_ART, H3Strip, Inspiration, MotionShow, SAMPLE_NOTE, modelThumb, SAMPLES, TILE_SAMPLES, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
 
@@ -56,7 +57,7 @@ function PromoRow() {
       <div className="promo">
         <span className="promo-pill">Free &amp; open source</span>
         <h2>Your own AI studio <em>on your own PC</em></h2>
-        <p>Images, video, voice, music, motion and upscaling with the best open models that fit {m.runtime === "cpu" ? "your computer, plus free Kaggle GPUs" : shortGpu(m.name) || "your computer"}. No credits. No watermark.</p>
+        <p>Images, video, voice, music, motion and upscaling with the best open models that fit your computer{m.runtime === "cpu" ? ", plus free Kaggle GPUs" : ""}. No credits. No watermark.</p>
         <button className="btn accent" onClick={() => go(picks[0]?.tool || "image")}>Start creating<Icon name="arrowR" size={15} /></button>
       </div>
       <div className="tiles">
@@ -119,7 +120,7 @@ function Footer() {
         <div className="brand"><Logo size={28} /><span>Homefield</span></div>
         <p>A free, open-source AI studio that runs on your own computer. Nothing leaves this PC unless you pick Kaggle or a paid key.</p>
       </div>
-      <div className="foot-col"><b>Create</b>{TOOLS.map((t) => <a key={t} href={`#/${t}`}>{TOOL[t].name}</a>)}</div>
+      <div className="foot-col"><b>Create</b>{[...TOOLS, "film"].map((t) => <a key={t} href={`#/${t}`}>{TOOL[t].name}</a>)}</div>
       <div className="foot-col"><b>Library</b><a href="#/assets">Assets</a><a href="#/models">Models</a><a href="#/explore">Explore</a></div>
       <div className="foot-col"><b>About</b><span>Homefield code: MIT licence</span><span>Each model keeps its own licence (see Models)</span><span>Runs at 127.0.0.1, this PC only</span></div>
       <div className="foot-small">Homefield is an independent open-source project. It is not affiliated with any commercial AI studio.</div>
@@ -133,6 +134,7 @@ export function Explore() {
   const recent = jobList.filter((j) => j.status !== "cancelled" && j.status !== "failed").slice(0, 24);
   return (
     <div className="page explore">
+      <StartBand />
       <FeatureRow />
       <AppGrid />
       <PromoRow />
@@ -162,7 +164,7 @@ export function Assets() {
   const mine = jobList.filter((j) => j.status !== "cancelled");
   const showSamples = mine.length === 0;
   const list = (showSamples ? TILE_SAMPLES : mine)
-    .filter((j) => kind === "all" || (j.outputs?.[0]?.kind || (["video", "motion", "lipsync"].includes(j.tool) ? "video" : ["voice", "music"].includes(j.tool) ? "audio" : "image")) === kind)
+    .filter((j) => kind === "all" || (j.outputs?.[0]?.kind || (["video", "motion", "lipsync", "film"].includes(j.tool) ? "video" : ["voice", "music"].includes(j.tool) ? "audio" : "image")) === kind)
     .filter((j) => !q || `${j.params?.prompt || ""} ${j.model_name}`.toLowerCase().includes(q.toLowerCase()));
   return (
     <div className="page assets">

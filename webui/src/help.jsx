@@ -13,9 +13,9 @@ export function writerName(state) {
   return state.writer?.local ? "the small text model on this PC" : "Homefield's own idea list";
 }
 
-function IdeasPop({ tool, pop }) {
-  const { aiPrompt, patchSel, resolve, state } = useStore();
-  const { s, mode } = resolve(tool);
+function IdeasPop({ tool, tab, pop, use }) {
+  const { aiPrompt, resolve, state } = useStore();
+  const { mode } = resolve(tool, tab);
   const [res, setRes] = useState(null);
   const [topic, setTopic] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,7 +26,6 @@ function IdeasPop({ tool, pop }) {
   };
   const first = useEffectEvent(() => load(""));
   useEffect(() => { const t = setTimeout(() => first(), 0); return () => clearTimeout(t); }, []);
-  const use = (p) => { patchSel(tool, (x) => { x.before = s.params.prompt || ""; x.params.prompt = p.prompt; x.preset = null; }); pop.close(); };
   return (
     <Popover pop={pop} width={430} prefer="auto" className="ideas">
       <div className="pop-title">Ideas<span>{busy ? `Asking ${topic.trim() ? writerName(state) : "Homefield"}…` : `From ${res?.by || "Homefield"}. Click one to use it.`}</span></div>
@@ -36,45 +35,54 @@ function IdeasPop({ tool, pop }) {
       </form>
       {res?.error && <div className="note bad">{res.error}</div>}
       {(res?.prompts || []).map((p, i) => (
-        <button key={i} className="idea" onClick={() => use(p)}><b>{p.title || "Idea"}</b><small>{p.prompt}</small></button>
+        <button key={i} className="idea" onClick={() => { use(p.prompt); pop.close(); }}><b>{p.title || "Idea"}</b><small>{p.prompt}</small></button>
       ))}
     </Popover>
   );
 }
 
-// The two buttons under every prompt box: Ideas and Improve (with Undo).
-export function PromptTools({ tool }) {
+// The two buttons under every prompt box: Ideas and Improve (with Undo). They change the prompt of the page, or `box` =
+// {value, onChange} for a text that lives somewhere else (the next shot of a film).
+export function PromptTools({ tool, tab, box }) {
   const { aiPrompt, patchSel, resolve, toast } = useStore();
-  const { s, mode } = resolve(tool);
+  const { s, mode } = resolve(tool, tab);
   const [busy, setBusy] = useState(false);
+  const [old, setOld] = useState(null);
   const pop = usePop();
   if (!HAS_HELP.has(tool)) return null;
-  const text = (s.params.prompt || "").trim();
+  const text = ((box ? box.value : s.params.prompt) || "").trim(), before = box ? old : s.before;
+  const change = (words) => {
+    if (box) { setOld(box.value); box.onChange(words); return; }
+    patchSel(tool, (x) => { x.before = x.params.prompt || ""; x.params.prompt = words; x.preset = null; });
+  };
   const improve = async () => {
     setBusy(true);
     try {
       const r = await aiPrompt("improve", tool, { prompt: text, mode: mode.id });
-      patchSel(tool, (x) => { x.before = x.params.prompt; x.params.prompt = r.prompts[0].prompt; x.preset = null; });
+      change(r.prompts[0].prompt);
       toast(`Better prompt by ${r.by}`, "good");
     } catch (e) { toast(e.message, "bad"); }
     setBusy(false);
   };
-  const undo = () => patchSel(tool, (x) => { x.params.prompt = x.before; x.before = null; });
+  const undo = () => {
+    if (box) { box.onChange(old); setOld(null); return; }
+    patchSel(tool, (x) => { x.params.prompt = x.before; x.before = null; });
+  };
   return (
     <span className="ptools">
       <button type="button" className="ptool" onClick={pop.toggle}><Icon name="bulb" size={13} />Ideas</button>
-      {pop.open && <IdeasPop tool={tool} pop={pop} />}
+      {pop.open && <IdeasPop tool={tool} tab={tab} pop={pop} use={change} />}
       <button type="button" className="ptool acc" onClick={improve} disabled={busy || !text} title={text ? "Rewrites your words into a stronger prompt" : "Type a few words first"}>
         {busy ? <span className="spin sm" /> : <Icon name="sparkle" size={13} />}{busy ? "Writing…" : "Improve"}</button>
-      {s.before != null && !busy && <button type="button" className="ptool" onClick={undo}><Icon name="undo" size={13} />Undo</button>}
+      {before != null && !busy && <button type="button" className="ptool" onClick={undo}><Icon name="undo" size={13} />Undo</button>}
     </span>
   );
 }
 
 // Three words give a stock-photo result: say so before the GPU time is spent.
-export function ShortPromptHint({ tool }) {
+export function ShortPromptHint({ tool, tab }) {
   const { resolve } = useStore();
-  const n = (resolve(tool).s.params.prompt || "").trim().split(/\s+/).filter(Boolean).length;
+  const n = (resolve(tool, tab).s.params.prompt || "").trim().split(/\s+/).filter(Boolean).length;
   if (!["image", "video"].includes(tool) || n === 0 || n > 6) return null;
   return <small className="hint lit"><Icon name="info" size={12} />Short prompts give generic results. Press Improve first.</small>;
 }
@@ -91,7 +99,7 @@ const REASONS = {
 const REASONS_FOR = { image: ["generic", "messy", "flat"], edit: ["messy", "flat"], video: ["generic", "still", "warped", "messy", "flat"],
                       motion: ["warped", "messy", "generic"], lipsync: ["warped", "messy"], music: ["generic"] };
 const reasonsFor = (j) => [...(j.tool === "video" && j.files?.image ? ["changed"] : []), ...REASONS_FOR[j.tool]];
-export const canFix = (j) => !j.sample && j.status === "done" && !!REASONS_FOR[j.tool] && !!j.params?.prompt;
+export const canFix = (j) => !j.sample && !j.params?.character && j.status === "done" && !!REASONS_FOR[j.tool] && !!j.params?.prompt;
 
 export function FixSheet({ id }) {
   const { aiPrompt, howLong, jobAction, jobs, remake, setModal, tabModels, toast } = useStore();

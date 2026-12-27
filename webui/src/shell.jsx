@@ -5,6 +5,8 @@ import { useStore } from "./store";
 import { api, fmtSecs, shortGpu, timeAgo } from "./api";
 import { fileName, groupOf, NAV, NEW_BADGE, providerName, TABS, TOOL } from "./tools";
 import { JobMedia, Popover, SettingChips, usePop } from "./components";
+import { CharacterSheet } from "./characters";
+import { ShotPicker } from "./film";
 import { canFix, FixSheet } from "./help";
 
 // ------------------------------------------------------------------ top nav
@@ -23,7 +25,7 @@ function NavGroup({ g, active }) {
           {g.items.map((t) => (
             <a key={t} href={`#/${t}`} className="mega-item" onClick={() => setOpen(false)}>
               <span className={`m-art t-${t}`}><Icon name={TOOL[t].icon} size={18} /></span>
-              <span><b>{TOOL[t].name}{NEW_BADGE.has(t) && <span className="new">New</span>}</b><small>{TABS[t].length > 1 ? TABS[t].map((x) => x.label).join(" · ") : TOOL[t].desc}</small></span>
+              <span><b>{TOOL[t].name}{NEW_BADGE.has(t) && <span className="new">New</span>}</b><small>{TABS[t]?.length > 1 ? TABS[t].map((x) => x.label).join(" · ") : TOOL[t].desc}</small></span>
             </a>
           ))}
         </div>
@@ -204,6 +206,7 @@ function Viewer({ id, list }) {
             <p>{j.params.prompt}</p>
           </div>
         )}
+        {j.params?.say && <div className="v-block"><div className="v-label">{j.tool === "film" ? "Voice-over" : "Words"}</div><p>“{j.params.say}”</p></div>}
         {j.params?.lyrics && <div className="v-block"><div className="v-label">Lyrics</div><p className="pre">{j.params.lyrics}</p></div>}
         <div className="v-block"><div className="v-label">Settings</div><SettingChips j={j} />{j.params?.seed != null && <small className="dim">seed {j.params.seed}</small>}</div>
         {(j.outputs || []).length > 1 && (
@@ -223,8 +226,12 @@ function Viewer({ id, list }) {
             <button className="btn" onClick={() => jobAction(j, "animate")}><Icon name="film" size={15} />Animate</button>
             <button className="btn" onClick={() => jobAction(j, "upscale")}><Icon name="sparkle" size={15} />Upscale</button>
             <button className="btn" onClick={() => jobAction(j, "edit")}><Icon name="wand" size={15} />Edit</button>
-            <button className="btn" onClick={() => jobAction(j, "cutout")}><Icon name="cut" size={15} />Remove background</button></>}
+            <button className="btn" onClick={() => jobAction(j, "cutout")}><Icon name="cut" size={15} />Remove background</button>
+            <button className="btn" onClick={() => jobAction(j, "talk")}><Icon name="mouth" size={15} />Make it talk</button>
+            <button className="btn" onClick={() => jobAction(j, "character")}><Icon name="user" size={15} />Save character</button>
+            <button className="btn" onClick={() => jobAction(j, "film")}><Icon name="reel" size={15} />Add to film</button></>}
           {o?.kind === "video" && <>
+            {j.tool !== "film" && <button className="btn" onClick={() => jobAction(j, "film")}><Icon name="reel" size={15} />Add to film</button>}
             <button className="btn" onClick={() => jobAction(j, "upscale")}><Icon name="sparkle" size={15} />Upscale</button>
             <button className="btn" onClick={() => jobAction(j, "smooth")}><Icon name="smooth" size={15} />Smoother</button>
             <button className="btn" onClick={() => jobAction(j, "restyle")}><Icon name="wand" size={15} />Restyle</button></>}
@@ -295,6 +302,8 @@ export function ModalHost() {
       {modal.type === "settings" && <Settings focus={modal.focus} />}
       {modal.type === "memory" && <MemoryRecord />}
       {modal.type === "fix" && <FixSheet key={modal.id} id={modal.id} />}
+      {modal.type === "shots" && <ShotPicker />}
+      {modal.type === "character" && <CharacterSheet from={modal.from} pick={modal.pick} />}
       {modal.type === "viewer" && <Viewer id={modal.id} list={modal.list} />}
     </div>
   );

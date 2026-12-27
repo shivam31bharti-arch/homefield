@@ -5,10 +5,13 @@ import { AppRow } from "./appcards";
 import { Icon } from "./icons";
 import { shortClipNote, useShortClip, useStore } from "./store";
 import { fmtSecs } from "./api";
-import { ASPECTS, closed, fillWords, fitsGpu, HOW, HOW_HEAD, longest, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
+import { ASPECTS, closed, fillWords, fitsGpu, HOW, HOW_HEAD, longest, NAV, needsConsent, QUALITY, SLOT_KEYS, TOOL, voiceLabel, whereLine } from "./tools";
 import { ChoiceChip, Consent, DownloadNote, FeedCard, GenerateButton, Masonry, ModeTabs, ModelArt, ModelBadges, ModelList, ModelRail,
          Popover, readiness, Seg, Slot, usePop } from "./components";
+import { CharacterChip } from "./characters";
+import { BigExample, EXAMPLES } from "./examples";
 import { PromptTools, ShortPromptHint } from "./help";
+import { SayBox } from "./say";
 import { CAST, fanArt, MotionStrip, SAMPLE_NOTE, SAMPLES } from "./showcase";
 
 const modeLabel = (m) => (m.label === "Tts" ? "Text to speech" : m.label);
@@ -180,7 +183,7 @@ function RunOnChip({ tool }) {
 }
 
 function PromptBar({ tool }) {
-  const { state, resolve, patchSel, upload, go, generate } = useStore();
+  const { state, resolve, patchSel, upload, go, generate, castModel } = useStore();
   const r = resolve(tool);
   const { s, mode, inputs, local } = r;
   const file = useRef(null);
@@ -198,7 +201,7 @@ function PromptBar({ tool }) {
   const onKey = (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      if (readiness(state, r) === "ready") generate(tool);
+      if (readiness(state, r, castModel) === "ready") generate(tool);
     }
   };
   return (
@@ -220,6 +223,7 @@ function PromptBar({ tool }) {
               <button className="pchip icon" title="Add a photo to edit it" onClick={() => file.current?.click()}><Icon name="plus" size={16} /></button>
             )}
             {wantsPrompt && <PromptTools tool={tool} />}
+            <CharacterChip tool={tool} />
             {showAspect && (
               <ChoiceChip icon="ratio" label="Aspect ratio" value={p.aspect} width={170}
                           options={ASPECTS.map((a) => ({ value: a, label: a }))} onPick={(v) => set("aspect", v)} />
@@ -268,10 +272,15 @@ export function ImageStudio({ tool }) {
 }
 
 // ------------------------------------------------------------------ side-panel studio
-const GROUP_TABS = { video: ["video", "motion", "lipsync"], motion: ["video", "motion", "lipsync"], lipsync: ["video", "motion", "lipsync"],
-                     voice: ["voice", "music"], music: ["voice", "music"], upscale: ["upscale"] };
+const groupTabs = (tool) => NAV.find((g) => g.items?.includes(tool)).items;
 
-function Label({ children, right }) {
+// The pages of one menu group, on top of the left panel. Four don't fit with their full names.
+export function SideTabs({ tool }) {
+  const tabs = groupTabs(tool);
+  return <div className={`side-tabs n${tabs.length}`}>{tabs.map((t) => <a key={t} href={`#/${t}`} className={t === tool ? "on" : ""}>{tabs.length > 3 ? TOOL[t].short : TOOL[t].name}</a>)}</div>;
+}
+
+export function Label({ children, right }) {
   return <div className="flabel"><span>{children}</span>{right}</div>;
 }
 
@@ -296,7 +305,7 @@ function VoicePicker({ tool }) {
 
 function SidePanel({ tool }) {
   const { resolve, patchSel } = useStore();
-  const { s, o, tab, mode, inputs, durations, local } = resolve(tool);
+  const { s, o, tab, mode, inputs, durations, local, canType, typed, canCast } = resolve(tool);
   const p = s.params;
   const set = (k, v) => patchSel(tool, (x) => { x.params[k] = v; });
   const short = useShortClip({ s, mode });
@@ -309,15 +318,13 @@ function SidePanel({ tool }) {
   const capped = showLen && local && s.backend !== "kaggle" && mode.max_work;      // this GPU has a measured limit
   const tooLong = (d) => (capped && !fitsGpu(mode, p.quality || "standard", d)
     ? { disabled: true, sub: fitsGpu(mode, "standard", d) ? "Pick Standard for this" : fitsGpu(mode, "draft", d) ? "Pick Draft for this" : "Needs a bigger GPU" } : {});
-  const voiceCap = local && s.backend !== "kaggle" && !durations && inputs.has("audio") && inputs.has("duration") && mode.max_work;   // as long as the voice clip
-  const qualitySub = (q, sub) => (voiceCap ? `${sub} · voice up to ${Math.floor(voiceCap / Number(mode.size?.[q] ?? mode.size?.standard ?? 1) + 0.01)}s on this PC` : capped && longest(mode, q) < Math.max(...durations) ? `${sub} · up to ${longest(mode, q)}s on this PC` : sub);
-  const tabs = GROUP_TABS[tool];
+  const voiceCap = local && s.backend !== "kaggle" && !durations && mode.inputs.includes("audio") && inputs.has("duration") && mode.max_work;   // as long as the voice clip
+  const voiceSecs = (q) => Math.floor(voiceCap / Number(mode.size?.[q] ?? mode.size?.standard ?? 1) + 0.01);
+  const qualitySub = (q, sub) => (voiceCap ? `${sub} · voice up to ${voiceSecs(q)}s on this PC` : capped && longest(mode, q) < Math.max(...durations) ? `${sub} · up to ${longest(mode, q)}s on this PC` : sub);
   return (
     <aside className="side">
       <div className="side-scroll">
-        {tabs.length > 1 ? (
-          <div className="side-tabs">{tabs.map((t) => <a key={t} href={`#/${t}`} className={t === tool ? "on" : ""}>{TOOL[t].name}</a>)}</div>
-        ) : <div className="side-title"><h2>{TOOL[tool].name}</h2><p>{TOOL[tool].desc}</p></div>}
+        {groupTabs(tool).length > 1 ? <SideTabs tool={tool} /> : <div className="side-title"><h2>{TOOL[tool].name}</h2><p>{TOOL[tool].desc}</p></div>}
 
         <ModeTabs tool={tool} />
         <ModelList tool={tool} />
@@ -331,6 +338,10 @@ function SidePanel({ tool }) {
                options={sub.map((m) => ({ value: m.id, label: modeLabel(m).replace(/^Upscale a video /, "") }))} />
         )}
 
+        {canType && (
+          <Seg value={typed ? "words" : "clip"} onPick={(v) => patchSel(tool, (x) => { x.typed = v === "words"; })}
+               options={[{ value: "words", label: "Type the words" }, { value: "clip", label: "Add a voice clip" }]} />
+        )}
         {slots.length > 0 && (
           <div className={`slots n${slots.length}`}>{slots.map((k) => <Slot key={k} tool={tool} k={k} modeId={mode.id} />)}</div>
         )}
@@ -339,10 +350,17 @@ function SidePanel({ tool }) {
         )}
         {short && <small className="hint">{shortClipNote(short)}</small>}
 
+        {typed && (
+          <div className="fgroup"><Label>What the person says</Label>
+            <SayBox value={p.say} onChange={(v) => set("say", v)} voice={p.say_voice} onVoice={(v) => set("say_voice", v)} max={voiceCap ? voiceSecs(p.quality || "standard") : null}
+                    placeholder="Hi! I was a single photo a minute ago. Now I can say anything you type." />
+          </div>
+        )}
         {wantsPrompt && (
           <div className="fgroup">
-            <div className="prompt-box">
-              <textarea rows={tool === "voice" ? 6 : 4} value={p.prompt || ""} placeholder={TOOL[tool].example}
+            {typed && <Label>The scene (optional)</Label>}
+            <div className={`prompt-box ${typed ? "low" : ""}`}>
+              <textarea rows={tool === "voice" ? 6 : typed ? 2 : 4} value={p.prompt || ""} placeholder={TOOL[tool].example}
                         onChange={(e) => set("prompt", e.target.value)} />
               <div className="prompt-foot">
                 <PromptTools tool={tool} />
@@ -352,6 +370,7 @@ function SidePanel({ tool }) {
             </div>
             <ShortPromptHint tool={tool} />
             <PresetChips tool={tool} />
+            {canCast && <div className="preset-picks"><CharacterChip tool={tool} /></div>}
             {mode.prompt_hint && <small className="hint">{mode.prompt_hint}</small>}
             {tool === "voice" && o.id === "voxcpm2" && <small className="hint">Voice design: start with a description in brackets, e.g. <i>(A calm, deep male voice) Hello…</i></small>}
           </div>
@@ -486,7 +505,7 @@ export function PanelStudio({ tool }) {
         {tab === "how" ? <HowItWorks tool={tool} />
           : !list.length ? (
             <>
-              <EmptyHero tool={tool} o={r.o} compact />
+              {EXAMPLES[tool] ? <BigExample tool={tool} o={r.o} s={r.s} /> : <EmptyHero tool={tool} o={r.o} compact />}
               {SAMPLES[tool] && <div className="feed-list"><FeedCard j={SAMPLES[tool]} list={[]} /><p className="sample-note">{SAMPLE_NOTE}</p></div>}
             </>
           )

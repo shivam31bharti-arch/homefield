@@ -11,7 +11,7 @@ export const TOOL = {
            prompt: "Describe the shot", example: "A motorcycle leans through a wet neon corner at night, sparks flying, low tracking shot" },
   motion: { name: "Motion Control", short: "Motion", icon: "run", desc: "Your character copies the moves from any video.",
             prompt: "Describe your character and the background", example: "A dancer in a flowing red silk dress on a dark stage, one spotlight" },
-  lipsync: { name: "Lip Sync", short: "Lip Sync", icon: "mouth", desc: "A photo + a voice clip = a talking video.",
+  lipsync: { name: "Lip Sync", short: "Lip Sync", icon: "mouth", desc: "A photo + your words, or a voice clip = a talking video.",
              prompt: "Describe the scene", example: "A podcast host talking to camera in a warm, softly lit studio" },
   voice: { name: "Voice", short: "Voice", icon: "mic", desc: "Voiceovers, voice design and voice cloning.",
            prompt: "Text to speak", example: "Welcome back to the channel! Today we're building a free AI studio." },
@@ -19,20 +19,23 @@ export const TOOL = {
            prompt: "Style of the track", example: "Cinematic synthwave, deep bass, driving drums, wide pads, 110 BPM" },
   upscale: { name: "Upscale", short: "Upscale", icon: "sparkle", desc: "Sharper, bigger, smoother. The clarity layer.",
              prompt: "", example: "" },
+  // A page of its own (film.jsx), not one of the TOOLS: it joins what the others make and has no model to pick.
+  film: { name: "Short Film", short: "Film", icon: "reel", desc: "Several shots in one video, with a voice and music.",
+          prompt: "Describe the next shot", example: "" },
 };
 
 // Top navigation. Each group opens a dropdown, like a studio app's mega menu.
 export const NAV = [
   { id: "explore", label: "Explore", route: "explore" },
   { id: "image", label: "Image", route: "image", items: ["image", "edit"] },
-  { id: "video", label: "Video", route: "video", items: ["video", "motion", "lipsync"] },
+  { id: "video", label: "Video", route: "video", items: ["video", "motion", "lipsync", "film"] },
   { id: "audio", label: "Audio", route: "voice", items: ["voice", "music"] },
   { id: "upscale", label: "Upscale", route: "upscale", items: ["upscale"] },
   { id: "assets", label: "Assets", route: "assets" },
 ];
 // Pages outside the nav groups (Models) highlight nothing.
 export const groupOf = (route) => NAV.find((g) => g.id === route || (g.items || []).includes(route))?.id || null;
-export const NEW_BADGE = new Set(["motion", "lipsync"]);
+export const NEW_BADGE = new Set(["motion", "lipsync", "film"]);
 
 // The ways to start on each page. Every way is a tab at the top of the page; a model shows up under each tab it can do.
 // `modes` = the catalog modes (catalog/models.yaml) behind a tab.
@@ -49,7 +52,7 @@ export const TABS = {
   motion: [{ id: "motion", label: "Copy the moves", icon: "run", modes: ["motion"], hint: "A photo + a video with the moves" },
            { id: "restyle", label: "Restyle a video", icon: "wand", modes: ["restyle"], hint: "Same moves, new look" },
            { id: "replace", label: "Swap a person", icon: "swap", modes: ["replace"], hint: "Put your character in a video" }],
-  lipsync: [{ id: "avatar", label: "One person", icon: "mouth", modes: ["avatar"], hint: "A photo + a voice" },
+  lipsync: [{ id: "avatar", label: "One person", icon: "mouth", modes: ["avatar"], hint: "A photo + words or a voice" },
             { id: "duet", label: "Two people", icon: "swap", modes: ["duet"], hint: "A photo + two voices" }],
   voice: [{ id: "tts", label: "Text to speech", icon: "mic", modes: ["tts"], hint: "" }],
   music: [{ id: "song", label: "Song", icon: "music", modes: ["song"], hint: "Vocals or instrumental" },
@@ -147,6 +150,16 @@ export const closed = (t) => (/[.!?…]["'”’)]*$/.test(t) ? t : `${t.replace
 export const ASPECTS = ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"];
 export const QUALITY = [["draft", "Draft", "Fastest"], ["standard", "Standard", "Balanced"], ["high", "High", "Sharpest, slower"]];
 
+// The photo slots that show a person: a saved character can go in with one click.
+export const personSlot = (tool, key, modeId) => key === "image" && (tool === "lipsync" ? modeId === "avatar" : tool === "motion" || (tool === "video" && modeId === "i2v"));
+// The tabs where words alone make the result: there a saved character can play in it.
+export const personTab = (tool, tabId) => (tool === "image" && tabId === "t2i") || (tool === "video" && tabId === "t2v");
+// The shape from the list that is closest to a photo, so a tall photo doesn't lose the top of a head in a wide video.
+export const nearestShape = (w, h) => ASPECTS.filter((a) => a !== "21:9").map((a) => { const [x, y] = a.split(":").map(Number); return [a, Math.abs(Math.log((x / y) / (w / h)))]; })
+  .sort((a, b) => a[1] - b[1])[0][0];
+// Seconds these words take to say, for the hint under the box (about 15 letters a second; the real length is known once the voice is made).
+export const sayTime = (text) => Math.max(1, Math.round((text || "").trim().length / 15));
+
 // Motion, lip-sync and swaps put a real person's face or body in a new result: ask for consent first.
 export const needsConsent = (tool, modeId) => (["motion", "lipsync"].includes(tool) && modeId !== "restyle") || ["swap", "replace"].includes(modeId);
 
@@ -156,7 +169,7 @@ export const HOW_HEAD = {
   edit: ["Edit a photo in three steps", ["Add your photo", "Say what changes", "Generate"]],
   video: ["Make your video in three steps", ["Describe the shot", "Add photos if you like", "Generate"]],
   motion: ["Copy any move in three steps", ["Add your character", "Add the moves", "Generate"]],
-  lipsync: ["Make a photo talk", ["Add a photo", "Add a voice", "Generate"]],
+  lipsync: ["Make a photo talk", ["Add a photo", "Type the words", "Generate"]],
   voice: ["Turn text into speech", ["Type the text", "Pick a voice", "Generate"]],
   music: ["Make a song from words", ["Describe the style", "Add lyrics", "Generate"]],
   upscale: ["Make it sharper", ["Add a file", "Pick the size", "Generate"]],
@@ -174,7 +187,7 @@ export const HOW = {
           "Pick the length and press Generate. A 5-second clip takes a few minutes on a 12 GB card."],
   motion: ["Add a photo of your character.", "Add a video with the moves you want copied (dance, walk, gesture).",
            "Tick consent and press Generate. Your character copies the motion, frame by frame."],
-  lipsync: ["Add a photo of the person (facing the camera works best).", "Add a voice clip, or make one in Voice first.",
+  lipsync: ["Add a photo of the person (facing the camera works best).", "Type what the person says and pick a voice. Or add a voice clip of your own.",
             "Tick consent and press Generate. The photo talks in sync with the voice."],
   voice: ["Type the text to speak.", "Pick a voice, describe a new one in brackets, or add a clip to clone.",
           "Press Generate. Save the result, or send it to Lip Sync."],
@@ -240,4 +253,14 @@ export function voiceLabel(v) {
   const m = /^([a-z])([fm])_([a-z0-9]+)$/i.exec(v || "");
   if (!m) return v;
   return `${m[3].charAt(0).toUpperCase()}${m[3].slice(1)} · ${KOKORO_LANG[m[1].toLowerCase()] || m[1].toUpperCase()}, ${m[2].toLowerCase() === "f" ? "female" : "male"}`;
+}
+// The same voices in groups by language, for a long list: [["US English", [ids]], ...]
+export function voiceGroups(list) {
+  const m = new Map();
+  for (const v of list) {
+    const lang = /^[a-z][fm]_/.test(v) ? KOKORO_LANG[v[0]] || "Other" : "Voices";
+    if (!m.has(lang)) m.set(lang, []);
+    m.get(lang).push(v);
+  }
+  return [...m];
 }

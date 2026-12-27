@@ -17,6 +17,8 @@ const P = {
   x: <path d="M6 6l12 12M18 6L6 18" />,
   bolt: <path d="M13 2L4 14h7l-1 8 9-12h-7z" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6" /></>,
+  reel: <><rect x="3" y="9" width="18" height="12" rx="2.5" /><path d="M3.5 9l1.2-4.5 15.5-1.5M9 3.9L7.7 9M15 3.3L13.7 9" /></>,
   minus: <path d="M5 12h14" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></>,
   grid: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,

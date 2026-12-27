@@ -7,6 +7,7 @@ import "./styles.css";
 import { StoreProvider, useStore } from "./store";
 import { ModalHost, SmallCardAlert, Toasts, TopNav } from "./shell";
 import { ImageStudio, PanelStudio } from "./studio";
+import { FilmPage } from "./film";
 import { Assets, Explore, Models } from "./pages";
 import { Logo } from "./icons";
 
@@ -14,6 +15,7 @@ function Page() {
   const { route } = useStore();
   if (route === "image" || route === "edit") return <ImageStudio key={route} tool={route} />;
   if (["video", "motion", "lipsync", "voice", "music", "upscale"].includes(route)) return <PanelStudio key={route} tool={route} />;
+  if (route === "film") return <FilmPage />;
   if (route === "assets") return <Assets />;
   if (route === "models") return <Models />;
   return <Explore />;
