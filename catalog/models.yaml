@@ -604,7 +604,7 @@ models:
         outputs: [246]
         inputs: {image: "189.image", video: "240.file", prompt: "605.value", pose_prompt: "604.value",
                  seed: ["261.noise_seed"]}
-        prompt_hint: "Describe your character and the place behind them: this model takes the background from your words. The moves come from the video."
+        prompt_hint: "Describe your character and the place behind them: this model takes the background from your words. The moves come from the video. The result is always upright: a wide clip loses its sides."
         clip_secs: 3      # it always makes 81 frames: 3.4 seconds of a 24-frame clip, 2.7 of a 30-frame one
         quicker: wan22-5b-control
         took: "On a 12 GB card it took 4.5 to 20 minutes in our tests: the model is bigger than the card's memory."

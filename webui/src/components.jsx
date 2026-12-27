@@ -397,10 +397,13 @@ export function JobMedia({ j, interactive = true, fit = "cover" }) {
     <div className="state working">
       <div className="shimmer" />
       <div className="ring" style={{ "--p": `${Math.max(2, pct)}%` }}><span>{pct}%</span></div>
-      <small>{j.status === "queued" ? <Queued j={j} /> : j.message || "Working…"}</small>
+      <small>{j.status === "queued" ? <Queued j={j} /> : oneNumber(j.message) || "Working…"}</small>
     </div>
   );
 }
+
+// The ring shows how far the whole job is. The message also counts its own step: leave that number out, two different ones confuse.
+const oneNumber = (text) => (text || "").replace(/… \d+%(?: · )?/, "… ").trim();
 
 // The clip's own waveform: peaks decoded once in the browser (cached per file), drawn as bars that fill with
 // the accent colour as it plays. Click the waveform to jump; only one clip plays at a time.
