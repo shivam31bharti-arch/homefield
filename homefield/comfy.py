@@ -184,6 +184,15 @@ def launch_args() -> list[str]:
     return args
 
 
+def add_guard() -> None:
+    """Before every start: the engine only answers to this PC's own addresses (see workers/engine_guard.py). It is copied each time,
+    so an update of ComfyUI or of Homefield never leaves an old one or none."""
+    src, dest = Path(__file__).parent / "workers" / "engine_guard.py", COMFY_DIR / "custom_nodes" / "homefield_guard.py"
+    dest.parent.mkdir(exist_ok=True)
+    if not dest.exists() or dest.read_bytes() != src.read_bytes():
+        shutil.copyfile(src, dest)
+
+
 def _log_tail(path: Path, lines: int = 25) -> str:
     try:
         text = path.read_bytes()[-20000:].decode("utf-8", errors="replace")
@@ -213,6 +222,7 @@ def _start(wait: int) -> bool:
         return True
     if not is_installed():
         raise RuntimeError("The engine (ComfyUI) is not installed yet. Run: homefield install")
+    add_guard()
     log = open(STATE / "comfyui.log", "ab")
     kwargs = {}
     if IS_WIN:

@@ -270,6 +270,14 @@ def fetch(kernel: str, folder: Path) -> dict:
     return results
 
 
+def result_name(name) -> str | None:
+    """The plain file name of a result, or None. The list of results comes from outside this PC, so it must never choose a folder
+    here or bring anything that isn't a picture, a video or a sound."""
+    from ..jobs import kind_of      # jobs.py imports this file
+    name = str(name).replace("\\", "/").rsplit("/", 1)[-1]
+    return name if re.fullmatch(r"\w[\w .-]*", name) and kind_of(name) != "file" else None
+
+
 def run_batch(jobs: list[dict], files: dict[str, dict[str, Path]], job_dirs: dict[str, Path], report) -> dict[str, list[Path] | str]:
     """Push one notebook for these jobs, wait, and return {job_id: [files] or error}."""
     t0 = time.time()
@@ -317,11 +325,10 @@ def run_batch(jobs: list[dict], files: dict[str, dict[str, Path]], job_dirs: dic
             out[j["id"]] = r.get("error", "failed on Kaggle")
             continue
         paths = []
-        for name in r.get("files", []):
+        for name in filter(None, map(result_name, r.get("files", []))):
             src = next(base.rglob(f"outputs/{j['id']}/{name}"), None) or next(base.rglob(name), None)
             if src:
                 dest = job_dirs[j["id"]] / name
-                dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dest)
                 paths.append(dest)
         out[j["id"]] = paths or "Kaggle finished but the output files were missing."
