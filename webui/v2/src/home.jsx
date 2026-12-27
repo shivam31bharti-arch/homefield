@@ -1,5 +1,6 @@
 // The home page: every part is a full-width scene of our own pictures, and every button does the real thing.
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useStore } from "../../src/store";
 import { at, CLIPS, film, LOOKS, pic, REELS, sound, TILES } from "./clips";
 import { GetSection } from "./get";
@@ -117,7 +118,11 @@ function Hero() {
           </div>
           <label className="sr" htmlFor="words">Describe what you want to make</label>
           <textarea id="words" ref={words} rows={3} spellCheck={false} value={text}
-                    onFocus={() => { clearInterval(typing.current); if (!edited) { setText(c.words); requestAnimationFrame(() => words.current?.select()); } }}
+                    onFocus={() => {      // the whole example is selected: at once for text that arrives with the focus (dictation, tools), and again after a click has placed its cursor
+                      clearInterval(typing.current); if (edited) return;
+                      flushSync(() => setText(c.words)); words.current.select();
+                      requestAnimationFrame(() => { if (words.current?.value === c.words) words.current.select(); });
+                    }}
                     onChange={(e) => { setEdited(true); setText(e.target.value); }}
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) make(e); }} />
           {r && <QuickSettings tool={tool} r={r} kind={mode === "sound" ? tab === "tts" ? "voice" : tab : null} onKind={(k) => show(SOUNDS[k])} />}
@@ -378,7 +383,7 @@ function NoCard() {
         <li>Press the round play button. If Google says it didn&apos;t write this notebook, press Run anyway.</li>
         <li>The result shows up under the box and downloads itself.</li>
       </ol>
-      <p className="fact">The first run downloads a model of 12 to 21 GB, so it takes a while. Google doesn&apos;t promise a free card every time. The notebook is new, and we haven&apos;t run it on Colab ourselves yet.</p>
+      <p className="fact">In our test the first picture took 8 minutes, and a 5-second video 4 to 7 minutes. Google doesn&apos;t promise a free card every time.</p>
       <a className="btn lamp" href={COLAB} target="_blank" rel="noopener noreferrer">Open in Google Colab<Icon name="arrowR" size={20} /></a>
     </article>
   </div>;
