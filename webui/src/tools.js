@@ -1,5 +1,7 @@
 // Static copy for every tool: names, prompts, upload slot labels, nav groups and "How it works" notes.
 
+import { SITE } from "./site";
+
 export const TOOLS = ["image", "edit", "video", "motion", "lipsync", "voice", "music", "upscale"];
 
 export const TOOL = {
@@ -207,10 +209,10 @@ export function whereLine(s, o) {
   if (o.backend !== "local") return `Paid: ${o.price} with your ${providerName(o.backend)} key (beta).`;
   if (s?.backend === "kaggle") return `Runs free on your Kaggle account${o.kaggle_beta ? " (beta on Kaggle)" : ""}.`;
   if (!o.fits) {
-    return o.kaggle ? "Too big for this computer: it runs free on Kaggle."
+    return o.kaggle ? (SITE ? "For bigger graphics cards. It also runs free on Kaggle." : "Too big for this computer: it runs free on Kaggle.")
       : `Needs a graphics card${o.needs?.vram ? ` with ${o.needs.vram} GB` : ""}. Not on Kaggle yet; paid models (beta) work with your own key.`;
   }
-  return "Made on this computer, free.";
+  return SITE ? "Runs on your own computer, free." : "Made on this computer, free.";
 }
 
 // Estimated total for a paid job, from prices like "$0.20 / second (1080p)", "$0.10 / clip", "≈$0.04 / image" or

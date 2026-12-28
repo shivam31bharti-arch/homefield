@@ -7,6 +7,7 @@ import { fmtSecs, timeAgo } from "./api";
 import { ACCEPT, canStop, estimateCost, fileName, isPaid, money, personSlot, providerName, slotLabel, startsNow, TOOL, voiceLabel } from "./tools";
 import { modelThumb } from "./showcase";
 import { canFix } from "./help";
+import { SITE } from "./site";
 
 // ------------------------------------------------------------------ popover
 export function usePop() {
@@ -104,7 +105,7 @@ export function ModelBadges({ o, backend, compact }) {
     if (!compact) out.push(<span key="l" className="badge">{o.license}</span>);
     if (o.audio) out.push(<span key="a" className="badge"><Icon name="volume" size={11} />sound</span>);
   }
-  if (o.recommended && !compact) out.push(<span key="r" className="badge acc">picked for you</span>);
+  if (o.recommended && !compact) out.push(<span key="r" className="badge acc">{SITE ? "our pick" : "picked for you"}</span>);
   return <>{out}</>;
 }
 
@@ -115,6 +116,7 @@ export function ModelArt({ tool, size = 40 }) {
 // One small label that says whether a model can be used right now, and what is missing if not.
 export function StateBadge({ st, o }) {
   const gb = o.download_gb ?? o.needs?.disk;
+  if (SITE && st === "ready") return <span className="badge"><Icon name="down" size={11} />{o.needs.disk} GB</span>;      // a visitor has nothing downloaded
   if (st === "ready") return <span className="badge good"><Icon name="check" size={11} />Ready</span>;
   if (st === "download") return <span className="badge"><Icon name="down" size={11} />{gb} GB</span>;
   if (st === "nodisk") return <span className="badge bad" title={`The download is ${gb} GB and this disk doesn't have that much free space.`}>needs {Math.ceil(gb + 2)} GB of free disk</span>;
@@ -171,12 +173,12 @@ export function ModelList({ tool, limit = 4 }) {
   const hidden = rest.length + paid.filter((x) => !first.includes(x)).length + locked.filter((x) => !first.includes(x)).length;
   return (
     <div className="fgroup">
-      <div className="flabel"><span>Model</span><span className="dim">{open.length === 1 ? "1 runs here" : `${open.length} to choose from`}</span></div>
+      <div className="flabel"><span>Model</span><span className="dim">{open.length === 1 ? (SITE ? "1 model" : "1 runs here") : `${open.length} to choose from`}</span></div>
       <div className="mlist">
         {first.map(row)}
         {more && rest.map(row)}
         {more && paid.some((x) => !first.includes(x)) && <><div className="pick-group">Paid, with your own key</div>{paid.filter((x) => !first.includes(x)).map(row)}</>}
-        {more && locked.some((x) => !first.includes(x)) && <><div className="pick-group">Can't run on this computer</div>{locked.filter((x) => !first.includes(x)).map(row)}</>}
+        {more && locked.some((x) => !first.includes(x)) && <><div className="pick-group">{SITE ? "For bigger graphics cards" : "Can't run on this computer"}</div>{locked.filter((x) => !first.includes(x)).map(row)}</>}
       </div>
       {hidden > 0 && <button type="button" className="mlist-more" onClick={() => setMore((v) => !v)}>{more ? "Show fewer" : `Show ${hidden} more`}<Icon name="chevD" size={14} className={more ? "up" : ""} /></button>}
     </div>
@@ -323,7 +325,7 @@ export function GenerateButton({ tool, tab, variant = "block", label = "Generate
   const secs = s.backend === "local" && !who && !typed ? howLong(o, mode, { ...s.params, ...job }) : null;
   const n = Number(job?.count || s.params.count || 1);
   const cost = isPaid(o.backend) ? (est != null ? `≈ ${money(est)} · beta` : `${o.price} · beta`)
-    : s.backend === "kaggle" ? "Free · Kaggle GPU" : secs ? `Free · about ${fmtSecs(secs * n)}` : "Free · this PC";
+    : s.backend === "kaggle" ? "Free · Kaggle GPU" : secs ? `Free · about ${fmtSecs(secs * n)}${SITE && variant !== "bar" ? " on 12 GB" : ""}` : SITE ? "Free · your PC" : "Free · this PC";
   return (
     <button className={cls} disabled={busy} onClick={async () => {
       setBusy(true);
@@ -541,7 +543,7 @@ export function SettingChips({ j }) {
   const p = j.params || {}, who = p.character && chars.find((c) => c.id === p.character);
   const visual = !["voice", "music", "upscale"].includes(j.tool);   // aspect and quality mean nothing for audio or an upscale; a copied move has the shape of its model or clip
   const items = [visual && j.tool !== "motion" && p.aspect, visual && p.quality && p.quality[0].toUpperCase() + p.quality.slice(1), p.duration && (p.duration >= 60 ? `${p.duration / 60} min` : `${p.duration}s`),
-                 voiceLabel(p.voice), p.say && voiceName(p.say_voice), who && `with ${who.name}`, p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? "This PC" : j.backend === "kaggle" ? "Kaggle" : providerName(j.backend)),
+                 voiceLabel(p.voice), p.say && voiceName(p.say_voice), who && `with ${who.name}`, p.multiplier && `${p.multiplier}× frames`, !j.sample && (j.backend === "local" ? (SITE ? "Home PC" : "This PC") : j.backend === "kaggle" ? "Kaggle" : providerName(j.backend)),
                  j.took && fmtSecs(j.took)].filter(Boolean);
   return <div className="schips">{items.map((x, i) => <span key={i}>{x}</span>)}</div>;
 }

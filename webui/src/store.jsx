@@ -1,6 +1,7 @@
 // App state: server state + catalog + jobs (live over SSE) + the per-tool selections, and every API action.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
+import { PREVIEW, SITE } from "./site";
 import { estimateCost, estimateSecs, fillWords, fitParams, isPaid, KIND_WORD, modeFor, modelsFor, money, nearestShape, needsConsent, personTab,
          providerName, runState, slotKind, slotLabel, SLOT_KEYS, TABS, TOOLS } from "./tools";
 
@@ -78,6 +79,7 @@ export function StoreProvider({ children }) {
 
   // ---------------------------------------------------------------- toasts
   const toast = useCallback((msg, kind = "") => {
+    if (SITE && msg === PREVIEW) return;      // the "Get Homefield" window says it
     const id = Math.random().toString(36).slice(2);
     setToasts((t) => [...t.slice(-4), { id, msg, kind }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === "bad" ? 9000 : 4500);
@@ -246,7 +248,7 @@ export function StoreProvider({ children }) {
     if (KIND_WORD[kind] && !wants.includes(kind)) { toast(`That box needs ${word}, and this is ${KIND_WORD[kind]}.`, "bad"); return null; }
     const fd = new FormData();
     fd.append("file", file);
-    toast(`Uploading ${file.name}…`);
+    toast(SITE ? "This file stays in your browser. Nothing is uploaded." : `Uploading ${file.name}…`);
     try {
       const r = await api("/api/upload", { method: "POST", body: fd });
       if (!wants.includes(r.kind)) { toast(`That box needs ${word}, and this is ${KIND_WORD[r.kind] || "something else"}.`, "bad"); return null; }

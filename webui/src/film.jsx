@@ -9,6 +9,7 @@ import { Icon } from "./icons";
 import { SayBox } from "./say";
 import { FILM_EXAMPLE, LoopVideo } from "./showcase";
 import { FILM_SHAPES, MOST_SHOTS, useStore } from "./store";
+import { SITE } from "./site";
 import { Label, SideTabs } from "./studio";
 import { sayTime } from "./tools";
 
@@ -222,7 +223,7 @@ export function FilmPage() {
   const [over, setOver] = useState(null);
   const input = useRef(null);
   const files = useRef(null);
-  const made = jobList.filter((j) => j.tool === "film" && j.status !== "cancelled");
+  const made = SITE ? [] : jobList.filter((j) => j.tool === "film" && j.status !== "cancelled");
   const ids = made.filter((j) => j.status === "done").map((j) => j.id);
   const n = film.shots.length;
   const kinds = film.shots.map((x) => partsOf(x, jobs));

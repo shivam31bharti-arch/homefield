@@ -8,6 +8,8 @@ import { JobMedia, Popover, SettingChips, usePop } from "./components";
 import { CharacterSheet } from "./characters";
 import { ShotPicker } from "./film";
 import { canFix, FixSheet } from "./help";
+import { GetChip, GetSheet } from "./get";
+import { SITE } from "./site";
 
 // ------------------------------------------------------------------ top nav
 function NavGroup({ g, active }) {
@@ -79,9 +81,9 @@ export function TopNav() {
       <nav className="nav">{NAV.map((g) => <NavGroup key={g.id} g={g} active={active === g.id} />)}</nav>
       <div className="nav-right">
         {running > 0 && <a className="queue" href="#/assets" title="Jobs in progress"><span className="spin sm" />{running} running</a>}
-        <MachineChip />
+        {SITE ? <GetChip /> : <MachineChip />}
         <a className={`navbtn ${route === "models" ? "on" : ""}`} href="#/models" title="Models"><Icon name="layers" size={17} /><span>Models</span></a>
-        <button className="navbtn icon" onClick={() => setModal({ type: "settings" })} title="Settings"><Icon name="gear" size={17} /></button>
+        {!SITE && <button className="navbtn icon" onClick={() => setModal({ type: "settings" })} title="Settings"><Icon name="gear" size={17} /></button>}
         <a className="btn accent nav-cta" href="#/image">Create</a>
       </div>
     </header>
@@ -299,7 +301,7 @@ export function ModalHost() {
   if (!modal) return null;
   return (
     <div className={`overlay ov-${modal.type}`} onClick={() => setModal(null)}>
-      {modal.type === "settings" && <Settings focus={modal.focus} />}
+      {SITE ? ["get", "settings"].includes(modal.type) && <GetSheet /> : modal.type === "settings" && <Settings focus={modal.focus} />}
       {modal.type === "memory" && <MemoryRecord />}
       {modal.type === "fix" && <FixSheet key={modal.id} id={modal.id} />}
       {modal.type === "shots" && <ShotPicker />}

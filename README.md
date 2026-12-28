@@ -4,9 +4,10 @@
 
 Made by **[Outskill](https://www.youtube.com/@outskillai)**.
 
-> **This is version 1**, with the first design. Version 2 has a new design and the same models. Short films, saved characters and
-> talking videos from typed words are only in this version so far. Version 2:
-> [see it in your browser](https://toolod-glitch.github.io/homefield/) or [pick a version to download](https://github.com/toolod-glitch/homefield/releases).
+> **This is version 1**, with the first design: [see it in your browser](https://toolod-glitch.github.io/homefield/v1/). Version 2 has
+> a new design and the same models. Short films, saved characters and talking videos from typed words are only in this version so far.
+> Version 2: [see it in your browser](https://toolod-glitch.github.io/homefield/) or
+> [pick a version to download](https://github.com/toolod-glitch/homefield/releases).
 
 ![The Homefield studio: the home page with its one-click apps](docs/images/studio.jpg)
 

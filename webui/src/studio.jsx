@@ -13,6 +13,9 @@ import { BigExample, EXAMPLES } from "./examples";
 import { PromptTools, ShortPromptHint } from "./help";
 import { SayBox } from "./say";
 import { CAST, fanArt, MotionStrip, SAMPLE_NOTE, SAMPLES } from "./showcase";
+import { SITE } from "./site";
+
+const MY_PC = SITE ? "Your PC" : "This PC", ON_PC = SITE ? "on a 12 GB card" : "on this PC";
 
 const modeLabel = (m) => (m.label === "Tts" ? "Text to speech" : m.label);
 
@@ -176,7 +179,7 @@ function RunOnChip({ tool }) {
   const { s, o } = resolve(tool);
   return (
     <ChoiceChip icon={s.backend === "kaggle" ? "cloud" : "cpu"} label="Run on" value={s.backend} width={250}
-      options={[{ value: "local", label: "This PC", short: "This PC", sub: o.fits ? "Free · uses your GPU" : "Doesn't fit this PC", disabled: !o.fits, icon: "cpu" },
+      options={[{ value: "local", label: MY_PC, short: MY_PC, sub: o.fits ? "Free · uses your GPU" : "Doesn't fit this PC", disabled: !o.fits, icon: "cpu" },
                 { value: "kaggle", label: "Kaggle", short: "Kaggle", sub: "Free cloud GPU · about 30 h a week", icon: "cloud" }]}
       onPick={(v) => patchSel(tool, (x) => { x.backend = v; })} />
   );
@@ -250,7 +253,7 @@ export function ImageStudio({ tool }) {
   const [cols, setCols] = useCols("hf.cols.image", 4);
   const r = resolve(tool);
   if (!r) return <div className="page"><EmptyHero tool={tool} /></div>;
-  const list = jobList.filter((j) => j.tool === tool && j.status !== "cancelled");
+  const list = SITE ? [] : jobList.filter((j) => j.tool === tool && j.status !== "cancelled");
   return (
     <div className="studio-image">
       <div className="studio-head">
@@ -320,7 +323,7 @@ function SidePanel({ tool }) {
     ? { disabled: true, sub: fitsGpu(mode, "standard", d) ? "Pick Standard for this" : fitsGpu(mode, "draft", d) ? "Pick Draft for this" : "Needs a bigger GPU" } : {});
   const voiceCap = local && s.backend !== "kaggle" && !durations && mode.inputs.includes("audio") && inputs.has("duration") && mode.max_work;   // as long as the voice clip
   const voiceSecs = (q) => Math.floor(voiceCap / Number(mode.size?.[q] ?? mode.size?.standard ?? 1) + 0.01);
-  const qualitySub = (q, sub) => (voiceCap ? `${sub} · voice up to ${voiceSecs(q)}s on this PC` : capped && longest(mode, q) < Math.max(...durations) ? `${sub} · up to ${longest(mode, q)}s on this PC` : sub);
+  const qualitySub = (q, sub) => (voiceCap ? `${sub} · voice up to ${voiceSecs(q)}s ${ON_PC}` : capped && longest(mode, q) < Math.max(...durations) ? `${sub} · up to ${longest(mode, q)}s ${ON_PC}` : sub);
   return (
     <aside className="side">
       <div className="side-scroll">
@@ -330,7 +333,7 @@ function SidePanel({ tool }) {
         <ModelList tool={tool} />
         {local && mode.kaggle && (
           <Seg value={s.backend} onPick={(v) => patchSel(tool, (x) => { x.backend = v; })}
-               options={[{ value: "local", label: "This PC", disabled: !o.fits, title: o.fits ? "" : "Doesn't fit this PC" }, { value: "kaggle", label: "Kaggle · free GPU" }]} />
+               options={[{ value: "local", label: MY_PC, disabled: !o.fits, title: o.fits ? "" : "Doesn't fit this PC" }, { value: "kaggle", label: "Kaggle · free GPU" }]} />
         )}
 
         {sub.length > 1 && (
@@ -433,7 +436,7 @@ function HeavyHint({ o, mode, params, onDraft }) {
   if (!heavy && !(secs > 420)) return null;
   return (
     <div className="note heavy"><Icon name="clock" size={14} />
-      <span>{secs ? `This takes about ${fmtSecs(secs)} on your PC.` : "Long clips in High are slow on your graphics card."} See it in Draft first{draft ? ` (about ${fmtSecs(draft)})` : ""}, then remake the one you like. <button type="button" className="link" onClick={onDraft}>Switch to Draft</button></span>
+      <span>{secs ? `This takes about ${fmtSecs(secs)} ${SITE ? "on a 12 GB card" : "on your PC"}.` : "Long clips in High are slow on your graphics card."} See it in Draft first{draft ? ` (about ${fmtSecs(draft)})` : ""}, then remake the one you like. <button type="button" className="link" onClick={onDraft}>Switch to Draft</button></span>
     </div>
   );
 }
@@ -481,7 +484,7 @@ export function PanelStudio({ tool }) {
   useEffect(() => { localStorage.setItem("hf.view", view); }, [view]);
   const r = resolve(tool);
   if (!r) return <div className="page"><EmptyHero tool={tool} /></div>;
-  const list = jobList.filter((j) => j.tool === tool && j.status !== "cancelled");
+  const list = SITE ? [] : jobList.filter((j) => j.tool === tool && j.status !== "cancelled");
   const ids = list.filter((j) => j.status === "done").map((j) => j.id);
   return (
     <div className="studio-panel">

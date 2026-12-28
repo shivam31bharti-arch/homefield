@@ -7,6 +7,7 @@ import { NEW_BADGE, TOOL, TOOLS } from "./tools";
 import { AppGrid } from "./appcards";
 import { StartBand } from "./home";
 import { Masonry } from "./components";
+import { OUTSKILL, REPO, SITE, VERSION_2 } from "./site";
 import { ArtMedia, FEATURE_ART, H3Strip, Inspiration, MotionShow, SAMPLE_NOTE, modelThumb, SAMPLES, TILE_SAMPLES, TOOL_ART, toolThumb, WIDE_ART } from "./showcase";
 
 // ------------------------------------------------------------------ explore
@@ -118,11 +119,11 @@ function Footer() {
     <footer className="footer">
       <div className="foot-brand">
         <div className="brand"><Logo size={28} /><span>Homefield</span></div>
-        <p>A free, open-source AI studio that runs on your own computer. Nothing leaves this PC unless you pick Kaggle or a paid key.</p>
+        <p>A free, open-source AI studio that runs on your own computer. {SITE ? "On this preview, the words you type and the files you add stay in your browser." : "Nothing leaves this PC unless you pick Kaggle or a paid key."}</p>
       </div>
       <div className="foot-col"><b>Create</b>{[...TOOLS, "film"].map((t) => <a key={t} href={`#/${t}`}>{TOOL[t].name}</a>)}</div>
       <div className="foot-col"><b>Library</b><a href="#/assets">Assets</a><a href="#/models">Models</a><a href="#/explore">Explore</a></div>
-      <div className="foot-col"><b>About</b><span>Homefield code: MIT licence</span><span>Each model keeps its own licence (see Models)</span><span>Runs at 127.0.0.1, this PC only</span></div>
+      <div className="foot-col"><b>About</b><span>Homefield code: MIT licence</span><span>Each model keeps its own licence (see Models)</span>{SITE ? <><a href={VERSION_2}>See version 2</a><a href={REPO} target="_blank" rel="noopener noreferrer">Homefield on GitHub</a><a href={OUTSKILL} target="_blank" rel="noopener noreferrer">Made by Outskill</a></> : <span>Runs at 127.0.0.1, this PC only</span>}</div>
       <div className="foot-small">Homefield is an independent open-source project. It is not affiliated with any commercial AI studio.</div>
     </footer>
   );
@@ -131,7 +132,7 @@ function Footer() {
 export function Explore() {
   const { jobList, toolOptions } = useStore();
   const h3 = toolOptions("video").some((o) => o.id === "h3-flex" && o.fits);      // hidden where the licence or the PC doesn't allow it
-  const recent = jobList.filter((j) => j.status !== "cancelled" && j.status !== "failed").slice(0, 24);
+  const recent = SITE ? [] : jobList.filter((j) => j.status !== "cancelled" && j.status !== "failed").slice(0, 24);
   return (
     <div className="page explore">
       <StartBand />
@@ -169,7 +170,7 @@ export function Assets() {
   return (
     <div className="page assets">
       <div className="page-head">
-        <div><h1>Assets</h1><p>Everything you made on this computer. Files live in <code>data/jobs</code>.</p></div>
+        <div><h1>Assets</h1><p>{SITE ? "What you make lands here, on your own computer. These are our examples." : <>Everything you made on this computer. Files live in <code>data/jobs</code>.</>}</p></div>
       </div>
       <div className="toolbar">
         <div className="pill-tabs">{KIND_FILTERS.map(([k, l]) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{l}</button>)}</div>
@@ -209,18 +210,18 @@ export function Models() {
   return (
     <div className="page models">
       <div className="page-head">
-        <div><h1>Models</h1><p>Open models that run on this computer, each with an official ComfyUI workflow. Download only what you use.</p>
+        <div><h1>Models</h1><p>Open models that run on {SITE ? "your own" : "this"} computer, each with an official ComfyUI workflow. Download only what you use.</p>
           <p className="mem-line"><Icon name="info" size={14} />Tested on one 12 GB card only. On 8 GB or 6 GB cards a model may not fit. <button className="link" onClick={() => setModal({ type: "memory" })}>See what we measured</button></p></div>
-        <div className="machine-card">
+        {!SITE && <div className="machine-card">
           <Icon name="cpu" size={22} />
           <div><b>{m.name}</b><small>{m.vram_gb} GB GPU · {m.ram_gb} GB RAM · {totalGb.toFixed(0)} GB of models</small></div>
           <span className={`dot ${state.engine.running ? "ok" : state.engine.installed ? "warn" : ""}`} />
           {!state.engine.running && state.engine.installed && <button className="btn sm" onClick={startEngine}>Start engine</button>}
-        </div>
+        </div>}
       </div>
       <div className="toolbar">
         <div className="pill-tabs scroll">
-          {[["all", "All"], ["mine", "Downloaded"], ...TOOLS.map((t) => [t, TOOL[t].short])].map(([k, l]) => (
+          {[["all", "All"], ...(SITE ? [] : [["mine", "Downloaded"]]), ...TOOLS.map((t) => [t, TOOL[t].short])].map(([k, l]) => (
             <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{l}</button>))}
         </div>
       </div>
@@ -229,7 +230,7 @@ export function Models() {
           const st = status(o);
           const d = state.downloads?.[o.id];
           const ok = o.tested && Object.values(o.tested).find((t) => t.ok);
-          const off = !o.fits && !o.kaggle;
+          const off = !SITE && !o.fits && !o.kaggle;
           return (
             <div key={o.id} className={`mcard ${off ? "too-big" : ""}`}>
               <div className="mcard-top">
@@ -246,7 +247,7 @@ export function Models() {
               </div>
               <div className="mcard-meta">
                 {tools.map((t) => <span key={t} className="tag">{TOOL[t].short}</span>)}
-                {o.recommended && <span className="tag acc">picked</span>}
+                {o.recommended && <span className="tag acc">{SITE ? "our pick" : "picked"}</span>}
                 {o.gated && !o.installed && <span className="tag warn" title={`Accept the licence on huggingface.co/${o.gated} and add a token in Settings`}>needs HF token</span>}
               </div>
               {o.fits && o.memory_note && <div className={`mcard-mem ${o.memory_note.ok ? "" : "warn"}`} title={o.memory_note.text}><Icon name={o.memory_note.ok ? "check" : "info"} size={13} />{o.memory_note.short}</div>}
@@ -254,9 +255,9 @@ export function Models() {
               {d?.status === "failed" && !o.installed && <div className="mcard-log bad">{d.error}</div>}
               <div className="mcard-actions">
                 {st === "disk full" && <span className="dim">Free {Math.ceil(o.download_gb + 2 - (state.disk_free || 0))} GB more on this disk to download it.</span>}
-                {o.fits && !o.installed && st !== "downloading" && st !== "disk full" && <button className="btn sm accent" onClick={() => download(o)}><Icon name="down" size={14} />Download</button>}
+                {(SITE || (o.fits && !o.installed)) && st !== "downloading" && st !== "disk full" && <button className="btn sm accent" onClick={() => download(o)}><Icon name="down" size={14} />Download</button>}
                 {st === "downloading" && <button className="btn sm" disabled><span className="spin sm" />Downloading</button>}
-                {!off && st !== "disk full" && <button className="btn sm ghost" onClick={() => { chooseModel(tools[0], o); go(tools[0]); }}>Use<Icon name="chev" size={13} /></button>}
+                {!off && (o.fits || !SITE) && st !== "disk full" && <button className="btn sm ghost" onClick={() => { chooseModel(tools[0], o); go(tools[0]); }}>Use<Icon name="chev" size={13} /></button>}
               </div>
             </div>
           );

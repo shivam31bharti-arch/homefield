@@ -10,6 +10,8 @@ import { ImageStudio, PanelStudio } from "./studio";
 import { FilmPage } from "./film";
 import { Assets, Explore, Models } from "./pages";
 import { Logo } from "./icons";
+import { PreviewBar } from "./get";
+import { SITE } from "./site";
 
 function Page() {
   const { route } = useStore();
@@ -37,7 +39,7 @@ function App() {
   return (
     <>
       <TopNav />
-      <SmallCardAlert />
+      {SITE ? <PreviewBar /> : <SmallCardAlert />}
       <main><Page /></main>
       <ModalHost />
       <Toasts />

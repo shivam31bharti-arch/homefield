@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint src vite.config.js"
+    "build:site": "vite build --config vite.site.config.js",
+    "lint": "eslint src site vite.config.js vite.site.config.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
