@@ -7,6 +7,7 @@ Made by **[Outskill](https://www.youtube.com/@outskillai)**.
 [![Homefield version 2: a snow tiger fills the screen, with a box to type your own scene](docs/images/studio-v2.jpg)](https://toolod-glitch.github.io/homefield/)
 
 - **[See version 2 in your browser](https://toolod-glitch.github.io/homefield/)**, nothing to install
+- **[See version 1 in your browser](https://toolod-glitch.github.io/homefield/v1/)**, the first design
 - **[Download version 2](https://github.com/toolod-glitch/homefield/archive/refs/tags/v2.0.2.zip)** (ZIP, the new design)
 - **[Download version 1](https://github.com/toolod-glitch/homefield/archive/refs/tags/v1.1.0.zip)** (ZIP, the [first design](docs/images/studio.jpg) with short films and saved characters)
 
@@ -150,11 +151,11 @@ In our test on 27 December 2026 the first picture took 8 minutes, with everythin
 |---|---|---|
 | Design | New: big pictures, one page per tool. The first design is inside it too, without the extras in the next row. | The first design only |
 | Only here | | Short films from several shots, saved characters, talking videos from typed words |
-| Look at it | [In your browser](https://toolod-glitch.github.io/homefield/) | [Screenshot](docs/images/studio.jpg) |
+| Look at it | [In your browser](https://toolod-glitch.github.io/homefield/) | [In your browser](https://toolod-glitch.github.io/homefield/v1/) |
 | Download | [ZIP](https://github.com/toolod-glitch/homefield/archive/refs/tags/v2.0.2.zip) | [ZIP](https://github.com/toolod-glitch/homefield/archive/refs/tags/v1.1.0.zip) |
 | With git | `git clone --depth 1 https://github.com/toolod-glitch/homefield.git` | `git clone --depth 1 --branch version-1 https://github.com/toolod-glitch/homefield.git` |
 
-Both run the same models. The online version is a preview: it shows every page of version 2, but making something needs the studio on
+Both run the same models. The online versions are previews: they show every page, but making something needs the studio on
 your own computer.
 
 - **With the prompt above** you get version 2. For version 1, use the command from the table in step 2 of the prompt, or

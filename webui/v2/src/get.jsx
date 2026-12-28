@@ -34,6 +34,7 @@ function Versions() {
     <p aria-live="polite">{x.text}</p>
     <div className="vgo">
       <a className="btn lamp" href={`${REPO}/archive/refs/tags/${x.tag}.zip`}><Icon name="down" size={20} />Download {x.name.toLowerCase()} (ZIP)</a>
+      {v === 1 && <a className="btn line" href="v1/">See version 1 in your browser</a>}
       <a className="btn line" href={`${REPO}/releases`} target="_blank" rel="noopener noreferrer">All versions on GitHub</a>
     </div>
     <h3>Let an AI helper install it</h3>
