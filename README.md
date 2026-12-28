@@ -2,7 +2,7 @@
 
 **Your own AI studio. Free, on your computer.**
 
-Made by **Outskill**.
+Made by **[Outskill](https://www.youtube.com/@outskillai)**.
 
 > **This is version 1**, with the first design. Version 2 has a new design and the same models. Short films, saved characters and
 > talking videos from typed words are only in this version so far. Version 2:
