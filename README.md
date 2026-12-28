@@ -2,7 +2,7 @@
 
 **Your own AI studio. Free, on your computer.**
 
-Made by **Outskill**.
+Made by **[Outskill](https://www.youtube.com/@outskillai)**.
 
 [![Homefield version 2: a snow tiger fills the screen, with a box to type your own scene](docs/images/studio-v2.jpg)](https://toolod-glitch.github.io/homefield/)
 

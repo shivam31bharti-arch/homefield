@@ -8,7 +8,7 @@ import { setLight } from "./light";
 import { appsHere, auto, cardSize, factsOf, kindOf, localModels, readiness, SIZES, titleOf, wait } from "./logic";
 import { REPORTS, TIMES } from "./numbers";
 import { QuickSettings } from "./quick";
-import { COLAB, KAGGLE, REPO, SITE } from "./site";
+import { COLAB, KAGGLE, OUTSKILL, REPO, SITE } from "./site";
 import { Clock, Icon, LazyClip, Loop, Pick, player, still, useCalm, usePlayer, Wave } from "./ui";
 
 // ------------------------------------------------------------------ first screen: change the channel, the room follows
@@ -446,7 +446,7 @@ export function Home() {
   return <>
     <Hero /><Tools /><Looks /><Restyle /><Sound /><Reel /><WillItRun />{SITE ? <GetSection /> : <Here />}
     <footer className="foot">
-      <p>Homefield is free and open source, and not affiliated with any AI video company or model maker. <a href={REPO} target="_blank" rel="noopener noreferrer">See it on GitHub</a></p>
+      <p>Homefield is made by <a href={OUTSKILL} target="_blank" rel="noopener noreferrer">Outskill</a>. It is free and open source, and not affiliated with any AI video company or model maker. <a href={REPO} target="_blank" rel="noopener noreferrer">See it on GitHub</a></p>
       <p>Clips by MiniMax H3 are powered by MiniMax H3. It is not licensed in the US, EU, UK or South Korea, so Homefield hides the model there.</p>
       {SITE ? <p>Homefield {state.version}. On this preview, the words you type and the files you add stay in your browser. <a href={`${REPO}/releases`} target="_blank" rel="noopener noreferrer">All versions</a></p>
         : <p>Homefield {state.version}. The first design is still here, with the same results and keys. <a href="/v1">Open the first design</a></p>}
